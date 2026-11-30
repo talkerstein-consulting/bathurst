@@ -3,7 +3,6 @@ import { CheckSections } from "@/components/tcg/check-sections";
 import { CheckFooter } from "@/components/tcg/check-footer";
 import { HeroGround } from "@/components/tcg/hero-ground";
 import { Instrument } from "@/components/tcg/instrument";
-import { ProofBar } from "@/components/tcg/proof-bar";
 import { TopBar } from "@/components/tcg/topbar";
 /* Awards carries .hero-awards, which lives with the map's stylesheet. It is imported
    before check-2.css so this page's own rules still win where the two meet. */
@@ -68,7 +67,7 @@ export default function CheckTwo() {
             paper value a second time and follows these by hand. */}
         <HeroGround ink="#E9E0D2" paper="#FCF8F1" />
         <Instrument />
-        <ProofBar />
+        {/* The client logo strip (ProofBar) was removed from this hero on request, 2026-11-30. */}
         </div>
 
         {/* Below the fold: what the check looks at, the business that thought its site

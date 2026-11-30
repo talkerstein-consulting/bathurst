@@ -278,6 +278,11 @@ export function Instrument() {
   const [error, setError] = useState("");
   /** Opt-in to TCG's occasional email. Unticked by default: CASL requires express consent. */
   const [consent, setConsent] = useState(false);
+  /* THE EMAIL WALL on the results: the address that unlocks the full fix list, and
+     whether it has been given. It is carried into the booking form so it is not asked
+     for twice. FLAGGED: nothing stores it yet — there is no lead endpoint in app/api. */
+  const [leadEmail, setLeadEmail] = useState("");
+  const [unlocked, setUnlocked] = useState(false);
   /** True while the readings on screen are the sample, not Google's. */
   const [sample, setSample] = useState(false);
   /** When the climb began, and how far it had got when Google answered.
@@ -672,21 +677,8 @@ export function Instrument() {
             </Cta>
           </form>
 
-          {/* EMAIL CONSENT. Optional and unticked (CASL: express, not implied). No email
-              is asked for here; the choice travels with the booking request, which is
-              where the address is collected. */}
-          <label className="inst-consent">
-            <input
-              type="checkbox"
-              checked={consent}
-              disabled={locked}
-              onChange={(e) => setConsent(e.target.checked)}
-            />
-            <span>
-              Keep me informed with occasional digital security tips and insights from
-              talkerstein.com.
-            </span>
-          </label>
+          {/* The email opt-in moved to the results wall (2026-11-30), where the email
+              is actually asked for. See <Gate>. */}
 
           {/* The line that used to stand here ("Free check · 30 seconds") is gone. The
               paragraph stays, because it is also where a bad address is reported: it is
@@ -844,8 +836,27 @@ export function Instrument() {
                 fixes={fixes}
                 green={stats.length > 0 && stats.every((s) => bandOf(s.value) === "good")}
                 onBook={() => land(() => setStage("booking"))}
+                gate={{ email: leadEmail, setEmail: setLeadEmail, consent, setConsent, unlocked, onUnlock: () => setUnlocked(true) }}
               />
               </div>
+              {/* THE SCROLL CUE. Full screen it is pinned to the foot of the window; once
+                  the results narrow to the sidebar the sections are already in view and it
+                  goes (app/check-2.css). Pressed, it does what the first scroll does —
+                  the same wheel the collapse listens for — then brings the first section
+                  up. On a phone it sits at the end of the results, inline. */}
+              <button
+                type="button"
+                className="inst-more"
+                onClick={() => {
+                  window.dispatchEvent(new WheelEvent("wheel", { deltaY: 1 }));
+                  requestAnimationFrame(() =>
+                    document.querySelector(".chk-below")?.scrollIntoView({ behavior: "smooth", block: "start" }),
+                  );
+                }}
+              >
+                <span className="inst-more-label">Scroll to learn more</span>
+
+              </button>
             </>
           )}
         </section>
@@ -891,6 +902,7 @@ export function Instrument() {
           <BookingPanel
             site={result?.url ?? url}
             consent={consent}
+            email={leadEmail}
             onBack={() => land(() => setStage("results"))}
           />
         </section>
@@ -925,19 +937,92 @@ const FILLER = [
   "Nope, not this one either",
 ];
 
+type GateProps = {
+  email: string;
+  setEmail: (v: string) => void;
+  consent: boolean;
+  setConsent: (v: boolean) => void;
+  unlocked: boolean;
+  onUnlock: () => void;
+};
+
+/**
+ * The email wall over the held fixes: an address unlocks the full list, with the
+ * marketing opt-in beside it — optional and unticked (CASL: express consent, and
+ * giving an email for the report is not consent to marketing).
+ *
+ * FLAGGED: the wall's heading, line and button label are placeholder copy pending the
+ * client's wording. And the address is only held in the page and handed to the booking
+ * form; no endpoint receives it until a lead route exists (owner: backend).
+ */
+function Gate({ gate, onBook }: { gate: GateProps; onBook: () => void }) {
+  const [bad, setBad] = useState(false);
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(gate.email.trim())) {
+      setBad(true);
+      document.querySelector<HTMLElement>(".inst-gate .inst-input")?.focus();
+      return;
+    }
+    gate.onUnlock();
+  };
+  return (
+    <form className="inst-ask inst-gate" onSubmit={submit} noValidate>
+      <p className="inst-ask-eyebrow">Assessment complete</p>
+      <h3 className="inst-ask-h">Get your full report.</h3>
+      <p className="inst-ask-say">Enter your email to see every fix we found.</p>
+      <label className="inst-gate-field">
+        <span className="sr-only">Email</span>
+        <Frame className="inst-field inst-field--sm" single>
+          <input
+            className="inst-input"
+            type="email"
+            name="email"
+            autoComplete="email"
+            placeholder="you@business.com"
+            maxLength={120}
+            value={gate.email}
+            aria-invalid={bad || undefined}
+            aria-describedby={bad ? "inst-gate-err" : undefined}
+            onChange={(e) => { gate.setEmail(e.target.value); setBad(false); }}
+          />
+        </Frame>
+      </label>
+      {bad && <p className="inst-gate-err" id="inst-gate-err" role="alert">Enter a valid email address.</p>}
+      <label className="inst-consent inst-consent--gate">
+        <input type="checkbox" checked={gate.consent} onChange={(e) => gate.setConsent(e.target.checked)} />
+        <span>
+          Keep me informed with occasional digital security tips and insights from
+          talkerstein.com.
+        </span>
+      </label>
+      <Cta as="button" type="submit" primary className="inst-go" label="See the full report">
+        See the full report
+      </Cta>
+      {/* The secondary action: the outlined CTA (double stroke), under the filled one. */}
+      <Cta as="button" type="button" className="inst-gate-alt" label="Or book a review" onActivate={onBook}>
+        Or book a review
+      </Cta>
+    </form>
+  );
+}
+
 function Fixes({
   fixes,
   green,
   onBook,
+  gate,
 }: {
   fixes: NonNullable<Result["fixes"]>;
   /** Every category Google returned is in its good band (90+). */
   green: boolean;
   onBook: () => void;
+  gate: GateProps;
 }) {
   /* Three stand in the clear. Everything after them runs on down the sheet under the
      card, struck through — the sheet is plainly longer than what is being shown. */
-  const OPEN = 3;
+  /* Behind the wall, three stand in the clear; once an email is given, all of them. */
+  const OPEN = gate.unlocked ? fixes.length : 3;
   const held = Math.max(0, fixes.length - OPEN);
   /* A CLEAN READING STILL HAS AN ASK — a different one.
      The ask below was written for a site in trouble: it points at the list and offers to
@@ -1017,7 +1102,7 @@ function Fixes({
           at every width however the rows wrap, and removing the card in the inspector
           is what shows them. Laid out after the open rows, they kept peeking out above
           or below the card as the wrapping changed. */}
-      <div className="inst-ask-wrap">
+      <div className={held > 0 ? "inst-ask-wrap inst-ask-wrap--gate" : gate.unlocked ? "inst-ask-wrap inst-ask-wrap--after" : "inst-ask-wrap"}>
         {held > 0 && (
           <ol className="inst-fixes-list inst-held">
             <li className="is-held-say">
@@ -1046,7 +1131,7 @@ function Fixes({
             ))}
           </ol>
         )}
-        {ask}
+        {held > 0 ? <Gate gate={gate} onBook={onBook} /> : ask}
       </div>
     </div>
   );
@@ -1268,8 +1353,8 @@ function hostOf(url: string) {
  * in this repository yet, so in practice the post fails and the visitor is handed the same
  * request as a pre-filled email — the same fallback the site's own form uses today.
  */
-function BookingPanel({ site, consent, onBack }: { site: string; consent: boolean; onBack: () => void }) {
-  const [f, setF] = useState({ name: "", email: "", company: "", website: site, message: "" });
+function BookingPanel({ site, consent, email, onBack }: { site: string; consent: boolean; email: string; onBack: () => void }) {
+  const [f, setF] = useState({ name: "", email, company: "", website: site, message: "" });
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "fallback">("idle");
   const [bad, setBad] = useState<string[]>([]);
   /* The openings, and the one asked for. Both live here rather than in the picker, so

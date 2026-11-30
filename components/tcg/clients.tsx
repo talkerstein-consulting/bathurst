@@ -132,6 +132,9 @@ export function Clients({ embedded = false }: { embedded?: boolean } = {}) {
     const el = row.current;
     const box = stage.current;
     if (!el || !box) return;
+    /* Not on /check-2 (embedded): the row there is moved only by the visitor —
+       the page-driven travel was removed on request (2026-11-30). */
+    if (embedded) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     /* Who is driving, kept on the row itself (data-rail) rather than in a ref:
@@ -193,7 +196,7 @@ export function Clients({ embedded = false }: { embedded?: boolean } = {}) {
       el.removeEventListener("touchstart", hand);
       el.removeEventListener("keydown", hand);
     };
-  }, []);
+  }, [embedded]);
 
 
   /* Embedded: the overlay chevrons line up with the play marks. The mark's centre

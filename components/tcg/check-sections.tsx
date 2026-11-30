@@ -1,4 +1,5 @@
 import { BookCta } from "./book-cta";
+import { CheckPlugins } from "./check-plugins";
 import { Clients } from "./clients";
 import { Frame } from "./frame";
 import { Ground } from "./figures";
@@ -170,7 +171,10 @@ export function CheckSections() {
   return (
     <>
       <UncheckedStatement />
+      {/* The advisory first, on request: it is the evidence for the hero's claim. */}
       <CyberCentreWarning />
+      {/* The plugin argument (components/tcg/check-plugins.tsx). */}
+      <CheckPlugins />
       <FinalCta />
     </>
   );

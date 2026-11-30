@@ -2282,3 +2282,667 @@ html body .chk-again-go.btn:focus-visible { outline: 2px solid var(--steel); out
 }
 /* The advisory heading runs the full width of the column. */
 #advisory .sec-head h2 { max-width: none; }
+
+/* ===================================================== the plugin argument === */
+/* components/tcg/check-plugins.tsx: sections 01–05. Tokens only. */
+.chk-pre { margin-bottom: var(--s2); color: var(--steel-70); }
+
+/* 01 — WordPress and the software around it. */
+.chk-hub { margin: 0 auto; width: min(100%, 720px); display: grid; gap: var(--s3); }
+.chk-hub-svg { width: 100%; height: auto; overflow: visible; }
+.chk-hub-wires line { stroke: var(--steel-35); stroke-width: 1; stroke-dasharray: 4 5; }
+.chk-hub-node rect { fill: var(--sea); stroke: var(--steel); stroke-width: 1; }
+.chk-hub-node text { font: 400 18px var(--body); fill: var(--steel); }
+.chk-hub-core rect { fill: var(--sea); stroke: var(--steel); stroke-width: 1.5; }
+.chk-hub-core rect.i { stroke-width: .5; }
+.chk-hub-core text { font: 700 30px var(--head); letter-spacing: -1px; fill: var(--steel); }
+.chk-hub-cap { text-align: center; font: 400 var(--t-lede)/1.4 var(--body); color: var(--steel-70); }
+
+/* 02 — the names, muted, thin borders, a quiet hover. Not operable, so no pointer. */
+.chk-plugins {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; gap: var(--s2);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
+}
+.chk-plugin {
+  display: grid; place-items: center; min-height: 76px; padding: var(--s2);
+  text-align: center; font: 500 var(--t-body)/1.2 var(--body); color: var(--steel-70);
+  transition: color .3s var(--ease-out);
+}
+.chk-plugin:hover { color: var(--steel); }
+@media (max-width: 560px) { .chk-plugins { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* 03 — the familiar site beside the software beneath it. */
+.chk-risk { display: grid; gap: var(--s3); }
+@media (min-width: 900px) { .chk-risk { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.chk-risk-side { display: grid; align-content: start; gap: var(--s3); padding: var(--s4); }
+.chk-risk-side p { margin: 0; font: 400 var(--t-lede)/1.45 var(--body); color: var(--steel); }
+.chk-browser { border: var(--hairline) solid var(--steel-35); border-radius: var(--r-art); overflow: hidden; background: var(--sea); }
+.chk-browser-bar { display: flex; gap: 6px; padding: 10px 12px; border-bottom: var(--hairline) solid var(--steel-20); }
+.chk-browser-bar i { width: 8px; height: 8px; border-radius: 50%; background: var(--steel-20); }
+.chk-browser-body { display: grid; gap: 10px; padding: var(--s3); }
+.chk-browser-body b { display: block; height: 10px; border-radius: 5px; background: var(--steel-12); }
+.chk-browser-body b.s { width: 60%; }
+.chk-browser-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 6px; }
+.chk-browser-tiles span { height: 56px; border-radius: var(--r-inner); background: var(--steel-06); border: var(--hairline) solid var(--steel-12); }
+.chk-layers { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s1); }
+.chk-layers li {
+  padding: 12px var(--s2); border: var(--hairline) solid var(--steel-35); border-radius: var(--r-inner);
+  font: 400 var(--t-small)/1.3 var(--body); color: var(--steel);
+  background: var(--steel-06);
+}
+/* The reveal: the layers rise into place one after another once the pair is on screen. */
+.chk-risk .chk-layers li {
+  opacity: 0; transform: translateY(12px);
+  transition: opacity .6s var(--ease-out), transform .6s var(--ease-out);
+  transition-delay: calc(var(--i) * 140ms + 200ms);
+}
+.chk-risk[data-in] .chk-layers li { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .chk-risk .chk-layers li { opacity: 1; transform: none; transition: none; }
+}
+
+/* 04 — three instruments. Steel only: a dial cannot be pressed. */
+.chk-dials { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3); }
+@media (min-width: 900px) { .chk-dials { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.chk-dial-card { display: grid; justify-items: center; gap: var(--s1); padding: var(--s4) var(--s3); text-align: center; height: 100%; }
+.chk-dial { width: 140px; height: auto; margin-bottom: var(--s2); }
+.chk-dial .arc { fill: none; stroke: var(--steel-20); stroke-width: 6; stroke-linecap: round; }
+.chk-dial .tick { stroke: var(--steel-55); stroke-width: 1.5; }
+.chk-dial .needle { stroke: var(--steel); stroke-width: 2.5; stroke-linecap: round; }
+.chk-dial .hub { fill: var(--steel); }
+.chk-dial-card h3 { margin: 0; display: inline-flex; align-items: center; gap: var(--s1); font: 700 var(--t-h4)/1.1 var(--head); letter-spacing: var(--track-head); color: var(--steel); }
+.chk-dial-card h3 .glyph { width: 20px; height: 20px; }
+.chk-dial-card p { margin: 0; font: 400 var(--t-body)/1.4 var(--body); color: var(--steel-70); }
+
+/* 05 — the ask. */
+.chk-act .chk-lead { margin-bottom: 0; }
+.chk-act .chk-again { margin-top: var(--s2); }
+
+@media (max-width: 560px) {
+  .chk-sec .sec-head, .chk-sec .sec-head h2 { text-align: left; margin-inline: 0; }
+  .chk-act .chk-lead { text-align: left; margin-inline: 0; }
+  .chk-act .chk-again { justify-content: stretch; }
+  .chk-act .chk-again > * { width: 100%; }
+}
+
+/* ------------------------------------------------- the email wall --- */
+/* <Gate> in instrument.tsx: the ask card, holding an email field and the opt-in. */
+.inst-gate-field { display: grid; width: 100%; }
+.inst-gate-field .inst-field { min-height: 48px; }
+.inst-gate-err { margin: 0; font: 400 var(--t-caption)/1.3 var(--body); color: var(--orange); }
+/* On the sea card the opt-in takes steel ink, not the intake's paper-on-navy. */
+.inst-consent--gate { color: var(--steel-70); font-size: var(--t-caption); margin-block: var(--s1); }
+.inst-consent--gate input { border-color: var(--steel-55); }
+.inst-consent--gate input:checked { background: var(--steel); border-color: var(--steel); }
+.inst-consent--gate input:checked::before { border-color: var(--sea); }
+.inst-gate .inst-go { width: 100%; }
+/* The wall is taller than the ask it replaces, so it sits in the flow under the open
+   rows (lapping the sheet's foot) instead of hanging over them. */
+.inst-ask-wrap--gate {
+  position: relative; left: auto; bottom: auto; transform: none;
+  margin-top: calc(var(--s4) * -1);
+}
+/* Unlocked: the whole list is the report, so the ask moves under it, covering nothing. */
+.inst-ask-wrap--after {
+  position: relative; left: auto; bottom: auto; transform: none;
+  margin-top: var(--s3);
+}
+/* Eleven names never fill a row: wrap centred so the last one is not stranded left. */
+@media (min-width: 561px) {
+  .chk-plugins { display: flex; flex-wrap: wrap; justify-content: center; }
+  .chk-plugins > li { flex: 0 1 180px; }
+}
+/* 02 with icons and links: muted (greyscale, softened) at rest, full colour on hover
+   or focus. Now links, so the pointer is right. */
+.chk-plugin { gap: var(--s1); text-decoration: none; cursor: pointer; }
+.chk-plugin img {
+  width: 40px; height: 40px; object-fit: contain; border-radius: var(--r-inner);
+  filter: grayscale(1); opacity: .7;
+  transition: filter .3s var(--ease-out), opacity .3s var(--ease-out);
+}
+.chk-plugin:hover img, .chk-plugin:focus-visible img { filter: none; opacity: 1; }
+.chk-plugin:focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; }
+
+/* ============================================== SEO outline (2026-11-30) === */
+/* Copy blocks under a heading that run wider than the closing lead. */
+.chk-say--wide { max-width: 62ch; }
+.chk-lead--tight { margin-bottom: 0; }
+@media (min-width: 1000px) { .chk-split .chk-hub { width: min(46vw, 560px); } }
+
+/* 02 — the plugin rail: swipe on a phone, the ‹ › pair over it on a wider screen. */
+.chk-rail-wrap { position: relative; }
+.chk-rail {
+  list-style: none; margin: 0; padding: 4px 2px var(--s2);
+  display: flex; gap: var(--s3);
+  overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.chk-rail::-webkit-scrollbar { display: none; }
+.chk-rail > li { flex: 0 0 clamp(260px, 24vw, 300px); scroll-snap-align: start; display: flex; }
+.chk-rail-wrap .rail-nav--over {
+  position: absolute; inset-inline: calc(var(--s3) * -1); top: 50%; z-index: 3;
+  display: flex; justify-content: space-between; pointer-events: none; translate: 0 -50%;
+}
+.chk-rail-wrap .rail-nav--over .cl-chev { pointer-events: auto; background: var(--sea); box-shadow: 0 6px 16px -6px rgb(25 37 74 / .5); }
+@media (max-width: 760px) {
+  .chk-rail-wrap .rail-nav--over { display: none; }
+  .chk-rail > li { flex-basis: min(80vw, 300px); }
+}
+.chk-pcard { display: grid; align-content: start; gap: var(--s2); padding: var(--s3); width: 100%; }
+.chk-pcard .kicker { line-height: 1.4; }
+.chk-pcard-top { display: flex; align-items: center; gap: var(--s2); }
+.chk-pcard-top img { width: 44px; height: 44px; flex: none; object-fit: contain; border-radius: var(--r-inner); filter: grayscale(1); opacity: .75; transition: filter .3s var(--ease-out), opacity .3s var(--ease-out); }
+.chk-pcard:hover img, .chk-pcard:focus-within img { filter: none; opacity: 1; }
+.chk-pcard h3 { margin: 0; font: 700 var(--t-h4)/1.1 var(--head); letter-spacing: var(--track-head); }
+.chk-pcard h3 a { color: var(--steel); text-decoration: underline; text-decoration-color: var(--steel-35); text-underline-offset: 4px; }
+.chk-pcard h3 a:hover { color: var(--orange); text-decoration-color: currentColor; }
+.chk-pcard h3 a:focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; }
+.chk-pcard-does { margin: 0; font: 500 var(--t-body)/1.4 var(--body); color: var(--steel); }
+.chk-pcard-risk { margin: 0; font: 400 var(--t-small)/1.5 var(--body); color: var(--steel-70); }
+
+/* 03 / 05 — three cards in a row. */
+.chk-cards3 { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3); }
+@media (min-width: 900px) { .chk-cards3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.chk-cards3 > li { display: flex; }
+.chk-card { display: grid; align-content: start; gap: var(--s1); padding: var(--s4) var(--s3); width: 100%; }
+.chk-card h3 { margin: 0; font: 700 var(--t-h4)/1.1 var(--head); letter-spacing: var(--track-head); color: var(--steel); }
+.chk-card p { margin: 0; font: 400 var(--t-body)/1.5 var(--body); color: var(--steel-70); }
+.chk-step-n { font: 700 var(--t-h3)/1 var(--head); letter-spacing: var(--track-head); color: var(--steel-35); }
+.chk-risk .chk-risk-side { align-content: start; }
+
+/* 04 — four instruments: two by two, four across on a wide screen. */
+@media (min-width: 900px) { .chk-dials { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Two by two at every wide width: four across, the titles broke to three lines. */
+.chk-dial-card h3 { text-align: center; justify-content: center; }
+
+/* 06 — FAQ: native disclosure, readable with no script. */
+.chk-faq { width: min(100%, 860px); margin-inline: auto; display: grid; border-top: var(--hairline) solid var(--steel-20); }
+.chk-faq-item { border-bottom: var(--hairline) solid var(--steel-20); }
+.chk-faq-item summary {
+  list-style: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s2);
+  padding: var(--s3) 0;
+}
+.chk-faq-item summary::-webkit-details-marker { display: none; }
+.chk-faq-item summary h3 { margin: 0; font: 700 var(--t-h5)/1.25 var(--head); letter-spacing: var(--track-head); color: var(--steel); }
+.chk-faq-item summary .glyph { flex: none; width: 20px; height: 20px; color: var(--steel); transition: rotate .3s var(--ease-out); }
+.chk-faq-item[open] summary .glyph { rotate: 180deg; }
+.chk-faq-item summary:hover h3 { color: var(--orange); }
+.chk-faq-item summary:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.chk-faq-item p { margin: 0 0 var(--s3); max-width: 70ch; font: 400 var(--t-body)/1.6 var(--body); color: var(--steel-70); }
+@media (prefers-reduced-motion: reduce) { .chk-faq-item summary .glyph { transition: none; } }
+@media (max-width: 560px) {
+  .chk-say--wide { text-align: left; margin-inline: 0; }
+  .chk-lead--tight { text-align: left; margin-inline: 0; }
+}
+
+/* LEFT ALIGNED, on request (2026-11-30): every section under the fold except the opening
+   statement and the final CTA, which stay centred. */
+:is(#problem, #recognition, #risk, #what-we-check, #after, #faq) :is(.sec-head, .sec-head h2, .chk-say, .chk-lead, .chk-hub-cap) {
+  text-align: left; margin-inline: 0;
+}
+:is(#problem, #recognition, #risk, #what-we-check, #after, #faq) .sec-head h2 { max-width: none; } /* D10: full width, nothing beside it */
+:is(#what-we-check) .chk-dial-card { justify-items: start; text-align: left; }
+:is(#what-we-check) .chk-dial-card h3 { justify-content: flex-start; text-align: left; }
+#faq .chk-faq { margin-inline: 0; }
+
+/* ---------------------------------- plugin collectibles, edge to edge --- */
+/* The column's side padding as a variable, so the rail can bleed through it to the
+   edge of the column (the sidebar's border on the left, the window on the right). */
+body[data-inst-stage="results"] .chk-below { --chk-pad: var(--s6); }
+@media (max-width: 900px) { body[data-inst-stage="results"] .chk-below { --chk-pad: var(--gut); } }
+.chk-rail-wrap { margin-inline: calc(-1 * var(--chk-pad, var(--gut))); }
+.chk-rail.tc-row {
+  margin-block: 0; padding: 28px var(--chk-pad, var(--gut)) 40px;
+  scroll-padding-inline: var(--chk-pad, var(--gut));
+}
+.chk-rail > li { display: block; flex: 0 0 clamp(260px, 22vw, 300px); }
+@media (max-width: 760px) { .chk-rail > li { flex-basis: min(78vw, 300px); } }
+.chk-rail-wrap .rail-nav--over { inset-inline: var(--s2); }
+/* The art window: the dither, with the plugin's own icon on a plate in the middle. */
+.chk-pc-ground { position: absolute; inset: 0; display: block; }
+.chk-pc-icon {
+  position: absolute; left: 50%; top: 50%; translate: -50% -50%;
+  width: 34%; height: auto; aspect-ratio: 1; object-fit: contain;
+  padding: 10px; border-radius: var(--r-art); background: var(--sea);
+  box-shadow: 0 8px 20px -8px rgb(25 37 74 / .55);
+}
+.chk-pc-logo { display: block; width: 28px; height: 28px; object-fit: contain; border-radius: var(--r-inner); }
+#recognition .tc-title b, #recognition .tc-title small,
+#recognition .tc-cap, #recognition .tc-foot { color: var(--steel); }
+#recognition .tc-foot::before { background: var(--steel-35); }
+
+/* Body copy in two columns on a wide screen; one on a phone. */
+@media (min-width: 1000px) {
+  :is(#recognition, #risk, #after) .chk-say--wide {
+    display: block; max-width: none; columns: 2; column-gap: var(--s5);
+  }
+  :is(#recognition, #risk, #after) .chk-say--wide > p { break-inside: avoid; margin: 0 0 var(--s3); }
+}
+/* bathurst-map.css stretches every .tc-art img to cover the window (the posters);
+   the plugin icon is a centred plate, not a poster. */
+.tc-art img.chk-pc-icon {
+  inset: auto; left: 50%; top: 50%; translate: -50% -50%;
+  width: 34%; height: auto; object-fit: contain; transform: none;
+}
+/* The card ground cropped like the service cards' (figures.css): half as large again
+   as the window and slid by the card's own random --gx/--gy. */
+.chk-pc-ground { overflow: hidden; }
+.chk-pc-ground .scene-crop { position: absolute; left: var(--gx, 0); top: var(--gy, 0); width: 155%; height: 155%; }
+.chk-pc-ground .scene-ground { position: absolute; inset: 0; }
+
+/* 01 — the image slot: the dither window with the orbit over it. */
+#problem .chk-hub { width: 100%; }
+@media (min-width: 1000px) { #problem .chk-hub { width: min(40vw, 620px); } }
+.chk-orbit-art { position: relative; height: auto; aspect-ratio: 16 / 10; border-radius: var(--r-art); }
+.chk-orbit-art .chk-pc-ground { position: absolute; inset: 0; }
+/* The orbit sizes its own height from its shape, so it is centred in the slot rather
+   than stretched to it. */
+.chk-orbit { position: absolute !important; left: 0; right: 0; top: 50%; translate: 0 -50%; z-index: 1; }
+.chk-orbit .orbit-item-inner { background: var(--sea); padding: 8px; }
+.chk-orbit .orbit-image { object-fit: contain; }
+.chk-orbit-core {
+  display: grid; place-items: center; width: 112px; height: 112px;
+  border-radius: 50%; background: var(--sea);
+  box-shadow: 0 10px 30px -10px rgb(25 37 74 / .6);
+}
+.chk-orbit-core img { width: 72px; height: 72px; }
+
+/* FAQ — full span of the column, on request. */
+#faq .chk-faq { width: 100%; }
+#faq .chk-faq-item p { max-width: none; }
+#recognition .tc-foot { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ====================================================== the editorial format === */
+/* Sections 03–05 (check-plugins.tsx, "the editorial format"): a lead story, a heavy
+   rule, then hairline-divided columns. Tokens only. */
+.ed { gap: var(--s5); }
+.ed-h2 { margin: 0; font: 700 var(--t-h2)/1.05 var(--head); letter-spacing: var(--track-head); color: var(--steel); }
+.ed-stand { margin: 0; font: 400 var(--t-lede)/1.45 var(--body); color: var(--steel); max-width: 52ch; }
+.ed-body { margin: 0; font: 400 var(--t-body)/1.55 var(--body); color: var(--steel-70); }
+.ed-kicker { font: 600 var(--t-micro)/1 var(--body); letter-spacing: .16em; text-transform: uppercase; color: var(--steel); }
+.ed-foot {
+  margin-top: auto; padding-top: var(--s3);
+  display: inline-flex; align-items: center; gap: var(--s1);
+  font: 600 var(--t-micro)/1.2 var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--steel-55);
+}
+.ed-foot .glyph { width: 15px; height: 15px; flex: none; }
+
+/* The lead story: text left, picture right (flipped in 05). */
+.ed-feature { display: grid; gap: var(--s4); align-items: stretch; }
+@media (min-width: 1000px) {
+  .ed-feature { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: var(--s5); }
+  .ed-feature--flip { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+  .ed-feature--flip > .ed-feature-text { order: 2; }
+}
+.ed-feature-text { display: flex; flex-direction: column; gap: var(--s3); }
+.ed-intro { display: grid; gap: var(--s3); }
+
+/* The image slot: the dither, a random crop, with a mark centred on it. */
+.ed-slot { position: relative; aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--r-inner); background: var(--steel); }
+.ed-slot--big { aspect-ratio: 16 / 10; }
+.ed-slot .chk-pc-ground { position: absolute; inset: 0; }
+.ed-slot-mark { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; padding: var(--s3); }
+.ed-plate {
+  display: grid; place-items: center; width: 76px; height: 76px; border-radius: var(--r-art);
+  background: var(--sea); color: var(--steel); box-shadow: 0 10px 26px -10px rgb(25 37 74 / .6);
+}
+.ed-plate .glyph { width: 34px; height: 34px; }
+.ed-plate--big { width: 128px; height: 128px; border-radius: 50%; }
+.ed-plate--big img { width: 64px; height: 64px; }
+.ed-dial { display: grid; place-items: center; padding: var(--s2) var(--s3); border-radius: var(--r-art); background: var(--sea); box-shadow: 0 10px 26px -10px rgb(25 37 74 / .6); }
+.ed-dial .chk-dial { width: 120px; margin: 0; }
+.ed-num {
+  display: grid; place-items: center; width: 96px; height: 96px; border-radius: 50%;
+  background: var(--sea); box-shadow: 0 10px 26px -10px rgb(25 37 74 / .6);
+  font: 700 44px/1 var(--head); letter-spacing: var(--track-head); color: var(--steel);
+}
+/* The risk picture: the page, and the software layer under it, side by side on the slot. */
+.ed-risk-pic { display: block; }
+.ed-browser { display: grid; grid-template-columns: 1.2fr 1fr; gap: var(--s2); width: min(100%, 520px); align-items: center; }
+.ed-browser .chk-browser { box-shadow: 0 10px 26px -10px rgb(25 37 74 / .6); }
+.ed-browser .chk-layers li { background: var(--sea); }
+
+/* The row: a heavy rule over it, hairlines between the columns. */
+.ed-row { list-style: none; margin: 0; padding: var(--s3) 0 0; border-top: var(--rule-sec) solid var(--steel); display: grid; gap: var(--s4); }
+.ed-col { display: flex; flex-direction: column; gap: var(--s2); min-width: 0; }
+.ed-col .ed-slot { margin-bottom: var(--s1); }
+.ed-title { margin: 0; font: 700 var(--t-h4)/1.15 var(--head); letter-spacing: var(--track-head); color: var(--steel); }
+@media (min-width: 700px) {
+  .ed-row { gap: 0; }
+  .ed-row--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ed-row--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--s5); }
+  .ed-col { padding-inline: var(--s3); border-left: var(--hairline) solid var(--steel-20); }
+  .ed-row--3 > .ed-col:first-child,
+  .ed-row--4 > .ed-col:nth-child(odd) { padding-left: 0; border-left: 0; }
+  .ed-row > .ed-col:last-child { padding-right: 0; }
+  .ed-row--4 > .ed-col:nth-child(even) { padding-right: 0; }
+}
+@media (min-width: 1300px) {
+  .ed-row--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 0; }
+  .ed-row--4 > .ed-col:nth-child(odd) { padding-left: var(--s3); border-left: var(--hairline) solid var(--steel-20); }
+  .ed-row--4 > .ed-col:first-child { padding-left: 0; border-left: 0; }
+  .ed-row--4 > .ed-col:nth-child(even) { padding-right: var(--s3); }
+  .ed-row--4 > .ed-col:last-child { padding-right: 0; }
+}
+@media (max-width: 699px) {
+  .ed-col + .ed-col { padding-top: var(--s4); border-top: var(--hairline) solid var(--steel-20); }
+}
+
+/* The qualification under 03, set apart by a hairline, in two columns on a wide screen. */
+.ed-note { padding-top: var(--s3); border-top: var(--hairline) solid var(--steel-20); font: 400 var(--t-body)/1.55 var(--body); color: var(--steel); }
+.ed-note p { margin: 0 0 var(--s2); }
+@media (min-width: 1000px) { .ed-note { columns: 2; column-gap: var(--s5); } .ed-note p { break-inside: avoid; } }
+/* A slot straight in the lead story's grid takes its column's width and its own
+   height; stretched to the row, its aspect ratio pushed it wider than the column. */
+.ed-feature > .ed-slot, .ed-feature > .ed-risk-pic { align-self: start; width: 100%; min-width: 0; }
+
+/* ------------------------------------------------------- the scroll cue --- */
+/* Brand pieces only: the line in the heading face at -1px, steel, no tag styling; the
+   chevron in the rail's round hairline control. No fill, no shadow, no pill. Orange
+   only on hover and focus, because it is operable. */
+.inst-more {
+  appearance: none; border: 0; background: none; cursor: pointer; padding: 0;
+  display: inline-flex; flex-direction: column; align-items: center; gap: var(--s1);
+  margin: var(--s4) auto 0; color: var(--steel);
+}
+.inst-more-label { font: 400 var(--t-h5)/1.1 var(--head); letter-spacing: var(--track-head); }
+.inst-more-chev .glyph { width: 20px; height: 20px; animation: inst-more-bob 1.8s var(--ease) infinite; }
+.inst-more:hover, .inst-more:focus-visible { color: var(--orange); }
+.inst-more:hover .inst-more-chev, .inst-more:focus-visible .inst-more-chev { color: var(--orange); border-color: var(--orange-35); }
+.inst-more:focus-visible { outline: none; }
+.inst-more:focus-visible .inst-more-chev { outline: var(--hairline) solid var(--orange); outline-offset: 3px; }
+@keyframes inst-more-bob { 0%, 100% { translate: 0 -2px; } 50% { translate: 0 4px; } }
+@media (prefers-reduced-motion: reduce) { .inst-more-chev .glyph { animation: none; } }
+@media (min-width: 901px) {
+  body[data-inst-stage="results"] .inst-more { display: none; }
+  body[data-inst-stage="results"][data-inst-full] .inst-more {
+    display: inline-flex; position: fixed; left: 50%; bottom: var(--s3); translate: -50% 0; z-index: 5; margin: 0;
+  }
+}
+/* The wall's secondary action: the outlined CTA, as wide as the filled one above it. */
+.inst-gate .inst-gate-alt { width: 100%; justify-content: center; }
+/* Double border at rest, on request: the outer line is drawn in full rather than
+   sprouting on hover. Hover still turns both lines orange. */
+.inst-gate .inst-gate-alt > .stroke .outer { stroke-dasharray: none; }
+/* THE WALL SITS ON THE SHEET, NOT UNDER IT. The fixed --sheet height was set for the
+   old card laid over the paper; with the wall in the flow it left a band of empty
+   paper above the card. Behind the wall the sheet is as tall as its three open rows
+   and the wall laps its foot; unlocked, it is as tall as the whole list. */
+body[data-inst-stage="results"] [data-face="results"] .inst-fixes:has(.inst-ask-wrap--gate) .inst-paper,
+body[data-inst-stage="results"] [data-face="results"] .inst-fixes:has(.inst-ask-wrap--after) .inst-paper {
+  height: auto; overflow: visible;
+}
+body[data-inst-stage="results"] [data-face="results"] .inst-ask-wrap--gate { margin-top: calc(var(--s3) * -1); }
+.inst-ask-wrap--gate { margin-top: calc(var(--s3) * -1); }
+/* THE METERS GET AIR, on request. Full screen there is room for a lot of it; in the
+   sidebar (built never to scroll) one step. */
+body[data-inst-stage="results"] [data-face="results"] .inst-dials { padding-block: var(--s4); }
+body[data-inst-stage="results"][data-inst-full] [data-face="results"] .inst-dials { padding-block: var(--s6); }
+@media (max-width: 900px) {
+  body[data-inst-stage="results"] [data-face="results"] .inst-dials { padding-block: var(--s5); }
+}
+/* THE LEAD STORY, AS THE REFERENCE SETS IT (2026-11-30): the picture fills the full
+   height of the row and the text column leaves a deep gap under the body, with the
+   meta line pinned to its foot. Replaces the aspect-ratio slot and align-self: start. */
+@media (min-width: 1000px) {
+  .ed-feature { align-items: stretch; min-height: 520px; }
+  .ed-feature > .ed-slot,
+  .ed-feature > .ed-risk-pic { align-self: stretch; height: 100%; }
+  .ed-feature > .ed-slot--big,
+  .ed-feature > .ed-risk-pic > .ed-slot--big { aspect-ratio: auto; height: 100%; min-height: 520px; }
+  .ed-feature-text { padding-bottom: 0; }
+  .ed-feature-text > .ed-body { margin-bottom: var(--s6); }
+}
+
+/* ======================================== section rules and spacing (2026-11-30) === */
+/* The brand's section rule (--rule-sec, 3px full steel) above each section, with air
+   on both sides of it. Not on the opening statement or the final frame (they stand
+   alone, centred), and not on the advisory, whose .sec-head already draws that rule —
+   two rules must never sit together. */
+body[data-inst-stage="results"] .chk-below { row-gap: var(--s7); }
+:is(#problem, #recognition, #risk, #what-we-check, #after, #faq) { padding-top: var(--s6); }
+/* Drawn the way .sec-head draws it (globals.css): a block with the grunge filter, so
+   it prints like every other rule on the site rather than as a clean CSS border. */
+:is(#problem, #recognition, #risk, #what-we-check, #after, #faq)::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0;
+  height: var(--rule-sec); background: var(--steel); filter: url(#grunge);
+}
+/* The advisory's own rule gets the same air under it as the others. */
+#advisory .sec-head { padding-top: var(--s6); }
+@media (max-width: 900px) {
+  body[data-inst-stage="results"] .chk-below { row-gap: var(--s6); }
+  :is(#problem, #recognition, #risk, #what-we-check, #after, #faq) { padding-top: var(--s5); }
+  #advisory .sec-head { padding-top: var(--s5); }
+}
+/* BYLINES (2026-11-30): the advisory's credit line under every section heading. Inside
+   the editorial lead stories the column's own gap already separates it, so it does not
+   pull up under the heading there. */
+.ed-byline { margin-top: calc(var(--s1) * -1); }
+/* THE BYLINE, spaced as a block of its own: close under the heading it belongs to,
+   clear air before the copy, and a hairline over it so it reads as the credit line
+   rather than a stray caption. Links are operable, so they go orange on hover/focus. */
+.chk-byline {
+  margin: calc(var(--s2) * -1) 0 var(--s3);
+  display: block;
+  font: 400 var(--t-small)/1.5 var(--body); color: var(--steel-70); /* AA at 15px */
+  max-width: 100%;
+}
+.chk-byline-by { font-weight: 600; color: var(--steel); }
+.chk-byline-src { flex: 1 1 32ch; min-width: 0; }
+/* No underline: the advisory credit it copies has none. Orange on hover/focus says it is a link. */
+.chk-byline a { color: inherit; text-decoration: none; }
+.chk-byline a:hover { color: var(--orange); }
+.chk-byline a:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; border-radius: 2px; }
+.ed-feature-text .chk-byline { margin-bottom: var(--s1); }
+/* FAQ in two columns on a wide screen, on request. A grid rather than CSS columns, so
+   opening an answer grows its own row instead of reflowing questions between columns.
+   Each column keeps its own hairline on top. */
+@media (min-width: 1000px) {
+  #faq .chk-faq { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s5); align-items: start; border-top: 0; }
+  #faq .chk-faq-item:nth-child(-n + 2) { border-top: var(--hairline) solid var(--steel-20); }
+}
+/* 01's image slot runs taller than the copy beside it (top-aligned), so the copy ends
+   with open paper under it before the next rule — as the lead stories do. */
+@media (min-width: 1000px) {
+  #problem .chk-split { align-items: start; }
+  #problem .chk-orbit-art { aspect-ratio: auto; height: 600px; }
+}
+/* 02's copy: the two columns end level, on request — a paragraph may run on from the
+   first column into the second, so the balance is to the line, not to the paragraph. */
+@media (min-width: 1000px) {
+  #recognition .chk-say--wide { column-fill: balance; }
+  #recognition .chk-say--wide > p { break-inside: auto; }
+}
+@media (min-width: 1000px) {
+  /* Space between paragraphs as margin-top, which the browser drops at a column break,
+     so neither column carries an extra gap at its foot. */
+  #recognition .chk-say--wide > p { margin: 0; }
+  #recognition .chk-say--wide > p + p { margin-top: var(--s3); }
+}
+@media (min-width: 1000px) {
+  /* Let a single line sit at a column's head or foot, so the balance can land exactly. */
+  #recognition .chk-say--wide > p { orphans: 1; widows: 1; }
+}
+@media (min-width: 1000px) {
+  /* On a line grid: the gap between paragraphs is exactly one line, so the copy is a
+     whole number of lines and the two columns can end on the same baseline. */
+  #recognition .chk-say--wide > p + p { margin-top: 1lh; }
+}
+/* 02's copy as two explicit columns that end level, on request: both columns stretch
+   to the taller one, and each spreads its paragraphs top to bottom, so the last lines
+   share a baseline at any width. Replaces the CSS-columns balance above. */
+@media (min-width: 1000px) {
+  #recognition .chk-say--pair { columns: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s5); align-items: stretch; }
+  #recognition .chk-say--pair > div { display: flex; flex-direction: column; justify-content: space-between; gap: var(--s3); }
+  #recognition .chk-say--pair > div > p { margin: 0; }
+}
+@media (max-width: 999px) {
+  #recognition .chk-say--pair, #recognition .chk-say--pair > div { display: grid; gap: var(--s3); }
+}
+
+/* =========================================== the column decides, not the window === */
+/* With the results open as a sidebar, the sections get two-thirds of the window less
+   their padding: about 770px on a 1366×768 screen. The section layouts were switching
+   to two and four columns on the WINDOW's width (min-width: 1000px), so at common 16:9
+   sizes they split a 770px column — 157px of copy beside the orbit, four check columns
+   at 192px. The column is now a container and these layouts go back to one column
+   whenever IT is under 900px, whatever the window is. */
+.chk-below { container: chk-col / inline-size; }
+@container chk-col (max-width: 899px) {
+  .chk-split,
+  #problem .chk-split,
+  .ed-feature, .ed-feature--flip,
+  #recognition .chk-say--pair,
+  #faq .chk-faq { grid-template-columns: minmax(0, 1fr); }
+  .ed-feature--flip > .ed-feature-text { order: 0; }
+  .ed-feature { min-height: 0; }
+  .ed-feature > .ed-slot--big,
+  .ed-feature > .ed-risk-pic > .ed-slot--big { min-height: 0; height: auto; aspect-ratio: 16 / 10; }
+  .ed-feature-text > .ed-body { margin-bottom: 0; }
+  #problem .chk-hub, .chk-split .chk-hub { width: 100%; }
+  #problem .chk-orbit-art { height: auto; aspect-ratio: 16 / 10; }
+  .chk-left .chk-say { text-align: left; }
+  :is(#recognition, #risk, #after) .chk-say--wide, .ed-note { columns: auto; }
+  #faq .chk-faq-item:nth-child(2) { border-top: 0; }
+  .ed-row--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--s5); }
+  .ed-row--4 > .ed-col:nth-child(odd) { padding-left: 0; border-left: 0; }
+  .ed-row--4 > .ed-col:nth-child(even) { padding-right: 0; }
+}
+@container chk-col (max-width: 640px) {
+  .ed-row--3, .ed-row--4 { grid-template-columns: minmax(0, 1fr); gap: var(--s4); }
+  .ed-row > .ed-col { padding-inline: 0; border-left: 0; }
+  .ed-col + .ed-col { padding-top: var(--s4); border-top: var(--hairline) solid var(--steel-20); }
+}
+@container chk-col (max-width: 899px) {
+  .chk-split:has(.chk-news) { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* THE BAR SPANS THE WINDOW on this page, on request: the results sidebar runs to the
+   left edge, so a bar held to the 1460px measure sat its controls inside the page
+   while the panels below ran edge to edge. Full width, with the column's own side
+   padding (--s6 on desktop, the gutter on a phone). FLAGGED D00.4: page-scoped, not
+   the shared .topbar-in, because only this page has an edge-to-edge layout. */
+.chk-page ~ * .topbar-in, body:has(.chk-page) .topbar-in {
+  max-width: none;
+  padding-left: max(var(--s6), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--s6), env(safe-area-inset-right, 0px));
+}
+@media (max-width: 900px) {
+  body:has(.chk-page) .topbar-in {
+    padding-left: max(var(--gut), env(safe-area-inset-left, 0px));
+    padding-right: max(var(--gut), env(safe-area-inset-right, 0px));
+  }
+}
+
+/* ========================================= slot effects (React Bits, 2026-11-30) === */
+/* The effect fills the slot under its mark; the plate (icon, dial, number) sits on top. */
+.ed-fx { position: absolute; inset: 0; display: block; background: var(--steel); }
+.ed-fx > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ed-fx, .ed-fx * { cursor: default; pointer-events: none; }
+.ed-slot-mark { z-index: 2; }
+
+/* 03's peel-back: the slider fills the lead picture, edge to edge in its radius. */
+.ed-peel { position: relative; background: var(--steel); }
+.ed-peel .ed-peel-slider { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ed-peel .ed-peel-slider img { object-fit: cover; object-position: center top; }
+.ed-peel-handle { display: inline-flex; align-items: center; gap: 0; color: var(--steel); }
+.ed-peel-handle .glyph { width: 16px; height: 16px; }
+.ed-peel .ed-peel-label {
+  font: 400 var(--t-h5)/1 var(--head); letter-spacing: var(--track-head); text-transform: none;
+  color: var(--steel); background: var(--sea); border-radius: var(--r-inner); padding: 8px 12px;
+}
+@media (min-width: 1000px) { .ed-feature > .ed-risk-pic > .ed-peel { height: 100%; min-height: 520px; aspect-ratio: auto; } }
+
+/* ================================================= the slot cards (2026-11-30) === */
+/* A small interface card on each slot's dither, showing the column's own subject.
+   Sea card, steel ink, the brand radius; scaled to the slot so it never crowds it. */
+.mini {
+  display: grid; width: min(86%, 300px);
+  border-radius: var(--r-art); background: var(--sea); color: var(--steel);
+  box-shadow: 0 14px 34px -14px rgb(25 37 74 / .7);
+  overflow: hidden; text-align: left;
+  font: 400 12px/1.3 var(--body);
+}
+.mini--wide { width: min(92%, 520px); }
+.mini-bar { display: flex; align-items: center; gap: 5px; padding: 8px 10px; border-bottom: var(--hairline) solid var(--steel-12); background: var(--plate); }
+.mini-bar i { width: 6px; height: 6px; border-radius: 50%; background: var(--steel-20); }
+.mini-bar b { margin-left: 6px; font: 400 13px/1 var(--head); letter-spacing: var(--track-head); }
+.mini-body { display: grid; gap: 6px; padding: 10px; }
+.mini .glyph { width: 13px; height: 13px; flex: none; }
+.mini em { font-style: normal; color: var(--steel-70); }
+
+.mini-field { display: grid; grid-template-columns: 62px 1fr; align-items: center; gap: 8px; }
+.mini-field > span { padding: 4px 8px; border: var(--hairline) solid var(--steel-20); border-radius: var(--r-inner); background: #fff; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini-note { display: flex; align-items: center; gap: 6px; padding-top: 2px; color: var(--steel-70); }
+.mini-note.is-alert { color: var(--steel); font-weight: 600; }
+
+.mini-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-bottom: var(--hairline) solid var(--steel-12); }
+.mini-row:last-child { border-bottom: 0; }
+.mini-row > span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini-row > em { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
+.mini-row.is-off { color: var(--steel-55); }
+.mini-row.is-off > span { text-decoration: line-through; }
+.mini-row.is-off > em { color: var(--steel); font-weight: 600; }
+
+.mini-tag { display: inline-flex; align-items: center; gap: 6px; justify-self: start; padding: 3px 8px; border-radius: var(--r-pill); background: var(--steel); color: var(--sea); font-weight: 600; }
+.mini-line { display: block; height: 6px; border-radius: 3px; background: var(--steel-12); }
+.mini-line.s { width: 62%; }
+
+.mini-track { display: grid; grid-template-columns: 52px 1fr; align-items: center; gap: 8px; }
+.mini-track > b { position: relative; height: 8px; border-radius: 4px; background: var(--steel-12); overflow: hidden; }
+.mini-track > b::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--w); border-radius: inherit; background: var(--steel); }
+
+.mini-search { display: flex; align-items: center; gap: 6px; padding: 5px 9px; border: var(--hairline) solid var(--steel-20); border-radius: var(--r-pill); background: #fff; }
+.mini-result { display: grid; gap: 4px; padding-top: 4px; }
+.mini-result > em { font-size: 11px; }
+.mini-result > b { font: 400 14px/1.15 var(--head); letter-spacing: var(--track-head); }
+
+.mini-pill { padding: 2px 8px; border-radius: var(--r-pill); background: var(--steel); color: var(--sea) !important; font-weight: 600; }
+.mini-pill.is-quiet { background: var(--steel-12); color: var(--steel) !important; }
+
+.mini-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.mini-cal i { display: grid; place-items: center; aspect-ratio: 1; border-radius: 4px; background: var(--steel-06); }
+.mini-cal i.is-on { background: var(--steel); color: var(--sea); }
+.mini-cal i .glyph { width: 11px; height: 11px; }
+
+/* 03's peel-back sits on the dither as a card, not over it. */
+.ed-peel .ed-peel-card {
+  position: absolute; inset: 9% 7%; z-index: 1;
+  border-radius: var(--r-art); overflow: hidden; background: var(--sea);
+  box-shadow: 0 18px 40px -16px rgb(25 37 74 / .75);
+}
+.ed-peel .ed-peel-card .ed-peel-slider { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0; box-shadow: none; }
+/* The month stays a strip of small day cells, not a grid of squares that outgrows its slot. */
+.mini-cal i { aspect-ratio: auto; height: 14px; }
+.mini-cal i .glyph { width: 10px; height: 10px; }
+
+/* THE SLOT CARDS, SIMPLIFIED (2026-11-30): Jost only, a word at most, the rest lines
+   and marks. Overrides the fuller card styles above. */
+.mini { width: min(72%, 220px); font: 400 12px/1.2 var(--body); }
+.mini-bar { display: block; padding: 8px 12px; font: 500 12px/1 var(--body); letter-spacing: 0; color: var(--steel); }
+.mini-body { gap: 8px; padding: 12px; }
+.mini-line { display: block; width: var(--w, 100%); height: 6px; border-radius: 3px; background: var(--steel-12); }
+.mini-field { display: flex; align-items: center; height: 26px; padding: 0 10px; border: var(--hairline) solid var(--steel-20); border-radius: var(--r-inner); background: #fff; font: 400 12px/1 var(--body); letter-spacing: .04em; color: var(--steel-70); }
+.mini-field--search { border-radius: var(--r-pill); }
+.mini-icon { display: grid; place-items: center; justify-self: start; width: 26px; height: 26px; border-radius: 50%; background: var(--steel); color: var(--sea); }
+.mini-icon .glyph { width: 13px; height: 13px; }
+.mini-row { gap: 8px; padding: 2px 0; border: 0; }
+.mini-row > .mini-line { flex: none; }
+.mini-row > .glyph, .mini-row > .mini-pill { margin-left: auto; }
+.mini-row > .glyph:first-child { margin-left: 0; }
+.mini-row.is-off { color: var(--steel-35); }
+.mini-row.is-off > .mini-line { background: var(--steel-06); }
+.mini-pill { padding: 3px 8px; font: 500 11px/1 var(--body); }
+.mini-cal { gap: 5px; }
+.mini-cal i { height: 12px; }
+/* The slider's labels in Jost, small, like the slot cards. */
+.ed-peel .ed-peel-label { font: 500 12px/1 var(--body); letter-spacing: 0; padding: 6px 10px; }
+
+/* THE PARTNER BADGES KEEP THEIR OWN SHAPE. Shared rules in bathurst-map.css give the
+   Shopify (512×85) and HighLevel marks a fixed width while the intake sets their
+   height, which squeezed Shopify to 4.7:1. Here the height leads and the width
+   follows the file's own ratio. */
+.inst-awards .aw-badge img { width: auto !important; max-width: none; object-fit: contain; }
+.inst-awards .cert-shopify { aspect-ratio: 512 / 85; }

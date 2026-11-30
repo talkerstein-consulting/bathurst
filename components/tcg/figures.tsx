@@ -144,8 +144,8 @@ const CROPS: Array<[string, string]> = [
   ["-24%", "-24%"],
 ];
 
-export function Ground({ seed = 0 }: { seed?: number }) {
-  const [gx, gy] = CROPS[seed % CROPS.length];
+export function Ground({ seed = 0, at }: { seed?: number; /** An explicit crop, overriding the seed's. */ at?: [string, string] }) {
+  const [gx, gy] = at ?? CROPS[seed % CROPS.length];
   return (
     <div
       className="scene-crop"
