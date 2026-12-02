@@ -315,7 +315,6 @@ body:has(.inst-page) .topbar-r > a[href="/sign-in"] { display: none; }
   outline: none;
 }
 
-
 /* ------------------------------------------------------ staging tabs ---- */
 /* FLAGGED: a review control, not part of the page. It puts any of the four stages on
    screen without running a reading, so the whole sequence can be looked at while there
@@ -674,7 +673,37 @@ html body .inst-go.btn.is-off {
 @keyframes inst-dot {
   0%, 60%, 100% { opacity: .2; transform: none; }
   30%           { opacity: 1;  transform: translateY(-.12em); }
-}/* Large on desktop: with the footer out of the flow on this stage there is the room. */
+}
+
+/* THE FIRST READING, under the gauge on 02.
+   It arrives about a second in, long before the Lighthouse run it sits above, so it
+   fades up rather than appearing: a line of type blinking into existence next to a
+   moving needle reads as a glitch. One figure is emphasised — the wait itself — and it
+   takes the band colour the reading lands in, the same three the dials use, so a poor
+   number is the one coloured thing on the face (Von Restorff). D00.2: no new values;
+   --band-poor/fair/good and the steel steps are the palette's own. */
+.inst-first {
+  margin: 0; max-width: 46ch; text-align: center;
+  font: 400 var(--n)/1.5 var(--body); color: var(--steel-55);
+  animation: inst-first-in 420ms var(--ease-out) both;
+}
+.inst-first strong {
+  /* The verdict is Google's own threshold for this figure, not our grading. Steel when
+     there is no verdict, so the figure is never left uncoloured. */
+  font-weight: 700; color: var(--band, var(--steel));
+}
+.inst-first[data-verdict="poor"] { --band: var(--band-poor); }
+.inst-first[data-verdict="fair"] { --band: var(--band-fair); }
+.inst-first[data-verdict="good"] { --band: var(--band-good); }
+@keyframes inst-first-in {
+  from { opacity: 0; transform: translateY(.3em); }
+}
+/* D11: the fade is motion like any other here and stops when motion is asked to stop. */
+@media (prefers-reduced-motion: reduce) {
+  .inst-first { animation: none; }
+}
+
+/* Large on desktop: with the footer out of the flow on this stage there is the room. */
 .gauge-face { grid-area: 1 / 1; width: min(100%, 500px); height: auto; overflow: visible; }
 
 .gauge-track, .gauge-run, .gauge-inner { fill: none; stroke-linecap: round; }
@@ -765,7 +794,16 @@ html body .inst-go.btn.is-off {
    red 5.3 : 1) and for 3:1 as a graphic on the darkest step of the ground. The yellow
    is an ochre for that reason: a bright yellow fails on this paper. None is the brand's
    orange, which stays on what can be pressed. The band is always said in words too. */
-.inst {
+/* DEFINED ON THE PAGE, not on the instrument. They began life inside `.inst` because
+   the dials were the only thing that read a band. They are now also the advisory's
+   severity, the falling chart's last point and the maintenance card's health — all of
+   which sit in the sections BELOW the instrument, where `.inst`'s variables do not
+   reach. An undefined custom property does not fall back to the rule it overrides: the
+   whole declaration is thrown away, so `background: var(--band-poor)` outside `.inst`
+   painted nothing at all rather than painting red. One definition, page-wide, so the
+   same meaning keeps the same colour wherever it is used (D00.3). */
+.inst-page,
+.chk-below {
   --band-good: #0E7A3A;
   --band-fair: #8C6500;
   --band-poor: #C4271B;
@@ -1037,7 +1075,6 @@ html body .inst-go.btn.is-off {
   grid-template-columns: 1.6em minmax(0, 1fr);
 }
 /* The joke row takes the list's own type and colour, like every other row. */
-
 
 /* THE ASK: a module laid over the foot of the paper, not after it. The double border is
    the same treatment the score box carries, so the two bounded things on this face are
@@ -1414,6 +1451,108 @@ html body .inst-go--wide.btn .label { justify-content: center; }
 .inst-awards--intake .aw-badge img { height: 26px; }
 .inst-awards--intake .aw-badge small { max-width: 16ch; }
 
+/* ------------------------------------------------- below the box -------- */
+/* The proof row stands on the page's ground under the intake box, not inside it.
+   It keeps the box's measure and its spacing, so the four marks still line up with the
+   field above them and the two read as one column of the page rather than a box with
+   something unrelated under it.
+
+   Everything the dark ground called for is gone with the ground: the white type and the
+   knocked-out logos were a concession to the blue, and out here each mark is back in its
+   owner's own colours on paper (see the FLAGGED note on the knockout above). */
+.inst-awards--proof {
+  width: min(100%, 820px);
+  margin: var(--s4) auto 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: center;
+  column-gap: 0;
+  row-gap: 0;
+}
+@media (min-width: 761px) {
+  .inst-awards--proof { grid-template-columns: repeat(4, auto); justify-content: space-between; }
+}
+@media (max-width: 760px) {
+  /* Two by two on a phone, as the row has always fallen there. */
+  .inst-awards--proof { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--s2); }
+}
+
+/* A RATING, AS A DESIGNED BLOCK.
+   The figure, then a column holding the stars over the source they come from. The
+   column is given a MEASURE — it is not left to size itself to whichever caption it
+   happens to carry, because "12 reviews" and "46 reviews" are not the same width and
+   two ratings side by side at two different widths read as a mistake. Both columns are
+   --rating-col wide, so the two blocks are the same block twice, and the stars, which
+   fill that column, come out the same length in both.
+
+   The measure also makes the stars possible at all: they are sized from the column with
+   a container query, and an inline-size container contributes nothing to its own width,
+   so without a width set here the column — and the stars with it — collapses to nothing. */
+.inst-awards--proof { --rating-col: 148px; }
+.inst-awards--proof a {
+  display: grid;
+  grid-template-columns: auto var(--rating-col);
+  align-items: start;
+  gap: 12px;
+}
+.inst-awards--proof a > span {
+  display: grid;
+  gap: 4px;
+  width: var(--rating-col);
+  container-type: inline-size;
+}
+/* THE FIGURE STARTS WHERE THE STARS DO.
+   Its cap line sits on the top of the stars, so the rating reads as one block with one
+   top edge rather than a number floating beside a row of stars.
+
+   `text-box: trim-both cap alphabetic` is what makes that an alignment rather than a
+   guess: it cuts the font's leading away so the element's box IS the ink, cap to
+   baseline. Without it the box carries half a line of air above the 5 and aligning the
+   boxes leaves the glyphs visibly out of step. The same trim is used on the figures
+   elsewhere on this page.
+
+   The stars are trimmed to their own ink for the same reason — a ★ is drawn well inside
+   its em, and an untrimmed star box puts air above the glyph that no amount of aligning
+   the boxes will take out. --star-ink is that air, as a share of the font size, measured
+   off the face in use; it is subtracted so the two inks start on one line. */
+.inst-awards--proof b {
+  align-self: start;
+  display: block;
+  line-height: 1;
+  text-box: trim-both cap alphabetic;
+}
+.hero-awards.inst-awards--proof .stars { --star-ink: .1447em; margin-top: calc(var(--star-ink) * -1); }
+.inst-awards--proof .aw-src { white-space: nowrap; }
+
+/* THE STARS, FILLING THE COLUMN. Five glyphs sized from the column itself, so they run
+   edge to edge under whatever measure --rating-col is given.
+
+   Written against .hero-awards as well as .inst-awards--proof deliberately: the base
+   rules for .stars.rated in app/bathurst-map.css are themselves two classes deep, so a
+   two-class selector here only TIES with them and loses on source order — which is what
+   left the stars at their inline-block shrink-wrapped width instead of the column's. */
+.hero-awards.inst-awards--proof .stars { font-size: 23.8cqw; letter-spacing: 0; line-height: 1; }
+/* The fill used to be clipped by narrowing the overlay, which only lines up while both
+   layers are laid out identically. Both are now set to the column's full width and the
+   overlay is clipped instead — the same glyph positions in both layers, so a 4.9 still
+   lands four fifths of the way through the fifth star. */
+.hero-awards.inst-awards--proof .stars.rated { display: block; width: 100%; }
+.hero-awards.inst-awards--proof .stars.rated > span { display: block; width: 100%; }
+.hero-awards.inst-awards--proof .stars.rated .fill {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  overflow: visible;
+  clip-path: inset(0 calc(100% - var(--pct, 100%)) 0 0);
+}
+
+@media (max-width: 760px) {
+  /* Narrower columns on a phone, where the row is two by two and each cell has half
+     the screen rather than a quarter of the measure. */
+  .inst-awards--proof { --rating-col: 104px; }
+  .inst-awards--proof a { gap: 8px; }
+}
+
 /* ----------------------------------------------------------- phones ----- */
 
 @media (max-width: 760px) {
@@ -1479,7 +1618,6 @@ html body .inst-go--wide.btn .label { justify-content: center; }
   .inst-book-form { gap: var(--s1); margin-top: 0; }
   .inst-field--sm { min-height: 44px; }
   .inst-alt { margin-top: 0; }
-
 
   /* The foot keeps both rows on a phone, tightened: the logos are what a visitor
      recognises at a glance, and the ratings are the reason to trust the reading. */
@@ -1660,10 +1798,18 @@ html body .inst-go--wide.btn .label { justify-content: center; }
      .shell would have put it. */
   padding-left:  max(var(--gut), calc((100% - 1460px) / 2), env(safe-area-inset-left, 0px));
   padding-right: max(var(--gut), calc((100% - 1460px) / 2), env(safe-area-inset-right, 0px));
-  /* The block arrives at the TOP of the window, where the fixed bar is, so it opens
-     with the bar's own height plus a step of air. Without it the first heading lands
-     under the bar and the closer look begins with its title already lost. */
-  padding-top: calc(var(--topbar-h) + var(--s5));
+  /* NO TOP PADDING, because the first section is the PINNED statement.
+     This used to open with the bar's height plus a step of air, so the first heading
+     would not land under the fixed bar. But that padding sits OUTSIDE the pinned
+     section, which means the statement had 110px of ordinary scrolling to do before its
+     sticky stage could catch — it drifted up the screen, and only once it reached the
+     top did the word reveal begin, because the reveal is driven by how far the section's
+     top has passed the top of the window. The clearance now lives inside the stage
+     itself (.chk-pin-stage's own padding-top), so the section starts at the very top of
+     this column and is pinned, and revealing, from the first pixel of scroll.
+
+     Any other section that ends up first still gets the old clearance, below. */
+  padding-top: 0;
   /* No bottom padding: the footer is the last thing in this sheet and closes the page. */
   padding-bottom: 0;
   display: grid;
@@ -1703,7 +1849,6 @@ html body .inst-go--wide.btn .label { justify-content: center; }
 @media (min-width: 900px) {
   .chk-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-
 
 /* ------------------------------------------- what happens next --------- */
 
@@ -1756,10 +1901,41 @@ html body .inst-go--wide.btn .label { justify-content: center; }
      *
      * The box does not move or change on scroll. What moves is the white inside it —
      * see THE OPENING below. */
-  border: 1.5px solid var(--steel);
   background: var(--steel);
+  /* THE EDGE IS PRINTED, not drawn — see .inst-intake::before below. */
   position: relative;
   isolation: isolate;
+}
+
+/* THE EDGE IS PRINTED, not drawn.
+   The box was a mathematically exact rounded rectangle, the one shape on a page where
+   every other line — every rule, every field, every button — is run through #grunge and
+   comes out with a rough, inked edge. Against those it read as a sticker laid on the
+   paper rather than something printed with it.
+
+   ONLY THE EDGE. #grunge ends on `feComposite operator="in"`, which clips the shape to
+   the speckle: that is what gives a drawn LINE its broken, inked quality, and it is also
+   why running a filled area through it turns the whole fill into a field of speckles.
+   So what is filtered here is a RING, not a plate — a band of Steel Blue a few pixels
+   wide, sitting a few pixels proud of the box and otherwise hidden behind the box's own
+   clean fill. The rough, bitten edge is the ring's outer edge; the blue inside stays
+   flat, and the type, the field and the button on top of it are untouched.
+
+   `isolation: isolate` keeps the negative z-index inside this box, so the ring goes
+   behind the box's own fill and no further down the page. */
+.inst-intake::before {
+  content: "";
+  position: absolute;
+  /* Proud of the box by the displacement's own reach (scale 1.8, so about 2px), which
+     is the only part of the ring that is ever seen. */
+  inset: -2px;
+  z-index: -1;
+  border-radius: calc(var(--r-card) + 2px);
+  /* Wide enough that the displacement cannot break the band and let the paper through
+     between the ring and the fill it is edging. */
+  border: 4px solid var(--steel);
+  filter: url(#grunge);
+  pointer-events: none;
 }
 
 /* FULL SPAN. Outside the box the form was held to 520px so it would not run the
@@ -1949,6 +2125,10 @@ html body .inst-go--wide.btn .label { justify-content: center; }
 @media (max-width: 560px) { .chk-proof { padding: var(--s3); } }
 /* The closing line and its lead, inside the frame over the cards. */
 .chk-proof-head { display: grid; gap: var(--s2); margin-bottom: var(--s4); text-align: center; justify-items: center; }
+/* The head's bottom margin spaced it from the rail beneath it. With the rail moved up
+   to follow the opening statement, the closing frame holds the head alone and that
+   margin is just a gap before the frame's own edge. */
+.chk-proof--head-only .chk-proof-head { margin-bottom: 0; }
 .chk-proof-h { margin: 0; max-width: 24ch; font: 700 var(--t-h2)/1.08 var(--head); letter-spacing: var(--track-head); color: var(--steel); }
 .chk-proof-cta { margin-top: var(--s2); }
 .chk-proof-lead { margin: 0; max-width: 44ch; font: 400 var(--t-lede)/1.45 var(--body); color: var(--steel); }
@@ -2224,11 +2404,48 @@ html body .chk-again-go.btn:focus-visible { outline: 2px solid var(--steel); out
 /* Three windows tall: the stage is sticky, so the heading holds for two windows of
    scrolling while its words fill in (components/tcg/reveal-statement.tsx sets --p,
    0 to 1, across that travel). Word i is full once --p passes (i + 1) / n. */
-.chk-pin { position: relative; height: 300vh; height: 300dvh; }
+/* The pin is shorter now that the screen it holds carries the clients as well: three
+   screens of scroll was paced for a stage with one heading on it and nothing else to
+   look at. Two is enough for the words to fill and the sign to turn. */
+.chk-pin { position: relative; height: 200vh; height: 200dvh; }
 .chk-pin-stage {
-  position: sticky; top: 0; height: 100vh; height: 100dvh;
-  display: grid; place-items: center; padding-top: var(--topbar-h);
+  /* The stage IS the area under the fixed bar, not the whole window: it pins to the
+     bar's underside and is that much shorter. That is what lets the padding below be
+     the same as the padding above — while the bar's height lived inside padding-top,
+     the air over the statement was always a bar taller than the air under the cards,
+     and no amount of centring could even them out. */
+  position: sticky; top: var(--topbar-h);
+  height: calc(100vh - var(--topbar-h)); height: calc(100dvh - var(--topbar-h));
+  /* THE STATEMENT AND THE CARDS AS ONE BLOCK, centred between the bar and the foot of
+     the screen. Centring the HEADING alone was what left the lower half of the screen
+     empty; centring the pair keeps them together and puts the same air above the
+     statement as there is under the cards, instead of a thin band on top and a deep one
+     below. Both rows size to their content, so the block is only as tall as it needs to
+     be and the space divides itself evenly.
+
+     The bar's height is added to the top inset because the bar is fixed over this: the
+     air above the statement is measured from the bar's underside, not the window's. */
+  display: grid; grid-template-rows: auto auto; align-content: center;
+  justify-items: center; gap: var(--s4);
+  padding-top: var(--s4);
+  padding-bottom: var(--s4);
 }
+/* The rail spans the column and sizes to its cards. */
+.chk-pin-stage > .cl-embed { width: 100%; min-width: 0; }
+
+/* THE EMBEDDED RAIL'S HEAD: the line left, the chevrons right, on one baseline.
+   The overlay chevrons it used to carry sat over the cards at each edge; that worked
+   while the rail lived in a frame of its own, and read as loose furniture once the
+   frame came off. */
+.cl-head--embed {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s3);
+  width: 100%; margin: 0;
+}
+.cl-head--embed h2 {
+  margin: 0; text-align: left;
+  font: 700 var(--t-h3)/1.1 var(--head); letter-spacing: var(--track-head); color: var(--steel);
+}
+.cl-head--embed .rail-nav--head { display: flex; gap: var(--s1); flex: none; }
 .chk-reveal {
   margin: 0 auto; max-width: 20ch; text-align: center;
   font: 700 var(--t-h2)/1.08 var(--head);
@@ -2239,7 +2456,8 @@ html body .chk-again-go.btn:focus-visible { outline: 2px solid var(--steel); out
 }
 @media (prefers-reduced-motion: reduce) {
   .chk-pin { height: auto; }
-  .chk-pin-stage { position: static; height: auto; padding-block: var(--s6); }
+  /* No pin here, so no screen to fit into: the statement and the cards simply stack. */
+  .chk-pin-stage { position: static; height: auto; padding-block: var(--s6); grid-template-rows: none; }
   .chk-reveal span { opacity: 1; }
 }
 
@@ -2575,8 +2793,23 @@ body[data-inst-stage="results"] .chk-below { --chk-pad: var(--s6); }
   .ed-feature { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: var(--s5); }
   .ed-feature--flip { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
   .ed-feature--flip > .ed-feature-text { order: 2; }
+  /* THE LEAD WITH NO PICTURE (03), SET AS TWO COLUMNS OF TYPE.
+     The headline and its source hold the left; the reading holds the right, where the
+     picture used to be. Same two-column lead 04 and 05 use — only this one's right-hand
+     column is prose rather than a picture, which is what keeps the section in step with
+     them now that its figure is gone. The columns are even here rather than 1 : 1.25,
+     because a headline and a block of body text want the same room; a picture wanted
+     more. */
+  .ed-feature--split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  /* The reading sits on the headline's cap line rather than floating against the top of
+     a taller column. */
+  .ed-feature--split > .ed-feature-read { padding-top: .35em; }
 }
 .ed-feature-text { display: flex; flex-direction: column; gap: var(--s3); }
+/* The right-hand column of 03's lead: the paragraphs the headline carried before the
+   picture came out, at the measure body copy wants. */
+.ed-feature-read { display: flex; flex-direction: column; gap: var(--s3); max-width: 52ch; }
+
 .ed-intro { display: grid; gap: var(--s3); }
 
 /* The image slot: the dither, a random crop, with a mark centred on it. */
@@ -2789,6 +3022,9 @@ body[data-inst-stage="results"] .chk-below { row-gap: var(--s7); }
    sizes they split a 770px column — 157px of copy beside the orbit, four check columns
    at 192px. The column is now a container and these layouts go back to one column
    whenever IT is under 900px, whatever the window is. */
+/* The clearance .chk-below used to carry for everyone, for a first section that is not
+   the pinned one and so has no stage of its own to put it in. */
+.chk-below > :first-child:not(.chk-pin) { padding-top: calc(var(--topbar-h) + var(--s5)); }
 .chk-below { container: chk-col / inline-size; }
 @container chk-col (max-width: 899px) {
   .chk-split,
@@ -2893,6 +3129,10 @@ body[data-inst-stage="results"] .chk-below { row-gap: var(--s7); }
 .mini-track { display: grid; grid-template-columns: 52px 1fr; align-items: center; gap: 8px; }
 .mini-track > b { position: relative; height: 8px; border-radius: 4px; background: var(--steel-12); overflow: hidden; }
 .mini-track > b::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--w); border-radius: inherit; background: var(--steel); }
+/* A track reading a CONDITION rather than a quantity takes the band colour the reading
+   lands in — the same green the gauges use for a good score, so one meaning carries one
+   colour wherever it appears on this page. */
+.mini-track.is-good > b::after { background: var(--band-good); }
 
 .mini-search { display: flex; align-items: center; gap: 6px; padding: 5px 9px; border: var(--hairline) solid var(--steel-20); border-radius: var(--r-pill); background: #fff; }
 .mini-result { display: grid; gap: 4px; padding-top: 4px; }
@@ -2937,6 +3177,123 @@ body[data-inst-stage="results"] .chk-below { row-gap: var(--s7); }
 .mini-pill { padding: 3px 8px; font: 500 11px/1 var(--body); }
 .mini-cal { gap: 5px; }
 .mini-cal i { height: 12px; }
+
+/* AN ADVISORY, AS A RECORD (04 · Known security vulnerabilities).
+   The reference is the only place on these cards where a real string is set rather than
+   drawn, because a reference number IS its characters — a line standing in for one says
+   nothing. It is set in the head face at the body's size, like the rest of the card. */
+.mini-ref { font: 500 12px/1 var(--head); letter-spacing: var(--track-head); }
+/* The severity carries the same red as a poor reading on the gauges — one meaning, one
+   colour, wherever it appears on this page. */
+.mini-pill.is-poor { background: var(--band-poor); color: var(--sea) !important; }
+
+/* A SEARCH RESULT (04 · Search and website visibility).
+   The breadcrumb, the title and two lines of snippet, in Google's own stacking order.
+   The title is the one coloured line: a result's title is a link, and blue is what makes
+   the drawing read as a result rather than three more grey bars. Drawn, not written —
+   nothing here is a reading of any particular site. */
+.mini-serp { display: grid; gap: 5px; padding-top: 2px; }
+.mini-serp-title {
+  display: block; width: 76%; height: 8px; border-radius: 3px;
+  background: #1A0DAB;   /* FLAGGED (D00.2): not a brand token — it is Google's result-link blue, quoted. */
+  opacity: .8;
+}
+/* The cursor resting in the search box, so the field reads as one just typed into
+   rather than one sitting empty. */
+.mini-caret { width: 1.5px; height: 12px; margin-left: 2px; background: var(--steel-55); }
+
+/* THE OVERLAID BADGE: a mark laid OVER a card rather than set inside it, for the things
+   that are not part of the interface being drawn — someone reading past the form, the
+   wait a visitor is actually having. Same floating plate as the falling chart, sized to
+   its glyph instead of to a drawing, and hung off the card's top-right. */
+/* Written compound (.mini-float.mini-float--badge) so it beats the base .mini-float
+   whatever order the two end up in: both are one class deep, and a single-class
+   modifier placed above its base silently loses every property they share. */
+.mini-float.mini-float--badge {
+  left: auto; bottom: auto;
+  right: 6%; top: 10%;
+  display: grid; place-items: center;
+  width: auto; padding: 9px;
+  border-radius: 50%;
+}
+.mini-float.mini-float--badge > .mini-badge-glyph { display: block; width: 20px; height: 20px; color: var(--steel); }
+
+/* THE INCOGNITO MARK. Drawn rather than taken from Lucide — see MiniIncognito in
+   components/tcg/check-plugins.tsx for why, and for the D03 flag that goes with it.
+   FILLED, not stroked: the browser's own mark is a silhouette, and the outlined version
+   this started as read at 20px as a bug with two eyes rather than a hat over glasses. */
+.mini-spy { display: block; width: 21px; height: 21px; fill: var(--steel); }
+
+/* THE HOURGLASS. Also drawn: Lucide's is four strokes, and a timer that cannot show how
+   much has run through is a shape, not a timer. The glass is an outline, the caps and
+   the sand are solid, which is the same division the rest of these marks use — drawn
+   rules for structure, filled ink for the thing being said. */
+.mini-glass { display: block; width: 22px; height: 22px; overflow: visible; }
+.mini-glass-cap { fill: var(--steel); }
+.mini-glass-body { fill: none; stroke: var(--steel); stroke-width: 2.2; stroke-linejoin: round; }
+.mini-glass-sand { fill: var(--steel); }
+
+/* TILTED. A timer resting on the card rather than a symbol stamped square onto it; the
+   badge's plate turns with it, so the whole thing reads as one object set down at an
+   angle. Small enough to be felt rather than noticed. */
+.mini-float.mini-float--tilt { rotate: -13deg; }
+
+/* THE MARK LAID ON THE CARD.
+   .mini-stack exists only to give a badge something to hold onto: .mini clips its own
+   overflow, so a badge inside it cannot straddle an edge, and one hung off the whole
+   slot drifts as the slot resizes instead of keeping its place on the card. Centred on
+   the card's top edge, half on and half off it. */
+/* Full width, or the card inside it has nothing to take its 72% of: a shrink-wrapping
+   stack and a percentage-width child size each other in a circle and settle far too
+   narrow. The stack takes the slot's measure and the card sizes against that, exactly
+   as it did when it was the slot's own child. */
+.mini-stack { position: relative; display: grid; justify-items: center; width: 100%; }
+.mini-float.mini-float--onform {
+  right: auto; left: 50%;
+  top: 0; bottom: auto;
+  translate: -50% -52%;
+}
+
+/* THE FALLING LINE (03 · Business operations).
+   Floated off the card's bottom-left corner, overlapping it, so it reads as a second
+   picture laid over the first rather than a panel of the same card. .ed-slot-mark is
+   already positioned, so it is the frame this hangs from.
+
+   It is drawn, not filled: the same hairline-and-ink language as every other mark in
+   these slots, on the paper plate they all use. */
+.mini-float {
+  position: absolute;
+  left: 8%;
+  bottom: 12%;
+  z-index: 1;
+  display: block;
+  width: min(42%, 124px);
+  padding: 10px 12px;
+  border-radius: var(--r-art);
+  background: var(--sea);
+  box-shadow: 0 14px 34px -14px rgb(25 37 74 / .7);
+}
+.mini-fall { display: block; width: 100%; height: auto; aspect-ratio: 72 / 44; overflow: visible; }
+.mini-fall-base { stroke: var(--steel-12); stroke-width: 1.5; stroke-linecap: round; }
+/* A drop from each reading to the ground. Hairline weight and the quiet step, so they
+   are a scale behind the line rather than six more lines competing with it; the run is
+   drawn after them and crosses over. */
+.mini-fall-drop {
+  stroke: var(--steel-12); stroke-width: 1.5; stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.mini-fall-run {
+  fill: none; stroke: var(--steel); stroke-width: 2.6;
+  stroke-linecap: round; stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.mini-fall-now { fill: var(--band-poor); }
+
+@media (max-width: 760px) {
+  /* The columns are a single stack here and each picture is wider than it is tall, so
+     the float takes a larger share of it or it reads as a speck. */
+  .mini-float { width: min(46%, 132px); left: 6%; }
+}
 /* The slider's labels in Jost, small, like the slot cards. */
 .ed-peel .ed-peel-label { font: 500 12px/1 var(--body); letter-spacing: 0; padding: 6px 10px; }
 
@@ -2946,3 +3303,52 @@ body[data-inst-stage="results"] .chk-below { row-gap: var(--s7); }
    follows the file's own ratio. */
 .inst-awards .aw-badge img { width: auto !important; max-width: none; object-fit: contain; }
 .inst-awards .cert-shopify { aspect-ratio: 512 / 85; }
+
+/* ============================== 05's lead picture, the flow (2026-12-02) === */
+/* The site's flow component (components/pipeline.tsx) on section 05's big slot, in
+   place of the brand mark that used to sit there. It is given the slot with a margin
+   rather than a card of its own: the tiles are already white plates, and a plate on a
+   plate reads as a screenshot of a screenshot. */
+.after-flow {
+  width: min(86%, 360px); padding: var(--s2) var(--s1);
+  border-radius: var(--r-art);
+  /* --plate is the token for exactly this: the ground that card imagery sits on. It
+     keeps the sea tiles reading as tiles, which they stopped doing once the sheet
+     under them was sea as well and the two values met edge to edge. */
+  background: var(--plate);
+  box-shadow: 0 14px 34px -14px rgb(25 37 74 / .7);
+}
+.after-pipeline { width: 100%; }
+/* THE FLOW'S TYPE. The component sets its own font-family inline - a system sans
+   stack - so the tiles came up in Segoe on a page that has none of it anywhere else,
+   which was the one thing still reading as somebody else's component. The brand's
+   body face instead, and !important because the declaration it has to beat is an
+   inline style on the component's own root. */
+.after-pipeline, .after-pipeline * { font-family: var(--body) !important; }
+
+/* On a phone the big slot is a 16:10 crop about 210px tall, and the flow is 290 -
+   the first and last tiles were cut off by the slot's own overflow. Narrow, the slot
+   takes its height from the flow instead: the mark comes back into the flow of the
+   box and the dither, which is absolutely placed, fills whatever that comes to. */
+@container chk-col (max-width: 700px) {
+  .ed-slot--big:has(.after-flow) { aspect-ratio: auto; min-height: 0; }
+  .ed-slot--big:has(.after-flow) .ed-slot-mark { position: static; display: flex; justify-content: center; }
+}
+
+/* EVEN ROWS IN THE SLOT CARDS (2026-12-02).
+   A row's height was whatever its tallest child happened to be: a row ending in a
+   pill stood 21px, one ending in a bare 13px glyph stood 17. On the Plugins card,
+   where two rows carry an Update pill and the third carries only a tick, that left
+   the last row sitting tight under the other two and its tick riding high against
+   their pill centres - the right-hand column read as ragged. The pill's own height
+   is the row's height now, so every row in every one of these cards keeps the same
+   rhythm and every mark in the right column shares one centre line. */
+.mini-row { min-height: 21px; }
+/* AND THE RIGHT EDGE (same card, same day).
+   The ruled line in a row is set to a percentage of the row and told not to flex, so
+   where line + gap + pill came to more than the row, the pill - the only thing that
+   could move - was pushed past the card's padding. On the Plugins card the first
+   row's Update pill overhung the second's by 2px, which is exactly the kind of
+   misregistration the eye catches even when it cannot name it. The line gives way
+   instead: its width is the length it wants, not a length it insists on. */
+.mini-row > .mini-line { flex: 0 1 auto; min-width: 0; }

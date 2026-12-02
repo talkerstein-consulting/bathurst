@@ -8,7 +8,7 @@ import { CONTACT } from "@/lib/bathurst/data";
 import Awards from "@/components/bathurst/Awards";
 import { Cta } from "./cta";
 import { Frame } from "./frame";
-import { FINISH_MS, SweepGauge, sweptBy } from "./sweep-gauge";
+import { finishMsFrom, SweepGauge, sweptBy } from "./sweep-gauge";
 import { byDay, slotDay, slotTime, tzLabel, useSlots, type Slot } from "./slots";
 
 /**
@@ -62,6 +62,17 @@ type Result = {
   timings: { paint: string | null; usable: string | null };
   /** Lighthouse's failing audits, ranked by app/api/pagespeed/route.ts. Google's wording. */
   fixes?: { id: string; title: string; detail: string | null }[];
+};
+
+/**
+ * What real visitors already experienced, from /api/field — on screen in about a second,
+ * while the Lighthouse run behind the dials is still going. Null for the many small sites
+ * Chrome has too little traffic to report; the face then reads as it always has.
+ */
+type Field = {
+  usable: string | null;
+  usableVerdict: "good" | "fair" | "poor" | null;
+  paint: string | null;
 };
 
 /** Lighthouse titles mark code with backticks (`[alt]`); shown here as plain text. */
@@ -285,6 +296,9 @@ export function Instrument() {
   const [unlocked, setUnlocked] = useState(false);
   /** True while the readings on screen are the sample, not Google's. */
   const [sample, setSample] = useState(false);
+  /** The fast first reading (see Field). Null until it answers, and for good if the site
+   *  has no CrUX record — the reading face simply carries on without it. */
+  const [fieldData, setFieldData] = useState<Field | null>(null);
   /** When the climb began, and how far it had got when Google answered.
    *
    *  The small dials do not run to the end of their scale and wait there. They are
@@ -447,11 +461,31 @@ export function Instrument() {
     setUrl(url + tail);          // the field keeps what was actually checked
     setError("");
     setResult(null);
+    setFieldData(null);
     startedAt.current = nowMs();
     setStage("reading");
 
     const ctl = new AbortController();
     run.current = ctl;
+
+    /* THE FAST PATH, started alongside the slow one and never waited for.
+       /api/field is a lookup of what Chrome already knows about this site and answers in
+       about a second, against the twenty to forty-five the Lighthouse run takes. It puts
+       a real number on 02 almost at once. It is deliberately not awaited: if it is slow,
+       absent or refused, the reading carries on exactly as it did before it existed. */
+    void fetch("/api/field", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ url: site }),
+      signal: ctl.signal,
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { field?: Field | null } | null) => {
+        if (ctl.signal.aborted) return;
+        if (d?.field) setFieldData(d.field);
+      })
+      .catch(() => {});
+
     try {
       const answer = await fetch("/api/pagespeed", {
         method: "POST",
@@ -473,7 +507,10 @@ export function Instrument() {
          reading first — a beat, not a wait — and hand over to 03 on the other side of
          it, with the dials settling from where the catch-up left them. */
       setFinishing(true);
-      await new Promise((r) => setTimeout(r, FINISH_MS));
+      /* The same span the gauge is giving itself to finish, computed from the same
+         place the needle has reached — the handoff to 03 must not arrive before the
+         reading it is handing over has come to rest. */
+      await new Promise((r) => setTimeout(r, finishMsFrom(sweptSince(startedAt.current))));
       if (ctl.signal.aborted) return;
       land(() => {
         setResult(data as Result);
@@ -690,13 +727,18 @@ export function Instrument() {
             </p>
           )}
 
-          {/* The ratings belong to the intake, not to the bottom of the screen. They
-              are the answer to "why would I hand you my address", so they sit with the
-              thing they are vouching for — under the field, inside the same face,
-              close enough to read as one block. They go when the face does, which is
-              what the foot used to do on its own. */}
-          <Awards className="inst-awards inst-awards--intake" logos />
           </div>
+
+          {/* The ratings, now BELOW the box rather than inside it.
+              They are still the answer to "why would I hand you my address", and they
+              still belong to this face — they go when it does. But sitting inside the
+              box they were a fourth row of a container whose job is one field and one
+              button, and the box's edge cut them off from the page they vouch for.
+              Out here they are the page's own footing under the intake, on its ground,
+              and each rating's stars run the full width of its cell (.inst-awards
+              --proof in app/check-2.css) rather than sitting as a short mark beside a
+              large figure. */}
+          <Awards className="inst-awards inst-awards--intake inst-awards--proof" logos />
         </section>
 
         {/* ----------------------------------------- 02 · MEASUREMENT ------ */}
@@ -732,6 +774,19 @@ export function Instrument() {
                 </li>
               ))}
             </ul>
+          )}
+          {/* THE FIRST REAL NUMBER, about a second in.
+              Not a progress indicator and not a prediction of the score being measured —
+              it is a different reading altogether, of what people visiting this site have
+              actually waited, and it is labelled as such. It appears when it appears and
+              is simply absent for a site Chrome has too little traffic to report, which
+              is most small ones. */}
+          {stage === "reading" && fieldData && (
+            <p className="inst-first" data-verdict={fieldData.usableVerdict ?? undefined}>
+              <span className="inst-first-say">Real visitors to this site wait</span>{" "}
+              <strong>{fieldData.usable ?? fieldData.paint}</strong>{" "}
+              <span className="inst-first-say">for the page to be usable. Measuring the rest now.</span>
+            </p>
           )}
           {/* FLAGGED (D06): the "Stop the reading" control was removed on request. This
               face now has no way back but the browser's own back. */}

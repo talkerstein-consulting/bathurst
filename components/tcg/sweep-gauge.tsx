@@ -127,14 +127,37 @@ export const CAP = 95;
  *  reading afterwards all read it from here. */
 export const sweptBy = (ms: number) => Math.min(CAP, (ms / CLIMB_MS) * CAP);
 
-/** The catch-up when Google answers early: how long the needle takes to run from
- *  wherever it had got to up to a finished reading. */
-export const FINISH_MS = 480;
+/**
+ * THE CATCH-UP, when Google answers before the climb has run its course.
+ *
+ * A Lighthouse run reports no progress — it is one request that is either unanswered or
+ * answered — so the climb cannot be a measure of how far along it is. It is paced for a
+ * slow run, and the answer usually lands early, leaving the needle somewhere short of the
+ * end with the whole rest of the scale to cover.
+ *
+ * Covering it in a fixed 480ms was the jump: at eight seconds the needle sat near 24 and
+ * crossed three quarters of the dial in half a second, which is not a needle moving but a
+ * value being replaced. The travel is now paid for at a rate — eight times the climb's own
+ * — so a long way takes longer than a short one, and the same sweep reads at any point it
+ * starts from. Bounded at both ends: never a flick, never a wait.
+ */
+const FINISH_RATE = 8;                 // × the climb's rate
+const FINISH_MIN_MS = 420;
+const FINISH_MAX_MS = 2_600;
+export function finishMsFrom(from: number) {
+  const left = Math.max(0, 100 - from);
+  const atClimbRate = left / (CAP / CLIMB_MS);
+  return Math.round(Math.min(FINISH_MAX_MS, Math.max(FINISH_MIN_MS, atClimbRate / FINISH_RATE)));
+}
+
+/** Decelerating, so the needle comes to rest on the reading rather than arriving at it
+ *  still travelling. The one easing the dials settle on too. */
+const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
 
 export function SweepGauge({ finish = false }: { finish?: boolean }) {
   const root = useRef<HTMLDivElement>(null);
   /** Set the moment the answer lands: where the needle was, and when. */
-  const done = useRef<{ from: number; at: number } | null>(null);
+  const done = useRef<{ from: number; at: number; ms: number } | null>(null);
   const [pct, setPct] = useState(0);
   const [line, setLine] = useState(0);
 
@@ -154,11 +177,13 @@ export function SweepGauge({ finish = false }: { finish?: boolean }) {
     const frame = (now: number) => {
       const ms = calm ? Math.floor((now - t0) / 1000) * 1000 : now - t0;
       /* THE CATCH-UP. The climb is paced for a slow Lighthouse run, so an answer that
-         lands in eight seconds used to cut the gauge off at a fifth of its scale and
-         jump to the result. When the answer is in, the needle runs on from where it
-         had got to and FINISHES the reading first — the same travel, in less time. */
+         lands in eight seconds leaves the needle at a quarter of the scale. When the
+         answer is in, the needle runs on from where it had got to and FINISHES the
+         reading — over a time set by how far it still has to go (finishMsFrom), easing
+         onto the end rather than stopping dead on it. */
       const p = done.current !== null
-        ? done.current.from + (100 - done.current.from) * Math.min(1, (now - done.current.at) / FINISH_MS)
+        ? done.current.from +
+          (100 - done.current.from) * easeOut(Math.min(1, (now - done.current.at) / done.current.ms))
         : sweptBy(ms);
       el.style.setProperty("--p", p.toFixed(3));
       const whole = Math.floor(p);
@@ -176,7 +201,8 @@ export function SweepGauge({ finish = false }: { finish?: boolean }) {
   useEffect(() => {
     if (!finish || done.current) return;
     const el = root.current;
-    done.current = { from: Number(el?.style.getPropertyValue("--p") || 0), at: performance.now() };
+    const from = Number(el?.style.getPropertyValue("--p") || 0);
+    done.current = { from, at: performance.now(), ms: finishMsFrom(from) };
   }, [finish]);
 
   const now = LINES[line];

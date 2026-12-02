@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { toSiteUrl } from "@/lib/domain";
+import { readCached, writeCached, type Reading } from "@/lib/reading-cache";
 
 /**
  * The assessment itself: Google's PageSpeed Insights (Lighthouse) run server-side.
@@ -100,6 +101,17 @@ export async function POST(request: Request) {
     );
   }
 
+  /* ALREADY READ TODAY? A Lighthouse run is the only slow or costly thing on this page,
+     and a site's scores do not move between two visitors arriving the same afternoon.
+     See lib/reading-cache.ts for what is kept and why. The header is for us reading the
+     network tab, not for any cache in between — the answer must not be stored by one. */
+  const cached = readCached(site);
+  if (cached) {
+    return NextResponse.json(cached, {
+      headers: { "cache-control": "no-store", "x-tcg-reading": "cached" },
+    });
+  }
+
   const query = new URLSearchParams({ url: site, strategy: "mobile" });
   for (const c of CATEGORIES) query.append("category", c);
   const key = process.env.PAGESPEED_API_KEY;
@@ -178,19 +190,24 @@ export async function POST(request: Request) {
       : "no";
 
   const audits = data.lighthouseResult?.audits ?? {};
-  return NextResponse.json(
-    {
-      url: site,
-      strategy: "mobile",
-      scores: { performance, accessibility, practices },
-      wordpress,
-      /* The two numbers an owner actually feels, in Lighthouse's own wording. */
-      timings: {
-        paint: audits["first-contentful-paint"]?.displayValue ?? null,
-        usable: audits["largest-contentful-paint"]?.displayValue ?? null,
-      },
-      fixes: data.lighthouseResult ? fixesFrom(data.lighthouseResult) : [],
+  const reading: Reading = {
+    url: site,
+    strategy: "mobile",
+    scores: { performance, accessibility, practices },
+    wordpress,
+    /* The two numbers an owner actually feels, in Lighthouse's own wording. */
+    timings: {
+      paint: audits["first-contentful-paint"]?.displayValue ?? null,
+      usable: audits["largest-contentful-paint"]?.displayValue ?? null,
     },
-    { headers: { "cache-control": "no-store" } },
-  );
+    fixes: data.lighthouseResult ? fixesFrom(data.lighthouseResult) : [],
+  };
+
+  /* Kept only once it is a real reading: the error paths above all return before here,
+     so a site that could not be reached is tried again rather than cached as a failure. */
+  writeCached(site, reading);
+
+  return NextResponse.json(reading, {
+    headers: { "cache-control": "no-store", "x-tcg-reading": "fresh" },
+  });
 }

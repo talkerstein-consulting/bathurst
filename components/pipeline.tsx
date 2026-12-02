@@ -58,6 +58,8 @@ export interface PipelineProps {
   accentColor?: string;
   nodeColor?: string;
   textColor?: string;
+  /** The colour a finished node's tick is filled with; defaults to the palette's own. */
+  successColor?: string;
   nodeWidth?: number;
   height?: number;
   radius?: number;
@@ -313,7 +315,7 @@ const readBackdrop = (root: HTMLElement, probe: CanvasRenderingContext2D | null)
   return { dark: own.matchMedia("(prefers-color-scheme: dark)").matches, color: null };
 };
 
-const makePalette = (dark: boolean, accent?: string, surface?: string, text?: string): Palette => {
+const makePalette = (dark: boolean, accent?: string, surface?: string, text?: string, success?: string): Palette => {
   if (dark) {
     const tone = accent || "#A99BFF";
     return {
@@ -323,7 +325,7 @@ const makePalette = (dark: boolean, accent?: string, surface?: string, text?: st
       muted: "#8C8C95",
       accent: tone,
       glint: `color-mix(in srgb, ${tone} 55%, #ffffff)`,
-      success: "#5EDB8A",
+      success: success || "#5EDB8A",
       line: "#FFFFFF",
       lineAlpha: 0.13,
       raised: "rgba(255,255,255,0.06)",
@@ -339,7 +341,7 @@ const makePalette = (dark: boolean, accent?: string, surface?: string, text?: st
     muted: "#71717A",
     accent: tone,
     glint: `color-mix(in srgb, ${tone} 62%, #000000)`,
-    success: "#15803D",
+    success: success || "#15803D",
     line: "#000000",
     lineAlpha: 0.13,
     raised: "rgba(0,0,0,0.045)",
@@ -490,6 +492,7 @@ const Pipeline = forwardRef<PipelineHandle, PipelineProps>(function Pipeline(
     accentColor,
     nodeColor,
     textColor,
+    successColor,
     nodeWidth = 188,
     height,
     radius = 14,
@@ -825,7 +828,7 @@ const Pipeline = forwardRef<PipelineHandle, PipelineProps>(function Pipeline(
     [],
   );
 
-  const palette = makePalette(dark, accentColor, nodeColor, textColor);
+  const palette = makePalette(dark, accentColor, nodeColor, textColor, successColor);
   const corner = clamp(finite(radius, 14), 0, 28);
   const tint = `color-mix(in srgb, ${palette.accent} 34%, transparent)`;
   const settledRing = `color-mix(in srgb, ${palette.accent} 26%, transparent)`;

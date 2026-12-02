@@ -150,7 +150,12 @@ export function FinalCta() {
   return (
     <section className="chk-sec chk-sec--last chk-final" id="final-cta" aria-labelledby="final-cta-h">
       {/* The clients' own cards in the double-stroke frame, under the closing line. */}
-      <Frame className="chk-proof">
+      {/* The clients' cards used to sit in this frame, under the closing line. They were
+          moved up to follow the opening statement (see ClientProof): the proof belongs
+          where the claim is made, and the ask at the foot reads better as the ask alone.
+          `--head-only` takes off the head's trailing margin, which was spacing it from
+          the rail that is no longer under it. */}
+      <Frame className="chk-proof chk-proof--head-only">
         <div className="chk-proof-head">
           <h2 className="chk-proof-h" id="final-cta-h">
             When something goes wrong, you’ll wish you’d checked sooner.
@@ -161,15 +166,30 @@ export function FinalCta() {
           </p>
           <BookCta className="chk-proof-cta" />
         </div>
-        <Clients embedded />
       </Frame>
     </section>
   );
 }
 
+/**
+ * The clients' own cards, on the page's own surface.
+ *
+ * The double-stroke frame is gone (2026-12-01): it was holding the rail apart from the
+ * page as a panel of its own, and these cards already have their own edges. Without it
+ * they sit on the paper like everything else in the column.
+ *
+ * It carries no heading either: the statement above it IS the heading, and the two now
+ * share one screen (see UncheckedStatement).
+ */
+function ClientProof() {
+  return <Clients embedded />;
+}
+
 export function CheckSections() {
   return (
     <>
+      {/* The statement and the clients answering it, in one screen (UncheckedStatement).
+          The closing ask stays at the foot, on its own (FinalCta). */}
       <UncheckedStatement />
       {/* The advisory first, on request: it is the evidence for the hero's claim. */}
       <CyberCentreWarning />
@@ -190,5 +210,9 @@ const STATEMENT =
   "You wouldn’t leave your front door unlocked. Why leave your digital business unchecked?";
 
 function UncheckedStatement() {
-  return <RevealStatement id="statement-h" text={STATEMENT} />;
+  return (
+    <RevealStatement id="statement-h" text={STATEMENT}>
+      <ClientProof />
+    </RevealStatement>
+  );
 }

@@ -244,29 +244,24 @@ export function Clients({ embedded = false }: { embedded?: boolean } = {}) {
       className={embedded ? "cl-embed" : "sec"}
       {...(embedded ? { "aria-label": "Client testimonials" } : { id: "testimonials", "aria-labelledby": "testimonials-h" })}
     >
-      {!embedded && (
-      <div className="sec-head cl-head">
-        <h2 id="testimonials-h">
+      {/* THE HEAD: the line on the left, the chevrons on the right, where the row they
+          drive ends. Embedded too, as of 2026-12-01 — the embedded rail used to put the
+          chevrons over the cards at each edge, which left them floating with nothing to
+          belong to once the frame around the rail was removed. D03: chevrons, never
+          arrows. D04: an end is aria-disabled rather than disabled, so the press is
+          still felt there. */}
+      <div className={embedded ? "sec-head cl-head cl-head--embed" : "sec-head cl-head"}>
+        <h2 {...(embedded ? {} : { id: "testimonials-h" })}>
           Good work speaks for itself.
         </h2>
-
-        {/* D03: chevrons, never arrows. At the right of the heading, which is
-            where the row they drive ends. aria-disabled rather than disabled,
-            so the press is still detectable at an end (D04). */}
         <RailChevrons place="head" ends={ends} onStep={nudge} prev="Previous clients" next="More clients" />
       </div>
-      )}
 
       {/* The collectible card, one per client: name and role with the
           client's logo at the far right, the poster with its play mark, the
           opening of the quote and a foot line. The card is the control; it
           opens the video. */}
       <div className="rail-wrap" ref={stage}>
-      {/* Embedded, the chevrons sit over the row at each edge, level with the
-          play marks, instead of beside a heading. */}
-      {embedded && (
-        <RailChevrons place="overlay" ends={ends} onStep={nudge} prev="Previous clients" next="More clients" />
-      )}
       <ul className="tc-row cl-row" ref={row}>
         {TESTIMONIALS.map((t) => (
           <li key={t.id}>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 
 /**
  * A pinned statement that fills in as you scroll.
@@ -16,7 +16,16 @@ import { useEffect, useRef, type CSSProperties } from "react";
  *
  * The h2 is read whole by assistive tech (aria-label); the word spans are visual only.
  */
-export function RevealStatement({ text, id }: { text: string; id: string }) {
+export function RevealStatement({
+  text,
+  id,
+  children,
+}: {
+  text: string;
+  id: string;
+  /** Anything that should share the pinned screen with the statement, under it. */
+  children?: ReactNode;
+}) {
   const box = useRef<HTMLElement>(null);
   const words = text.split(" ");
 
@@ -75,6 +84,11 @@ export function RevealStatement({ text, id }: { text: string; id: string }) {
             </span>
           ))}
         </h2>
+        {/* What shares the screen with the statement — the clients' cards. The statement
+            is no longer centred in the stage (app/check-2.css, .chk-pin-stage): it sits
+            toward the top and this sits under it, so the claim and the people answering
+            it are read in one screen rather than one after the other. */}
+        {children}
       </div>
     </section>
   );
