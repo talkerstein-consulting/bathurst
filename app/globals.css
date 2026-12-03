@@ -2509,10 +2509,11 @@ svg.glyph {
 
    THE CAROUSEL IS THE REGISTRY'S, UNDRESSED. This was built as a length of
    35mm film: sprocket rails above and below, edge printing between the
-   perforations, and a patch inside FlexCarousel.jsx so the holes travelled with
-   the frames. The costume is gone and the component stands as itself — its own
-   preset, its own lens, nothing here fighting it. What is left below is the
-   box it sits in, the caption, the controls and the disclosure.
+   perforations, and a patch inside the carousel so the holes travelled with the
+   frames. The costume is gone, and so is the strip — the wall is ReactBits'
+   concave carousel (components/react-bits/concave-carousel.tsx) standing on
+   the page's own paper with no plate behind it. What is left below is the box
+   it sits in, the caption, the controls and the disclosure.
 
    PINNED. .reel-pin sticks under the condensed bar, and its containing block is
    the section, so the module holds the viewport while the disclosure under it
@@ -2537,23 +2538,28 @@ svg.glyph {
 }
 
 .reel {
-  --reel-h: clamp(300px, 46svh, 520px);
   position: relative;
-  height: var(--reel-h);
-  border-radius: var(--r-art);
-  overflow: hidden;
-  background: var(--steel);
+  /* No fill, and nothing clipped: the carousel draws on a transparent canvas
+     and the frames stand on the page's paper. The steel plate that was here
+     held a strip of film that no longer exists.
+
+     No height here either: the wall's own height is --reel-h below, set on the
+     component's root inline, and this box takes whatever that comes to. */
+  background: none;
 }
 
-/* The carousel ships `overflow: hidden` with `overscroll-behavior: contain`,
-   which together make the strip a scroll container that refuses to chain — a
-   wheel over the reel moved nothing at all, strip or page. The wheel is not
-   captured here (captureWheel={false}), so chaining is exactly what should
-   happen: the page scrolls straight through the reel. */
-.reel-film { position: absolute; inset: 0; }
-/* Two classes, so this wins wherever the registry's own stylesheet lands in the
-   cascade — it is imported by the component, not by this file. */
-.reel .flex-carousel.reel-film { overscroll-behavior: auto; }
+/* The wall fills the box. A wheel over it turns the frames and the page holds
+   still — the component calls preventDefault on the wheel (wheel prop, on), and
+   that IS the pin asked for on the touch area. A vertical touch-drag is left
+   alone, so a thumb still scrolls the page straight past. */
+/* The component's own root. It defaults to a fixed 420px, which on a phone
+   left a band of empty paper above the frames; the height is set here instead
+   and the wall centres in it. */
+/* The wall's height. Set as a token here and applied INLINE by the component
+   (work-reel.tsx), because its root ships Tailwind's `h-full min-h-[420px]`
+   and a class of ours only ties with that in the cascade. */
+.reel { --reel-h: clamp(276px, 46svh, 520px); }
+.reel-wall { display: block; }
 
 /* ---------------------------------------------------------- the caption -- */
 .reel-cap {
@@ -2625,7 +2631,7 @@ svg.glyph {
      the controls rather than beside them — the thumb wants the chevrons on the
      same side of the module every time. */
   .reel-pin { top: calc(var(--topbar-h) + var(--s1)); }
-  .reel { --reel-h: clamp(300px, 42svh, 420px); }
+  .reel { --reel-h: clamp(260px, 38svh, 380px); }
   .reel-cap { grid-template-columns: minmax(0, 1fr); align-items: start; }
   .reel-ctrl { justify-content: flex-end; }
 }

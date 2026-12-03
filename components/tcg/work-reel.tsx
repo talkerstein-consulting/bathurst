@@ -1,7 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import FlexCarousel from "@/components/FlexCarousel";
+import {
+  ConcaveCarousel,
+  type ConcaveCarouselHandle,
+} from "@/components/react-bits/concave-carousel";
 
 /**
  * 06 — the portfolio, run as a carousel.
@@ -12,32 +15,36 @@ import FlexCarousel from "@/components/FlexCarousel";
  * run past, you pull them along, and the caption under them tells you which
  * project is in front.
  *
- * THE COMPONENT IS THE REGISTRY'S, UNMODIFIED. An earlier pass dressed this as
- * a strip of 35mm film — sprocket rails either side, edge printing, and a local
- * patch inside FlexCarousel.jsx that published its scroll position so the
- * perforations could run with the frames. All of it is gone: the film was a
- * costume on a component that reads better as itself, and the patch is reverted
- * so the file is exactly what shadcn installed. The carousel keeps its own
- * preset — its bend, its reach, its lens — rather than being flattened out.
+ * THE COMPONENT IS THE REGISTRY'S, UNMODIFIED. ReactBits' concave carousel
+ * (@reactbits-starter/concave-carousel-tw), installed as shadcn ships it and
+ * not patched. It replaced FlexCarousel's ribbon, whose lens bent the frames
+ * either side of centre hard enough to smear the very screens these crops
+ * exist to show. The wall is concave: the frames stand on an arc turned toward
+ * you, so the one in front is flat-on and legible and its neighbours are only
+ * turned, never warped.
+ *
+ * NO GROUND UNDER IT. The carousel draws on a transparent canvas and the box
+ * around it carries no fill, so the frames stand on the page's own paper. The
+ * steel plate that used to sit behind them was there to hold a strip of film
+ * that no longer exists.
  *
  * PINNED, AND ON A TOUCH AREA WORTH THE NAME. The module sticks to the top of
  * the viewport (under the condensed bar) for the length of its own track, so
  * the reel stays put while you work it instead of sliding away under your
- * thumb. The strip itself is the drag surface and it is deliberately tall —
- * `--reel-h` in globals.css, never less than 300px — because the gesture here
- * is a horizontal pull and a thin band is a gesture you miss. The strip keeps
- * `touch-action: pan-y` (the carousel's own rule), so a vertical swipe still
- * scrolls the page and never gets eaten by the reel.
+ * thumb. The wall itself is the drag surface, and the carousel measures its
+ * own height rather than being held to a figure here — the gesture is a
+ * horizontal pull and the frames need the room.
  *
- * The wheel is NOT captured (`captureWheel={false}`). The carousel will happily
- * take over vertical wheel, which on a pinned section means a mouse user cannot
- * get past it. Horizontal wheel and trackpad swipes still move the reel.
+ * THE SCROLL PINS ON THE TOUCH AREA, ON A POINTER. `wheel` is on above 760px,
+ * so a wheel or a trackpad swipe over the carousel turns the wall and the page
+ * underneath holds still — the component calls preventDefault on it. On a
+ * phone the override is off outright: the page scrolls through the module as
+ * it does everywhere else, and the wall is turned by dragging it.
  *
- * NOT EVERYONE DRAGS. The two chevrons are real buttons at 48px, and they work
- * the reel by handing its container the same arrow keys the carousel already
- * listens for — the registry component exposes no imperative handle, and
- * re-implementing its easing to get one would be a second source of truth for
- * where the strip is. The frame counter beside them is the position readout.
+ * NOT EVERYONE DRAGS. The two chevrons are real buttons at 48px. This
+ * component exposes an imperative handle, so they call next()/previous() on it
+ * rather than faking key presses at its container. The frame counter beside
+ * them is the position readout.
  *
  * THE ART. Each frame is the project's own mockup render, cropped IN on the
  * screen (public/work/<id>-reel.webp, cut from the 1600px render beside it).
@@ -61,7 +68,7 @@ export type ReelProject = {
 };
 
 export function WorkReel({ projects }: { projects: ReelProject[] }) {
-  const host = useRef<HTMLDivElement | null>(null);
+  const rig = useRef<ConcaveCarouselHandle | null>(null);
   const [at, setAt] = useState(0);
 
   const items = projects.map((p) => ({
@@ -70,15 +77,20 @@ export function WorkReel({ projects }: { projects: ReelProject[] }) {
     title: p.name,
   }));
 
-  /* The carousel's keyboard handler is bound to its own container, so a
-     synthetic key event on that element drives it exactly as a pressed arrow
-     does — including its easing, its snap and its caption. */
-  const nudge = useCallback((key: "ArrowLeft" | "ArrowRight") => {
-    const el = host.current?.querySelector<HTMLElement>(".flex-carousel");
-    if (!el) return;
-    el.dispatchEvent(
-      new KeyboardEvent("keydown", { key, bubbles: false, cancelable: true }),
-    );
+  const nudge = useCallback((dir: -1 | 1) => {
+    if (dir < 0) rig.current?.previous();
+    else rig.current?.next();
+  }, []);
+
+  /* Phone or not, watched rather than guessed: two of the carousel's props
+     differ there — the frame's aspect and whether it takes the wheel. */
+  const [phone, setPhone] = useState(false);
+  useEffect(() => {
+    const q = window.matchMedia("(max-width: 760px)");
+    const read = () => setPhone(q.matches);
+    read();
+    q.addEventListener("change", read);
+    return () => q.removeEventListener("change", read);
   }, []);
 
   /* Reduced motion: the strip's drift and its entrance are motion nobody asked
@@ -96,19 +108,35 @@ export function WorkReel({ projects }: { projects: ReelProject[] }) {
 
   return (
     <div className="reel-pin">
-      <div className="reel" ref={host}>
-        <FlexCarousel
+      <div className="reel">
+        <ConcaveCarousel
+          ref={rig}
           items={items}
-          preset="ribbon"
-          intro={calm ? "fade" : "rise"}
-          fit="landscape"
+          /* The renders are 3:2. On a phone the frame stands up instead —
+             3:4 — so one project fills a narrow screen rather than sitting as
+             a letterbox band across it; the component crops the render to it. */
+          aspect={phone ? 0.75 : 1.49}
+          /* Its own captions and chevrons are off: the caption under the wall
+             carries the project's name, its line and what it moved, which the
+             component has nowhere to put, and the house chevrons are 48px. */
           captions={false}
-          /* Left false: the carousel will take over vertical wheel, which on a
-             pinned section means a mouse user cannot get past it. */
-          captureWheel={false}
-          focusOnClick={false}
-          onChange={(i) => setAt(i)}
-          className="reel-film"
+          controls={false}
+          /* The wheel is the pin on a pointer — see the note above. Off on a
+             phone: there is no wheel there, and taking the scroll on a touch
+             screen is how a module traps a thumb. */
+          wheel={!phone}
+          /* D11: nothing drifts on its own for someone who asked for stillness.
+             The wall is still a control either way. */
+          autoplay={calm ? "off" : "drift"}
+          backgroundColor="transparent"
+          ariaLabel="Selected work. Drag, scroll or use the arrow keys to turn the wall."
+          onIndexChange={(i) => setAt(i)}
+          className="reel-wall"
+          /* Inline, because the component's root ships Tailwind's
+             `h-full min-h-[420px]` and a class of ours is only level with it in
+             the cascade. 420 fixed left a band of empty paper above the frames
+             on a phone. */
+          style={{ height: "var(--reel-h)", minHeight: 0 }}
         />
       </div>
 
@@ -135,7 +163,7 @@ export function WorkReel({ projects }: { projects: ReelProject[] }) {
           <button
             type="button"
             className="reel-btn"
-            onClick={() => nudge("ArrowLeft")}
+            onClick={() => nudge(-1)}
             aria-label="Previous project"
           >
             ‹
@@ -148,7 +176,7 @@ export function WorkReel({ projects }: { projects: ReelProject[] }) {
           <button
             type="button"
             className="reel-btn"
-            onClick={() => nudge("ArrowRight")}
+            onClick={() => nudge(1)}
             aria-label="Next project"
           >
             ›
