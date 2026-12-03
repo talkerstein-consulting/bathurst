@@ -1001,7 +1001,12 @@ svg.glyph {
     --bleed: calc(50vw - 50%);
     grid-template-columns: none;
     grid-auto-flow: column;
-    grid-auto-columns: calc((100% - (var(--rail-n) - 1) * var(--s3)) / var(--rail-n));
+    /* The card is sized by the space it has, not by a count alone: the count
+       sets the ideal and the clamp keeps it legible either side of it. Without
+       the ceiling, a two-up rail at 1000px handed each card ~470px and the dek
+       ran as one short line under a huge figure; without the floor, the step
+       down to the next count arrived as a jump rather than a slide. */
+    grid-auto-columns: clamp(216px, (100% - (var(--rail-n) - 1) * var(--s3)) / var(--rail-n), 328px);
     overflow-x: auto;
     /* No snap: the bleed padding is a percentage of the PARENT, and
        scroll-padding cannot say that (its % is of the scroller), so a snap
@@ -1014,8 +1019,21 @@ svg.glyph {
   }
   .features .card-row--framed::-webkit-scrollbar { display: none; }
 }
-@media (min-width: 561px) and (max-width: 1080px) {
+/* Three tiers between the phone tray and the full four-up rail, so the card
+   width slides instead of doubling at a single breakpoint. */
+@media (min-width: 1000px) and (max-width: 1239px) {
+  .features .card-row--framed { --rail-n: 3; }
+}
+@media (min-width: 561px) and (max-width: 999px) {
   .features .card-row--framed { --rail-n: 2; }
+}
+
+/* The rail heading is set nowrap so it sits cleanly between its two flanking
+   rules. Below ~860px that one line is wider than the middle column and it ran
+   under the chevrons, so here it wraps instead. (Under 561px the rules are
+   dropped entirely and the heading goes left-aligned; see the phone block.) */
+@media (min-width: 561px) and (max-width: 860px) {
+  .sec-head.fr-head > h2 { white-space: normal; }
 }
 
 .card--drag {
@@ -2304,12 +2322,10 @@ svg.glyph {
   .card-row--stack > * .card-art { aspect-ratio: 4 / 3; }
 }
 
-/* "Good work speaks for itself." — while the PAGE is driving the clients row
-   (components/tcg/clients.tsx, useScrollRail), the row does not snap: mandatory
-   snap quantises a continuous drive to card boundaries, so the row jumped from
-   one card to the next instead of travelling. The hand gets its snap back as
-   soon as the visitor touches the row. */
-.tc-row[data-rail="page"] { scroll-snap-type: none; }
+/* "Good work speaks for itself." — the clients row no longer scrolls itself as
+   the page goes past (the scroll-driven rail is gone from
+   components/tcg/clients.tsx), so it keeps its snap at all times: it is an
+   ordinary row, moved by a swipe, a wheel or the chevrons.*/
 
 /* "Ideas put into action." — the project cards carry the client's own banner
    photograph in the art slot (components/tcg/sections.tsx). The slot is the
@@ -2399,9 +2415,27 @@ svg.glyph {
      ground, so the card takes that and is bounded by the hairline instead of
      by a fill -- the same treatment .slot uses. See the note on .svc .card-cta
      below for what this does and does not fix. */
-  background: var(--sea);
-  border: var(--hairline) solid var(--steel-12);
-  border-radius: var(--r-card);
+  /* The plate and the radius now come from .frame (the line system), which
+     also supplies the 1.5px transparent border the drawn strokes sit in. The
+     card's boundary is a printed line like every other on the page, not a CSS
+     border: a clean rectangle next to grunge-filtered strokes was the other
+     half of why this card read as a different page. */
+}
+
+/* The resting line is the inner hairline only, as on the feature card: the
+   outer stroke exists on hover, as the sprout, and is never stacked over a
+   resting double border. */
+.svc.frame > .lines .o { stroke: transparent; }
+.svc > .svc-sprout { border-radius: var(--r-frame); }
+.svc > .svc-sprout > .stroke .outer { stroke: var(--orange); }
+/* One hover, one gesture: the pointer anywhere on the card, or the keyboard
+   landing on its one link, sprouts the outline. Same seeds, same timing and
+   same easing as every other control -- the transition lives on
+   .sprout-layer > .stroke .outer. */
+.svc:hover > .svc-sprout > .stroke .outer,
+.svc:has(.card-cta:focus-visible) > .svc-sprout > .stroke .outer {
+  stroke-dasharray: var(--len) var(--rest);
+  stroke-dashoffset: calc(-1 * var(--from));
 }
 
 /* The mark. A drawing, never a control, so it is never orange and never
@@ -2442,10 +2476,10 @@ svg.glyph {
    keep the shared orange. */
 .svc .card-cta { color: var(--steel-70); }
 .svc:hover .card-cta { color: var(--orange); }
-.svc:has(.card-cta:focus-visible) {
-  outline: var(--outer-stroke) solid var(--orange);
-  outline-offset: 4px;
-}
+/* Focus is said by the same sprouting outline as hover (above), so the card
+   does not answer a keyboard with a hard rectangle and a pointer with a drawn
+   line. The link keeps its own orange. */
+.svc:has(.card-cta:focus-visible) .card-cta { color: var(--orange); }
 
 /* The art, taking the bottom of the card the way the reference does. A fixed
    height, not a ratio: the two columns are the same width here, but the slot
@@ -2465,4 +2499,191 @@ svg.glyph {
      a fixed 300px would read as a band rather than as a picture. */
   .svc-art { height: auto; aspect-ratio: 16 / 10; }
   .svc-dek { font-size: var(--t-small); }
+}
+
+/* ===========================================================================
+   06 — THE REEL
+
+   The portfolio as a strip of film: two sprocket rails with the gate between
+   them, the frames running through it, and the caption under the gate naming
+   whatever is in frame.
+
+   PINNED. .reel-pin sticks under the condensed bar, and its containing block is
+   the section, so the module holds the viewport while the disclosure under it
+   scrolls past. Nothing is held open on blank track: the pin only lasts as long
+   as there is section left to pass.
+
+   THE TOUCH AREA. The gate is the drag surface, and it is never shorter than
+   300px — the gesture is a horizontal pull, and a thin band is a band you miss
+   with a thumb. The carousel keeps touch-action: pan-y (its own stylesheet), so
+   a vertical swipe still scrolls the page straight through the reel.
+
+   The rails are drawn here rather than shipped as artwork: two repeating
+   gradients, crisp at any width, nothing to download. The perforations are
+   rectangular because a gradient cannot round a stop; 35mm perforations are
+   rounded rectangles, and at this size the difference does not read.
+   ========================================================================= */
+/* The hold: the section is given room under the reel so the pin has something
+   to hold THROUGH. Without it the module sticks for the depth of one short
+   paragraph and the pin never reads as one. This is the only empty measure on
+   the page, and it is deliberate — it is the length of the gesture. */
+#work { padding-bottom: 30svh; }
+
+.reel-pin {
+  position: sticky;
+  top: calc(var(--topbar-h) + var(--s2));
+  margin-top: var(--s4);
+}
+
+.reel {
+  --reel-h: clamp(300px, 46svh, 520px);
+  --reel-rail: 30px;
+  position: relative;
+  border-radius: var(--r-art);
+  overflow: hidden;
+  background: var(--steel);
+  box-shadow: inset 0 0 0 var(--hairline) var(--steel);
+}
+
+.reel-rail {
+  position: relative;
+  height: var(--reel-rail);
+  background: var(--steel);
+}
+/* the perforations */
+.reel-rail::before {
+  content: "";
+  position: absolute;
+  inset: 9px 0;
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--sea-45) 0 15px,
+    transparent 15px 43px
+  );
+  /* The perforations travel with the strip. --fc-travel is the carousel's own
+     scroll position, published on .reel by the component (data-fc-travel); with
+     no carousel running, the fallback holds them still. */
+  background-position: var(--fc-travel, 0px) 0;
+}
+/* The stock's two edges, where the rail meets the gate: a bright line, as the
+   light through the gate catches the film's edge. */
+.reel-rail--top { box-shadow: inset 0 -1px 0 var(--sea-45); }
+.reel-rail--bot { box-shadow: inset 0 1px 0 var(--sea-45); }
+/* the edge printing, which on real stock runs between the perforations */
+.reel-edge {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-inline: var(--s2);
+  font: 400 var(--t-micro) / 1 var(--body);
+  letter-spacing: .22em;
+  text-transform: uppercase;
+  color: var(--sea-45);
+  background: var(--steel);
+  box-shadow: 0 0 0 6px var(--steel);
+  width: max-content;
+}
+.reel-rail--bot .reel-edge { left: auto; right: 0; }
+/* the frame numbers: the one in the gate is printed bright */
+.reel-edge [data-on] { color: var(--sea); }
+
+/* The gate itself. Its own ground is a step off the strip so the frames read as
+   film held up to a light rather than as pictures on black. */
+.reel-gate {
+  position: relative;
+  height: var(--reel-h);
+  background:
+    linear-gradient(180deg, rgb(243 247 243 / .07), rgb(243 247 243 / .02));
+}
+/* The carousel ships `overflow: hidden` with `overscroll-behavior: contain`,
+   which together make the gate a scroll container that refuses to chain — a
+   wheel over the reel moved nothing at all, strip or page. The wheel is not
+   captured here (captureWheel={false}), so chaining is exactly what should
+   happen: the page scrolls straight through the reel. */
+.reel-film { position: absolute; inset: 0; }
+/* Two classes, so this wins wherever the registry's own stylesheet lands in the
+   cascade — it is imported by the component, not by this file. */
+.reel .flex-carousel.reel-film { overscroll-behavior: auto; }
+
+/* ---------------------------------------------------------- the caption -- */
+.reel-cap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--s3) var(--s5);
+  padding-top: var(--s3);
+  background: var(--bg);
+}
+.reel-cap-copy { display: grid; gap: 10px; max-width: 62ch; }
+.reel-cap .card-title { font: 400 var(--t-h3)/1.06 var(--head); }
+
+/* what the project moved, once it was live */
+.reel-res {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.reel-res li { display: flex; align-items: baseline; gap: 8px; }
+.reel-res b { font: 400 var(--t-h4)/1 var(--head); letter-spacing: var(--track-head); }
+.reel-res span {
+  font-size: var(--t-micro);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--steel-55);
+}
+
+/* ---------------------------------------------------------- the controls -- */
+/* 48px targets, by the standing rule that a control you work with a thumb is
+   not a chevron you hit by luck. Orange because they are operable. */
+.reel-ctrl { display: flex; align-items: center; gap: var(--s1); }
+.reel-btn {
+  width: 48px; height: 48px;
+  display: grid; place-items: center;
+  border: var(--outer-stroke) solid var(--steel-20);
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--steel);
+  font: 400 24px/1 var(--head);
+  cursor: pointer;
+}
+.reel-btn:hover { border-color: var(--orange); color: var(--orange); }
+.reel-btn:focus-visible { outline: var(--outer-stroke) solid var(--orange); outline-offset: 3px; }
+.reel-count {
+  min-width: 5ch;
+  text-align: center;
+  font-size: var(--t-caption);
+  letter-spacing: .12em;
+  color: var(--steel-55);
+  font-variant-numeric: tabular-nums;
+}
+.reel-count i { font-style: normal; padding-inline: 4px; color: var(--steel-35); }
+
+/* the disclosure, printed where the work is */
+.reel-note {
+  margin-top: var(--s5);
+  max-width: 68ch;
+  font-size: var(--t-caption);
+  line-height: 1.6;
+  color: var(--steel-55);
+}
+
+@media (max-width: 760px) {
+  /* On a phone the bar is the only thing above it, and the caption goes under
+     the controls rather than beside them — the thumb wants the chevrons on the
+     same side of the module every time. */
+  .reel-pin { top: calc(var(--topbar-h) + var(--s1)); }
+  .reel { --reel-h: clamp(300px, 42svh, 420px); --reel-rail: 24px; }
+  .reel-cap { grid-template-columns: minmax(0, 1fr); align-items: start; }
+  .reel-ctrl { justify-content: flex-end; }
+}
+
+/* D11: the strip arrives in place and the frames hold still. */
+@media (prefers-reduced-motion: reduce) {
+  .reel-pin { position: static; }
 }

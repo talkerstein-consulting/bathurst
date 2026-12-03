@@ -106,94 +106,10 @@ export function Clients({ embedded = false }: { embedded?: boolean } = {}) {
     };
   }, [readEnds]);
 
-  /**
-   * The row travels sideways as the page travels down.
-   *
-   * The section's passage through the viewport is the timeline: when its top
-   * reaches the lower fifth of the screen the row is at its first card, and by
-   * the time its bottom clears the upper fifth the row is at its last. Nothing
-   * is pinned and the page never stops scrolling — the row simply reads itself
-   * out on the way past, which is what makes the seven clients visible to
-   * someone who never touches it.
-   *
-   * It drives `scrollLeft` rather than a transform, so the row is the same
-   * scroller it always was: the chevrons, the snap points and a swipe all still
-   * work, and the keyboard still lands on the cards in order.
-   *
-   * It yields. The first time the visitor drives the row themselves — a swipe, a
-   * wheel, a chevron — the page stops driving it, and only takes it back once
-   * the section has left the screen. Two hands on the same scroller is the thing
-   * that makes effects like this feel broken.
-   *
-   * D11 / G13: nothing moves under prefers-reduced-motion, and every listener,
-   * observer and frame is released on teardown.
-   */
-  useEffect(() => {
-    const el = row.current;
-    const box = stage.current;
-    if (!el || !box) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-    /* Who is driving, kept on the row itself (data-rail) rather than in a ref:
-       the CSS reads it too — a driven row must not snap, or a continuous
-       travel is quantised to card boundaries and the row jumps a card at a
-       time. "hand" means the visitor has taken it over. */
-    el.dataset.rail = "page";
-
-    let frame = 0;
-    let seen = false;
-
-    const tick = () => {
-      frame = 0;
-      if (!seen || el.dataset.rail !== "page") return;
-      const max = el.scrollWidth - el.clientWidth;
-      if (max <= 0) return;
-      const r = box.getBoundingClientRect();
-      const from = window.innerHeight * 0.8;          /* top at 80% of the screen */
-      const to = window.innerHeight * 0.2 - r.height; /* bottom at 20% of it */
-      const p = (from - r.top) / Math.max(1, from - to);
-      el.scrollLeft = Math.min(1, Math.max(0, p)) * max;
-    };
-
-    const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(tick);
-    };
-
-    const hand = () => {
-      el.dataset.rail = "hand";
-    };
-
-    const io = new IntersectionObserver(
-      ([e]) => {
-        seen = e.isIntersecting;
-        /* Out of sight the row is handed back to the page, so the next pass
-           drives it again and a visitor who took it over is not punished for
-           the rest of the session. */
-        if (!seen) el.dataset.rail = "page";
-        else onScroll();
-      },
-      { threshold: 0 },
-    );
-    io.observe(box);
-
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    el.addEventListener("pointerdown", hand);
-    el.addEventListener("wheel", hand, { passive: true });
-    el.addEventListener("touchstart", hand, { passive: true });
-    el.addEventListener("keydown", hand);
-
-    return () => {
-      if (frame) cancelAnimationFrame(frame);
-      io.disconnect();
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-      el.removeEventListener("pointerdown", hand);
-      el.removeEventListener("wheel", hand);
-      el.removeEventListener("touchstart", hand);
-      el.removeEventListener("keydown", hand);
-    };
-  }, []);
+  /* The row used to travel sideways as the page travelled down (a scroll-driven
+     rail that handed itself back when the visitor touched it). Removed: the row
+     is a plain scroller again, driven only by a swipe, a wheel or the chevrons.
+     Nothing on this section moves on its own. */
 
 
   /* Embedded: the overlay chevrons line up with the play marks. The mark's centre

@@ -1,4 +1,8 @@
+"use client";
+
 import { Compass, MonitorSmartphone, TrendingUp, Workflow } from "lucide-react";
+import { Frame } from "./frame";
+import { SproutStroke } from "./sprout";
 
 /**
  * The service card — the four capabilities, two to a row.
@@ -18,6 +22,14 @@ import { Compass, MonitorSmartphone, TrendingUp, Workflow } from "lucide-react";
  * goes to the intake at the top of the page — a real destination — rather than
  * to a route that is not there. Point each at its own page when there is one.
  * This is the same reasoning ./card.tsx carries for its CTA.
+ *
+ * INTERACTION: the card answers a pointer the way the feature cards do, and
+ * for the same reason those were rewritten — one page must not answer the same
+ * gesture two ways. It wears the drawn line system (./frame.tsx) instead of a
+ * CSS border, and the hover is the shared seeded outline (./sprout.tsx) that
+ * sprouts in orange from several points at once. It had none of that before:
+ * the whole hover was the link turning orange, which is why the card read as
+ * dead next to the rail above it.
  *
  * The mark is a drawing, not a control, so it is never orange: orange belongs
  * to operable elements only. "Learn more" is the operable thing on the card,
@@ -49,7 +61,13 @@ export function ServiceCard({
   const Mark = MARKS[at % MARKS.length];
 
   return (
-    <article className="svc">
+    <Frame as="article" className="svc">
+      {/* The card is the control, so it hovers like one -- the same stroke,
+          seeds and timing the feature cards use, drawn over the frame the card
+          already wears. Driven by the card's :hover and by focus landing on
+          the one link inside it (globals.css, .svc rules), never by its own. */}
+      <SproutStroke className="svc-sprout" />
+
       <span className="svc-mark" aria-hidden="true">
         <Mark className="glyph" strokeWidth={1.5} />
       </span>
@@ -66,6 +84,6 @@ export function ServiceCard({
       <div className="svc-art slot" aria-hidden="true">
         {art}
       </div>
-    </article>
+    </Frame>
   );
 }

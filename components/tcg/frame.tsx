@@ -84,9 +84,15 @@ export function Frame({
   return (
     <Tag ref={ref} className={cls} {...rest}>
       <Lines
-        w={single ? box.w : box.w + 2 * TOK.so}
-        h={single ? box.h : box.h + 2 * TOK.so}
-        r={box.r + (single ? 0 : TOK.so)}
+        /* The measured box is already the BORDER box, and .lines spans that
+           same border box — so the frame's lines are drawn at box.w/h/r as
+           they are. Inflating by the outer stroke here drew every rect 1.5px
+           past the right and bottom edges while the top and left sat correct,
+           which is what put the hover sprout (drawn to the true box, in
+           ./sprout.tsx) out of register with the resting line on two sides. */
+        w={box.w}
+        h={box.h}
+        r={box.r}
         single={single}
         hair={hair}
       />

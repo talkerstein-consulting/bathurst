@@ -1,0 +1,535 @@
+/* =========================================================== service art ==
+   The four drawings in the service cards' slots
+   (components/tcg/service-figures.tsx, globals.css .svc-art).
+
+   Its own file, not an appendix to globals.css: this landed while other work
+   was in flight in that stylesheet, and a figure sheet is the one kind of
+   block that has no business being threaded through the page's own rules.
+   ./figures.css keeps the feature figures on the same terms.
+
+   House rules kept, because they are the reason the page looks like one page:
+     · no orange — orange marks operable things, and a drawing is not one;
+     · every line is drawn and passed through the grunge filter, never a CSS
+       border, except where a box is a plate rather than a stroke;
+     · the type scale, the radii and the steel tints are the page's own.
+
+   Nothing here answers the POINTER. The card the slot sits in answers it with
+   the shared sprouting outline; a second answer under it would be the exact
+   fault the feature cards were rewritten to fix. Two figures do move on their
+   own — the automation pipeline runs its flow on a loop, and the growth charts
+   draw themselves once on entry — because in both the movement IS the claim
+   the card makes. Neither one is listening for a hover.
+   ========================================================================= */
+
+.sf {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  background: var(--plate);
+  font: 400 var(--t-caption)/1.4 var(--body);
+  color: var(--steel);
+}
+
+/* The white panel two of the figures stand on: a plate with the system's
+   hairline, inset from the slot so the plate shows as a margin around it, and
+   sitting wholly inside it: these two panels end in the thing the figure is
+   for (the action item, the key), and an overhang put that off the bottom. */
+.sf > .sf-win {
+  position: absolute;
+  left: var(--s2);
+  right: var(--s2);
+  top: var(--s2);
+  bottom: var(--s2);
+  padding: var(--s2);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--sea);
+  border: var(--hairline) solid var(--steel-12);
+  border-radius: var(--r-art);
+}
+
+/* ---------------------------------------------------- 1 · the call ------- */
+
+/* THE REFERENCE'S COMPOSITION, in this page's materials: the call above, a
+   dotted wire down from it, the level meter across the join, the transcript
+   as a modal under it. Everything is placed in percentages of the slot, which
+   is 300px tall on desktop and a 16/10 crop on a phone.
+
+   The reference's own stage (a radial-plus-linear gradient) is not used: all
+   four figures stand on the one dither field now, which is what makes them
+   read as one set rather than four treatments. */
+.sf-call-top {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 1%;
+  transform: translateX(-50%);
+  /* Small. The call is the SOURCE of what the modal says, not the subject of
+     the figure: at 62% it filled the top half, pushed the meter down behind
+     itself and left the transcript crammed against the bottom edge. The three
+     pieces each have their own band now. */
+  width: 46%;
+  aspect-ratio: 2 / 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  background: var(--sea);
+  border-radius: 14px;
+  box-shadow: 0 0 0 3px rgb(255 255 255 / .5),
+              0 8px 22px rgb(10 16 34 / .26);
+}
+/* Real faces, from the testimonials this site already publishes. Desaturated
+   a little so two photographs taken in two rooms sit in one picture. */
+.sf-face {
+  border-radius: 9px;
+  background-color: var(--steel-20);
+  background-size: cover;
+  background-position: 50% 30%;
+  filter: saturate(.72);
+}
+/* The avatar is a half-length portrait and the poster is a head-and-shoulders
+   video still, so they are framed to meet in the middle rather than cropped
+   the same way. */
+.sf-face--raviv { background-position: 50% 16%; }
+.sf-play {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: var(--sea);
+  color: var(--steel);
+}
+.sf-play .glyph { width: 11px; height: 11px; }
+
+.sf-wire {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 33%;
+  height: 5%;
+  border-left: 2px dotted rgb(255 255 255 / .72);
+}
+
+/* The meter sits ON the join, which is the one place in the figure where two
+   things have to be read as connected rather than merely stacked. */
+.sf-meter {
+  position: absolute;
+  /* z-index 4, ABOVE the transcript. The modal grew when it was rebuilt and
+     swallowed the meter whole — the pill was still in the page, drawn under a
+     panel that now started at the same y. It hangs over the modal's top edge
+     instead, like a badge on it, and the modal's top padding is cut to clear
+     the overlap. */
+  z-index: 4;
+  left: 50%;
+  top: 38%;
+  transform: translateX(-50%);
+  /* Narrower too, and in its own band between the call and the modal: at 42%
+     it was overlapped at both ends and the bars could not be read. */
+  width: 30%;
+  aspect-ratio: 148 / 54;
+  border-radius: 999px;
+  background: linear-gradient(var(--steel-70), var(--steel));
+  box-shadow: 0 5px 14px rgb(10 16 34 / .28);
+  color: var(--sea);
+  overflow: hidden;
+}
+.sf-meter svg { display: block; width: 100%; height: 100%; }
+.sf-meter rect {
+  fill: currentColor;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sf-meter-bob 1s ease-in-out infinite alternate;
+}
+@keyframes sf-meter-bob {
+  from { transform: scaleY(.46); }
+  to   { transform: scaleY(1.3); }
+}
+
+/* The transcript, as the modal. It floats, which is the reference's one
+   movement and the only one kept: it says the panel is over the picture
+   rather than cut into it. */
+.sf-modal {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: 46%;
+  bottom: 4%;
+  transform: translateX(-50%);
+  width: 76%;
+  /* The top inset clears the meter, which hangs over this edge. */
+  padding: 30px 12px 10px;
+  /* The panel's height is set by its top and bottom, not by its contents, so a
+     line too many is clipped at the edge rather than hung out of the figure. */
+  overflow: hidden;
+  background: var(--sea);
+  border-radius: 12px;
+  box-shadow: 0 0 0 3px rgb(255 255 255 / .5),
+              0 10px 26px rgb(10 16 34 / .24);
+  animation: sf-modal-float 14s ease-in-out infinite;
+}
+@keyframes sf-modal-float {
+  0%, 50%, 100% { transform: translateX(-50%) translateY(0); }
+  25%           { transform: translateX(-50%) translateY(4px); }
+  75%           { transform: translateX(-50%) translateY(-4px); }
+}
+.sf-modal h3 {
+  margin: 0 0 7px;
+  padding-bottom: 7px;
+  border-bottom: var(--hairline) solid var(--steel-12);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font: 500 var(--t-micro)/1.4 var(--body);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--steel-55);
+}
+.sf-modal h3 .glyph { width: 13px; height: 13px; }
+.sf-modal-line {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 10px;
+  font-size: var(--t-caption);
+  line-height: 1.35;
+}
+.sf-modal-line + .sf-modal-line { margin-top: 6px; }
+.sf-modal-line time {
+  font-size: var(--t-micro);
+  color: var(--steel-55);
+}
+.sf-modal-line strong {
+  display: block;
+  font: 500 var(--t-micro)/1.5 var(--body);
+  letter-spacing: .04em;
+  color: var(--steel-70);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-modal { animation: none; }
+  .sf-meter rect { animation: none; }
+}
+
+/* ------------------------------------------------- 2 · the one site ------ */
+
+/* The slot is a stage, not a plate: the site's own dither in brand blue, with
+   the phone standing on it. Three overlapped stills used to live here; one
+   screen that actually scrolls says more than three that cannot. */
+.sf-screens { background: var(--steel); }
+.sf-call,
+.sf-flow { background: var(--steel); }
+
+/* The ground fills the slot and sits under everything. Dither.css sets
+   `.dither-container { position: relative; height: 100% }` on whatever
+   element carries its className and is injected after globals, so the canvas
+   is given a positioned WRAPPER with a real height rather than the absolute
+   rules itself — the same dodge, and for the same reason, as .hero-bg. */
+.sf-ground {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+/* Nothing in the slot takes a pointer: the card answers that already. */
+.sf-screens > * { pointer-events: none; }
+
+/* Two devices, dealt like the growth figure's tiles: the desktop back and
+   left, the phone forward and right, overlapping its corner. Both are pinned
+   and transformed about their own centres rather than laid out, for the same
+   reason the pipeline is — the components' own boxes are taller than the
+   slot, and a layout will not centre what it cannot fit. */
+.sf-device {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+.sf-device--desk  { z-index: 1; left: 40%; top: 42%; }
+.sf-device--phone { z-index: 2; left: 76%; top: 56%; }
+
+/* The desktop is a plain screen, not a device render: a rounded rectangle in a
+   monitor's aspect with a thin white bezel, and the captured page running
+   inside it. The capture is 800x1089, so at full width it stands about 1.36
+   times a 16:10 screen's height and 54% of it can travel; the keyframe takes
+   52% and comes back, from the hero to the collection grid. That drift is the movement in
+   this figure — it is the claim (a site, scrolling), not decoration. */
+.sf-screen {
+  width: var(--sf-screen-w, 300px);
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  position: relative;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow:
+    0 0 0 3px rgb(255 255 255 / .92),
+    0 10px 26px rgb(10 16 34 / .28);
+}
+.sf-screen-page {
+  position: absolute;
+  inset: 0 0 auto 0;
+  width: 100%;
+  height: auto;
+  display: block;
+  animation: sf-screen-scroll 26s ease-in-out infinite alternate;
+}
+@keyframes sf-screen-scroll {
+  from { transform: translateY(0); }
+  to   { transform: translateY(-52%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sf-screen-page { animation: none; }
+}
+
+/* --------------------------------------------------- 3 · the flow -------- */
+
+/* The figure is ReactBits' Pipeline, which draws flat and head-on. These are
+   the camera: the slot gets a perspective, the plane inside it is tilted away
+   from the viewer and turned a few degrees, and the component rides on it
+   without knowing. Change the four numbers below and nothing else moves.
+
+   --sf-pipe-persp   how near the eye is. Smaller is a wider, more dramatic
+                     lens; under about 700px the far nodes start to smear.
+   --sf-pipe-tilt    the plane laid back, so the flow runs away from you.
+   --sf-pipe-turn    the plane swung left, so the first node is the near one.
+   --sf-pipe-scale   the tilt shrinks the figure in the slot; this gives it
+                     back. */
+.sf-flow {
+  padding: 0;
+  --sf-pipe-persp: 1100px;
+  --sf-pipe-tilt: 17deg;
+  --sf-pipe-turn: -13deg;
+  --sf-pipe-scale: .72;
+  /* The plane is built WIDER than the slot and then scaled down onto it. The
+     component sizes a node's text box off the node's pixel width, so at the
+     slot's own width the three columns left about 60px for a label and every
+     title came out as "Quo…". Drawn at 132% and set back, each node is wide
+     enough to hold its line and the whole thing still lands in the slot. */
+  --sf-pipe-wide: 132%;
+
+  /* .sf is already `position: absolute; inset: 0` — do not re-declare
+     position here or the slot collapses to nothing. */
+  perspective: var(--sf-pipe-persp);
+  perspective-origin: 50% 42%;
+}
+/* The plane is pinned to the middle of the slot and transformed about its own
+   centre. Centring it with the layout instead (grid, place-items) does not
+   work: the component's UNTRANSFORMED box is taller than the slot, a grid
+   will not centre an item it cannot fit, and the figure came to rest about
+   50px low. Pinned this way, only the transformed box has to fit. */
+.sf-pipe {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--sf-pipe-wide);
+  padding-inline: var(--s2);
+  transform: translate(-50%, -50%) rotateX(var(--sf-pipe-tilt))
+    rotateY(var(--sf-pipe-turn)) scale(var(--sf-pipe-scale));
+  transform-style: preserve-3d;
+}
+
+/* A tilted plane of text is the one place this page may touch the renderer:
+   without it the labels on the far nodes go to mush. */
+.sf-pipe * { -webkit-font-smoothing: antialiased; }
+
+/* -------------------------------------------------- 4 · the growth ------- */
+
+/* A SHOPIFY ADMIN, DEALT OUT. Four tiles — sales, sessions, conversion,
+   order value — each with its own chart, laid over one another at four
+   depths instead of ruled into a single panel. A dashboard is read as a pile
+   of cards and never fits on one screen; the overlap is what says so.
+
+   The ground is the draggable feature cards' own (components/tcg/figures.tsx
+   `Ground`, app/figures.css `.svc-art .scene-crop`): the same dither field,
+   the same six blue steps, a different crop. The tiles are white on it for
+   the reason the palette note gives — the field is always darker than the
+   thing standing on it, so a tile floats instead of reading as a hole. */
+.sf-growth { background: var(--steel); }
+
+.sf-tile {
+  position: absolute;
+  margin: 0;
+  display: grid;
+  gap: 3px;
+  padding: 9px 10px;
+  background: var(--sea);
+  border-radius: var(--r-art);
+  /* The one shadow in the sheet, and it is doing structural work rather than
+     decoration: four white tiles overlapping on a blue field need to say
+     which is in front, and a hairline cannot say it where two tiles meet. */
+  box-shadow: 0 6px 18px rgb(10 16 34 / .26);
+}
+.sf-tile header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s1);
+}
+.sf-tile b {
+  font: 500 var(--t-micro)/1.4 var(--body);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--steel-55);
+  white-space: nowrap;
+}
+.sf-tile strong {
+  font: 400 21px/1 var(--head);
+  letter-spacing: var(--track-head);
+  color: var(--steel);
+}
+.sf-tile small {
+  font-size: var(--t-micro);
+  color: var(--steel-55);
+}
+.sf-tile svg { width: 100%; display: block; }
+
+/* The one number on the face that is a comparison rather than a total. */
+.sf-delta {
+  font: 500 var(--t-micro)/1 var(--body);
+  letter-spacing: .04em;
+  color: var(--green);
+  background: rgb(30 122 76 / .12);
+  border-radius: 999px;
+  padding: 3px 6px;
+  white-space: nowrap;
+}
+
+/* THE CASCADE. One diagonal, one step. Sales sits back at the top left and
+   each tile after it comes forward and down by the same amount, so the three
+   read as a hand dealt across the slot rather than three cards dropped on it.
+   Each one covers a corner of the one behind it and no more: overlap enough
+   to say there is a pile, never enough to take a word off a label.
+
+   Percentages throughout — the slot is 300px tall on desktop and a 16/10 crop
+   on a phone, and the arrangement has to hold in both. */
+.sf-tile--sales    { z-index: 1; left: 4%;  top: 7%;     width: 52%; }
+.sf-tile--sessions { z-index: 2; right: 4%; top: 30%;    width: 46%; }
+.sf-tile--aov      { z-index: 3; left: 9%;  bottom: 8%;  width: 42%; }
+
+/* These animate, and with the pipeline they are the only figures that do.
+   The sheet header's rule holds: this runs ONCE, off a plain CSS animation,
+   and never answers the pointer. It is the dashboard filling in. */
+.sf-spark-area { fill: rgb(25 37 74 / .12); stroke: none; }
+.sf-spark-line {
+  fill: none;
+  stroke: var(--steel);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.sf-line--draw {
+  stroke-dasharray: 400;
+  stroke-dashoffset: 400;
+  animation: sf-line-draw 1.4s cubic-bezier(.4, 0, .2, 1) .35s both;
+}
+@keyframes sf-line-draw { to { stroke-dashoffset: 0; } }
+
+.sf-bars rect {
+  fill: var(--steel-35);
+  transform: scaleY(0);
+  animation: sf-bar-rise .5s cubic-bezier(.2, .7, .3, 1) both;
+}
+@keyframes sf-bar-rise { to { transform: scaleY(1); } }
+
+/* The dashboard arrives filled in, not filling in. */
+@media (prefers-reduced-motion: reduce) {
+  .sf-bars rect,
+  .sf-line--draw { animation: none; }
+  .sf-bars rect { transform: scaleY(1); }
+  .sf-line--draw { stroke-dashoffset: 0; }
+}
+
+/* ------------------------------------------------------- the phone ------- */
+/* The slot stops being a 300px band and becomes a 16/10 picture as wide as the
+   screen (globals.css, .svc-art under 560px). Everything gets a little more
+   room across and a little less down, so the panels tighten and the flow's
+   three outcomes fall back to two columns of nothing — they stay in one
+   column, but the notes under them are the first thing to go. */
+@media (max-width: 560px) {
+  .sf > .sf-win {
+    left: 12px;
+    right: 12px;
+    top: 12px;
+    padding: 12px;
+    gap: 8px;
+  }
+  /* The slot is a 16/10 crop here: the call shrinks, the wire goes, and the
+     modal takes the width it needs to keep two lines readable. */
+  .sf-call-top { top: 3%; width: 36%; border-radius: 9px; }
+  .sf-play { width: 19px; height: 19px; border-radius: 6px; }
+  .sf-play .glyph { width: 9px; height: 9px; }
+  .sf-wire { display: none; }
+  .sf-meter { top: 33%; width: 34%; }
+  /* Same badge overlap as the desktop figure, at phone scale. */
+  .sf-modal { width: 92%; top: 38%; bottom: 5%; padding: 24px 10px 8px; }
+  .sf-modal-line { grid-template-columns: 30px minmax(0, 1fr); gap: 8px; }
+  /* One quote, whole, rather than two with the second cut off mid-sentence:
+     the panel's height is fixed by its top and bottom, and at this width two
+     testimonials do not fit inside it. */
+  .sf-modal-line + .sf-modal-line { display: none; }
+  /* And the quote itself held to three lines, so the panel's fixed height is
+     never a sentence cut in half. */
+  .sf-modal-line > span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  /* A phone inside a phone, and a desktop beside it. The slot is a 16/10 crop
+     a third of the desktop size, so both come back far enough to stand in it
+     whole and the pair keeps its overlap. */
+  .sf-device--desk  { left: 40%; top: 46%; --sf-screen-w: 182px; }
+  .sf-device--phone { left: 78%; top: 56%; transform: translate(-50%, -50%) scale(.56); }
+  /* On a phone the slot is a 282x176 crop — a third of the desktop figure.
+     The camera comes back square (a tilt on top of a crop this small puts the
+     far end outside the picture) and the plane is drawn wider still and set
+     further back, so all five nodes and both branches stay inside it. The
+     labels clip to a word at this size; that is the same trade the other
+     three figures make here, where their notes drop out entirely. */
+  .sf-flow {
+    --sf-pipe-tilt: 0deg;
+    --sf-pipe-turn: 0deg;
+    --sf-pipe-scale: .58;
+    --sf-pipe-wide: 172%;
+  }
+  .sf-pipe { padding-inline: 0; }
+  /* The foot stays one row: the slot is a 16/10 picture here and a second row
+     puts the totals off the bottom of the plate. The donut drops its caption
+     instead — the figure in the middle of the ring already says what it is —
+     and everything in the row steps down a size. */
+  /* The slot is a 16/10 crop here — a third of the desktop figure. The pile
+     tightens rather than thins out: four tiles at three-quarter size still
+     read as a dashboard, three would read as a list. */
+  .sf-tile { padding: 7px 8px; gap: 2px; border-radius: 8px; }
+  .sf-tile strong { font-size: 16px; }
+  /* The labels are the constraint down here, not the tiles: at desktop
+     tracking "AVG. ORDER VALUE" is wider than a tile this size, so the
+     letter-spacing comes in and the bottom two are given almost half the slot
+     each. They still overlap, just not across a word. */
+  .sf-tile b { letter-spacing: .06em; }
+  .sf-tile--sales    { left: 2%;  top: 4%;    width: 56%; }
+  .sf-tile--sessions { right: 2%; top: 28%;   width: 46%; }
+  .sf-tile--aov      { left: 6%;  bottom: 6%; width: 50%; }
+}
+
+/* Tablet: the grid is one column, so the slot is suddenly very wide and not
+   much taller. The figures are anchored to the left rather than stretched —
+   a browser window at 900px wide would be a different picture. */
+@media (min-width: 561px) and (max-width: 900px) {
+  /* Wide and short: the pair spreads out rather than scaling down. */
+  .sf-device--desk  { left: 38%; --sf-screen-w: 344px; }
+  .sf-device--phone { left: 72%; }
+
+  /* The slot is 711px across here against 483 on desktop, and tiles placed by
+     percentage drifted apart until they stopped overlapping — the pile read
+     as a row. They are pulled back toward the middle and given more width, so
+     the stack holds its shape at a size it was not drawn for. */
+  .sf-tile--sales    { left: 12%;  top: 7%;    width: 40%; }
+  .sf-tile--sessions { right: 14%; top: 30%;   width: 36%; }
+  .sf-tile--aov      { left: 19%;  bottom: 8%; width: 32%; }
+}

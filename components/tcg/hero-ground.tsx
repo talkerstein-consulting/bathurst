@@ -140,3 +140,46 @@ export function HeroGround({
     </div>
   );
 }
+
+/**
+ * The same ground, printed inside a figure slot rather than behind the page.
+ *
+ * Two things differ, and both are the slot's doing. It does not listen for the
+ * pointer: the card around it already answers one with the sprouting outline,
+ * and a ripple under the figure would be the page answering the same gesture
+ * twice — the rule the service-figures sheet is built on. And it fills its
+ * parent instead of the viewport, so it carries .sf-ground rather than
+ * .hero-bg (service-figures.css).
+ *
+ * The default pair is the brand blue at two depths. They sit on the same side
+ * of neutral, which the comment on HeroGround explains is not optional: a pair
+ * that straddles it puts a third hue in the middle steps of the quantisation.
+ */
+export function FigureGround({
+  ink = "#121B38",
+  paper = "#2E3C6E",
+}: {
+  ink?: string;
+  paper?: string;
+} = {}) {
+  return (
+    <div className="sf-ground" aria-hidden="true">
+      <Dither
+        waveColor={linear(ink)}
+        backgroundColor={linear(paper)}
+        colorNum={6}
+        ditherMode="bayer"
+        pixelSize={1}
+        scale={1}
+        waveSpeed={0.03}
+        waveFrequency={0.9}
+        waveAmplitude={0.5}
+        contrast={1}
+        brightness={0}
+        enableMouseInteraction={false}
+        clickRipple={false}
+        intro={false}
+      />
+    </div>
+  );
+}
