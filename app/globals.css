@@ -2504,24 +2504,25 @@ svg.glyph {
 /* ===========================================================================
    06 — THE REEL
 
-   The portfolio as a strip of film: two sprocket rails with the gate between
-   them, the frames running through it, and the caption under the gate naming
-   whatever is in frame.
+   The portfolio as one strip of frames, with the caption under it naming
+   whichever project is in front.
+
+   THE CAROUSEL IS THE REGISTRY'S, UNDRESSED. This was built as a length of
+   35mm film: sprocket rails above and below, edge printing between the
+   perforations, and a patch inside FlexCarousel.jsx so the holes travelled with
+   the frames. The costume is gone and the component stands as itself — its own
+   preset, its own lens, nothing here fighting it. What is left below is the
+   box it sits in, the caption, the controls and the disclosure.
 
    PINNED. .reel-pin sticks under the condensed bar, and its containing block is
    the section, so the module holds the viewport while the disclosure under it
    scrolls past. Nothing is held open on blank track: the pin only lasts as long
    as there is section left to pass.
 
-   THE TOUCH AREA. The gate is the drag surface, and it is never shorter than
+   THE TOUCH AREA. The strip is the drag surface, and it is never shorter than
    300px — the gesture is a horizontal pull, and a thin band is a band you miss
    with a thumb. The carousel keeps touch-action: pan-y (its own stylesheet), so
    a vertical swipe still scrolls the page straight through the reel.
-
-   The rails are drawn here rather than shipped as artwork: two repeating
-   gradients, crisp at any width, nothing to download. The perforations are
-   rectangular because a gradient cannot round a stop; 35mm perforations are
-   rounded rectangles, and at this size the difference does not read.
    ========================================================================= */
 /* The hold: the section is given room under the reel so the pin has something
    to hold THROUGH. Without it the module sticks for the depth of one short
@@ -2537,69 +2538,15 @@ svg.glyph {
 
 .reel {
   --reel-h: clamp(300px, 46svh, 520px);
-  --reel-rail: 30px;
   position: relative;
+  height: var(--reel-h);
   border-radius: var(--r-art);
   overflow: hidden;
   background: var(--steel);
-  box-shadow: inset 0 0 0 var(--hairline) var(--steel);
 }
 
-.reel-rail {
-  position: relative;
-  height: var(--reel-rail);
-  background: var(--steel);
-}
-/* the perforations */
-.reel-rail::before {
-  content: "";
-  position: absolute;
-  inset: 9px 0;
-  background-image: repeating-linear-gradient(
-    90deg,
-    var(--sea-45) 0 15px,
-    transparent 15px 43px
-  );
-  /* The perforations travel with the strip. --fc-travel is the carousel's own
-     scroll position, published on .reel by the component (data-fc-travel); with
-     no carousel running, the fallback holds them still. */
-  background-position: var(--fc-travel, 0px) 0;
-}
-/* The stock's two edges, where the rail meets the gate: a bright line, as the
-   light through the gate catches the film's edge. */
-.reel-rail--top { box-shadow: inset 0 -1px 0 var(--sea-45); }
-.reel-rail--bot { box-shadow: inset 0 1px 0 var(--sea-45); }
-/* the edge printing, which on real stock runs between the perforations */
-.reel-edge {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding-inline: var(--s2);
-  font: 400 var(--t-micro) / 1 var(--body);
-  letter-spacing: .22em;
-  text-transform: uppercase;
-  color: var(--sea-45);
-  background: var(--steel);
-  box-shadow: 0 0 0 6px var(--steel);
-  width: max-content;
-}
-.reel-rail--bot .reel-edge { left: auto; right: 0; }
-/* the frame numbers: the one in the gate is printed bright */
-.reel-edge [data-on] { color: var(--sea); }
-
-/* The gate itself. Its own ground is a step off the strip so the frames read as
-   film held up to a light rather than as pictures on black. */
-.reel-gate {
-  position: relative;
-  height: var(--reel-h);
-  background:
-    linear-gradient(180deg, rgb(243 247 243 / .07), rgb(243 247 243 / .02));
-}
 /* The carousel ships `overflow: hidden` with `overscroll-behavior: contain`,
-   which together make the gate a scroll container that refuses to chain — a
+   which together make the strip a scroll container that refuses to chain — a
    wheel over the reel moved nothing at all, strip or page. The wheel is not
    captured here (captureWheel={false}), so chaining is exactly what should
    happen: the page scrolls straight through the reel. */
@@ -2678,7 +2625,7 @@ svg.glyph {
      the controls rather than beside them — the thumb wants the chevrons on the
      same side of the module every time. */
   .reel-pin { top: calc(var(--topbar-h) + var(--s1)); }
-  .reel { --reel-h: clamp(300px, 42svh, 420px); --reel-rail: 24px; }
+  .reel { --reel-h: clamp(300px, 42svh, 420px); }
   .reel-cap { grid-template-columns: minmax(0, 1fr); align-items: start; }
   .reel-ctrl { justify-content: flex-end; }
 }

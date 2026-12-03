@@ -335,9 +335,6 @@ const FlexCarousel = ({
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return undefined;
-    /* See the frame loop below: the ancestor, if any, that wants this strip's
-       travel published on it. Resolved once, not per frame. */
-    const travelHost = container.closest('[data-fc-travel]');
 
     const renderer = new Renderer({
       dpr: Math.min(window.devicePixelRatio || 1, 2),
@@ -791,21 +788,6 @@ const FlexCarousel = ({
         goal -= shift;
         pointer.startPos -= shift;
       }
-
-      /* LOCAL CHANGE (TCG): the strip's continuous travel, published on the
-         host element as a custom property every frame. The work reel is a
-         length of film, and its sprocket rails are drawn in CSS outside this
-         canvas — without this they stayed nailed in place while the frames
-         slid past, which is a strip with decorated edges, not a film roll.
-         Reading `--fc-travel` lets them run with the stock. Modulo the strip's
-         loop length, so the number never grows without bound. */
-      const filmTravel = `${(pos % m.loop).toFixed(2)}px`;
-      container.style.setProperty('--fc-travel', filmTravel);
-      /* Custom properties only inherit DOWN, and the rails are siblings of this
-         canvas's parent, so the value is also written on the nearest ancestor
-         that asks for it with data-fc-travel. Opt-in: a carousel with no such
-         ancestor sets nothing extra. */
-      if (travelHost) travelHost.style.setProperty('--fc-travel', filmTravel);
 
       const current = nearest(m, pos);
       if (current !== activeIndex) {

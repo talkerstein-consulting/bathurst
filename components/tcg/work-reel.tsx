@@ -4,18 +4,26 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import FlexCarousel from "@/components/FlexCarousel";
 
 /**
- * 06 — the portfolio, run as a strip of film.
+ * 06 — the portfolio, run as a carousel.
  *
- * WHY A REEL. The five projects used to sit as a lead card over a four-up row:
- * two formats, two reading orders, and on a phone a tray you had to know was
- * scrollable. One strip says the same thing in one gesture — the frames run
- * past, you pull them along, and the caption under the gate tells you which
- * project is in the gate.
+ * WHY A CAROUSEL. The five projects used to sit as a lead card over a four-up
+ * row: two formats, two reading orders, and on a phone a tray you had to know
+ * was scrollable. One strip says the same thing in one gesture — the frames
+ * run past, you pull them along, and the caption under them tells you which
+ * project is in front.
+ *
+ * THE COMPONENT IS THE REGISTRY'S, UNMODIFIED. An earlier pass dressed this as
+ * a strip of 35mm film — sprocket rails either side, edge printing, and a local
+ * patch inside FlexCarousel.jsx that published its scroll position so the
+ * perforations could run with the frames. All of it is gone: the film was a
+ * costume on a component that reads better as itself, and the patch is reverted
+ * so the file is exactly what shadcn installed. The carousel keeps its own
+ * preset — its bend, its reach, its lens — rather than being flattened out.
  *
  * PINNED, AND ON A TOUCH AREA WORTH THE NAME. The module sticks to the top of
  * the viewport (under the condensed bar) for the length of its own track, so
  * the reel stays put while you work it instead of sliding away under your
- * thumb. The gate itself is the drag surface and it is deliberately tall —
+ * thumb. The strip itself is the drag surface and it is deliberately tall —
  * `--reel-h` in globals.css, never less than 300px — because the gesture here
  * is a horizontal pull and a thin band is a gesture you miss. The strip keeps
  * `touch-action: pan-y` (the carousel's own rule), so a vertical swipe still
@@ -31,9 +39,14 @@ import FlexCarousel from "@/components/FlexCarousel";
  * re-implementing its easing to get one would be a second source of truth for
  * where the strip is. The frame counter beside them is the position readout.
  *
- * THE ART. Each frame is the project's own mockup render from public/work, the
- * same shot the cards used. Aria Noir's animated loop does not come along: this
- * is a WebGL strip of textures, and the still is its poster frame.
+ * THE ART. Each frame is the project's own mockup render, cropped IN on the
+ * screen (public/work/<id>-reel.webp, cut from the 1600px render beside it).
+ * The renders are wide: a desk, a wall, a window, and the site itself small in
+ * the middle of them. Framed full the carousel showed mostly room. The crop is
+ * the same move the project cards make in CSS (.card-shot, globals.css) — this
+ * is a WebGL strip of textures and CSS cannot reach inside it, so the crop is
+ * baked into the file. Aria Noir's animated loop does not come along; the still
+ * is its poster frame.
  *
  * WHAT IS REAL IN THESE IMAGES: every device screen is the project's own site,
  * captured and composited in; the set, the light and the props around it are
@@ -52,7 +65,7 @@ export function WorkReel({ projects }: { projects: ReelProject[] }) {
   const [at, setAt] = useState(0);
 
   const items = projects.map((p) => ({
-    src: `/work/${p.id}.webp`,
+    src: `/work/${p.id}-reel.webp`,
     alt: `${p.name} — the project's site, shown in a mockup render.`,
     title: p.name,
   }));
@@ -83,62 +96,23 @@ export function WorkReel({ projects }: { projects: ReelProject[] }) {
 
   return (
     <div className="reel-pin">
-      {/* The strip: two sprocket rails with the gate between them. The rails
-            are drawn in CSS (globals.css, .reel-rail) rather than shipped as an
-            image, so they stay crisp and cost nothing.
-
-            data-fc-travel asks the carousel to publish its continuous scroll
-            position here as --fc-travel (see the local change in
-            components/FlexCarousel.jsx). The perforations are offset by it, so
-            the sprockets run WITH the frames instead of standing still while
-            the film slides past them — which is the difference between a film
-            roll and a strip with a decorated edge. */}
-      <div className="reel" ref={host} data-fc-travel="">
-        <div className="reel-rail reel-rail--top" aria-hidden="true">
-          <span className="reel-edge">TCG · SELECTED WORK · 2027</span>
-        </div>
-
-        <div className="reel-gate">
-          <FlexCarousel
-            items={items}
-            preset="ribbon"
-            /* FLAT. The preset's lens bends the strip and throws the frames
-               past the stock — film is not a ribbon, it is a flat length of
-               celluloid, so the bend, the reach, the dispersion and the squeeze
-               are all taken to zero. What is left is a straight run of frames.
-             */
-            bend={0}
-            reach={0}
-            dispersion={0}
-            squeeze={0}
-            intro={calm ? "fade" : "rise"}
-            /* The frame sits INSIDE the stock: under two thirds of the gate,
-               so there is unexposed film above and below every frame and a
-               clear margin between one and the next. */
-            cardHeight={0.64}
-            gap={22}
-            radius={0}
-            fit="landscape"
-            captions={false}
-            captureWheel={false}
-            focusOnClick={false}
-            onChange={(i) => setAt(i)}
-            className="reel-film"
-          />
-        </div>
-
-        <div className="reel-rail reel-rail--bot" aria-hidden="true">
-          <span className="reel-edge">
-            {projects.map((p, i) => (
-              <span key={p.id} data-on={i === at ? "" : undefined}>
-                {String(i + 1).padStart(2, "0")}
-              </span>
-            ))}
-          </span>
-        </div>
+      <div className="reel" ref={host}>
+        <FlexCarousel
+          items={items}
+          preset="ribbon"
+          intro={calm ? "fade" : "rise"}
+          fit="landscape"
+          captions={false}
+          /* Left false: the carousel will take over vertical wheel, which on a
+             pinned section means a mouse user cannot get past it. */
+          captureWheel={false}
+          focusOnClick={false}
+          onChange={(i) => setAt(i)}
+          className="reel-film"
+        />
       </div>
 
-      {/* The gate's caption: which project is in frame, and what it moved. */}
+      {/* The caption: which project is in front, and what it moved. */}
       <div className="reel-cap">
         <div className="reel-cap-copy">
           <h3 className="card-title" aria-live="polite">
