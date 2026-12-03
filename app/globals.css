@@ -1867,6 +1867,12 @@ svg.glyph {
    draw its own bars — and the tumble twin is suppressed, because a label that
    rotates out would fight the fold into an X. */
 .burger .label > span + span { display: none; }
+/* AND the tumble itself is suppressed on the first span. A Cta in its `on`
+   state lifts its label out and rotates the twin in (.on .label > span rules);
+   with the twin suppressed above, an OPEN burger tumbled its bars away and
+   left an empty outline — the button went blank the moment the menu opened.
+   The bars stay put and fold into the X below, which is the whole point. */
+.burger .label > span:first-child { transform: none; opacity: 1; }
 .bars { display: grid; gap: 5px; }
 .bars span {
   display: block; width: 20px; height: 1.5px; background: currentColor;
@@ -2012,6 +2018,33 @@ svg.glyph {
   .work-grid { grid-template-columns: minmax(0, 1fr); gap: var(--s5); }
   .intake { padding: var(--s6) var(--s3); }
 }
+
+/* The drop menu on a phone. Two columns of four sections left rows as tall as
+   their tallest cell — Services runs to four items and wraps, so the short
+   columns beside and under it sat in bands of empty panel and the menu came to
+   653px of mostly nothing. One column, a rule between each section, and the
+   vertical padding cut to what separates them. */
+@media (max-width: 560px) {
+  .megamenu-in { grid-template-columns: minmax(0, 1fr); }
+  /* Tight enough that the five sections stand on one screen: open, the panel
+     measured 832px against an 844px phone and the last link sat under the
+     fold. */
+  .mega-col { padding: var(--s2) 0; gap: 6px; }
+  .mega-col ul { gap: 2px; }
+  /* The links are what a thumb aims at, so they get the height: 5px of padding
+     left them 27px tall. The section heads stay as they are — they are
+     headings first and only incidentally links to the section. */
+  .mega-col ul a { padding-block: 9px; }
+  /* The divider is the rule ABOVE each section now, not a hairline beside it. */
+  .mega-col + .mega-col::before {
+    left: 0; right: 0; top: 0; bottom: auto;
+    width: auto; height: var(--hairline);
+    display: block;
+  }
+  .mega-col:first-child::before { content: none; }
+}
+
+
 
 /* D10: headings are left-aligned on mobile regardless of desktop alignment. */
 @media (max-width: 560px) {
@@ -2525,11 +2558,11 @@ svg.glyph {
    with a thumb. The carousel keeps touch-action: pan-y (its own stylesheet), so
    a vertical swipe still scrolls the page straight through the reel.
    ========================================================================= */
-/* The hold: the section is given room under the reel so the pin has something
-   to hold THROUGH. Without it the module sticks for the depth of one short
-   paragraph and the pin never reads as one. This is the only empty measure on
-   the page, and it is deliberate — it is the length of the gesture. */
-#work { padding-bottom: 30svh; }
+/* The hold is GONE. It used to be 30svh of empty measure under the module, so
+   the sticky panel had something to travel through. The panel is now exactly a
+   screen tall and carries its own heading and caption, so that hold read as
+   nothing but a blank third of a screen under the project's figures — and the
+   section ends where its last line does. */
 
 /* ONE SCREEN. Heading, wall and project info are a single panel exactly a
    viewport tall: the two ends take what they need and the wall takes the rest
