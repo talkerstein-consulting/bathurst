@@ -2016,7 +2016,12 @@ svg.glyph {
   .foot--bleed .foot-brand { justify-items: center; }
   .foot-lockup { margin-inline: auto; max-width: 260px; }
   .work-grid { grid-template-columns: minmax(0, 1fr); gap: var(--s5); }
-  .intake { padding: var(--s6) var(--s3); }
+  /* The hero's inset. This was --s6 (64px) top and bottom — MORE than the 48px
+     the desktop block carries, on the screen with the least room for it — and
+     with the block centred in its own min-height, that padding sat on top of
+     whatever slack the cap left over. The headline opened a long way down an
+     empty field. 32px, and the air in the block is the slack alone. */
+  .intake { padding: var(--s4) var(--s3); }
 }
 
 /* The drop menu on a phone. Two columns of four sections left rows as tall as
@@ -2072,8 +2077,11 @@ svg.glyph {
 
   /* Spacing follows the type down. --col-gap was doubled to 128px here along
      with the desktop gap; at this scale that is most of a screen of blank
-     paper between sections, so the phone keeps the single 64px step. */
-  :root { --col-gap: var(--s6); }
+     paper between sections. 64px was still a third of a phone's screen between
+     one section and the next, so the step comes down again to 48. */
+  :root { --col-gap: var(--s5); }
+  /* And the rule over a section head sits closer to the words under it. */
+  .sec-head { padding-top: var(--s3); }
 
   .mast-word { justify-items: start; }
   /* The masthead takes the condensed bar's arrangement: the roundel and the
