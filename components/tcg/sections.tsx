@@ -199,13 +199,10 @@ export function SelectedWork() {
 
   return (
     <section className="sec" id="work" aria-labelledby="work-h">
-      <Head id="work-h">Ideas put into action.</Head>
-
-      {/* One strip of film instead of a lead card over a four-up row. The module
-          pins itself while you work it, and the gate is the drag surface — see
-          ./work-reel.tsx for why the wheel is left alone and why the chevrons
-          exist. */}
-      <WorkReel projects={reel} />
+      {/* The heading is handed to the module rather than printed here, because
+          the three parts — heading, wall, project info — are one panel a
+          viewport tall and have to be laid out together to stay inside it. */}
+      <WorkReel projects={reel} headingId="work-h" heading="Ideas put into action." />
 
       {/* The disclosure the brief requires, printed where the work is rather
           than left in a file nobody reads. */}

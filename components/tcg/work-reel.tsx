@@ -41,10 +41,10 @@ import {
  * phone the override is off outright: the page scrolls through the module as
  * it does everywhere else, and the wall is turned by dragging it.
  *
- * NOT EVERYONE DRAGS. The two chevrons are real buttons at 48px. This
- * component exposes an imperative handle, so they call next()/previous() on it
- * rather than faking key presses at its container. The frame counter beside
- * them is the position readout.
+ * NOT EVERYONE DRAGS. The two chevrons are real buttons at 48px, one at each
+ * side of the wall, surfacing on hover. This component exposes an imperative
+ * handle, so they call next()/previous() on it rather than faking key presses
+ * at its container.
  *
  * THE ART. Each frame is the project's own mockup render, cropped IN on the
  * screen (public/work/<id>-reel.webp, cut from the 1600px render beside it).
@@ -67,7 +67,15 @@ export type ReelProject = {
   results?: Array<[string, string]>;
 };
 
-export function WorkReel({ projects }: { projects: ReelProject[] }) {
+export function WorkReel({
+  projects,
+  heading,
+  headingId,
+}: {
+  projects: ReelProject[];
+  heading: string;
+  headingId: string;
+}) {
   const rig = useRef<ConcaveCarouselHandle | null>(null);
   const [at, setAt] = useState(0);
 
@@ -108,6 +116,14 @@ export function WorkReel({ projects }: { projects: ReelProject[] }) {
 
   return (
     <div className="reel-pin">
+      {/* The section's own heading, inside the panel. See the note on
+          .reel-pin in globals.css: heading, wall and project info are one
+          screen tall together, so the wall takes whatever the other two
+          leave and all three are read without scrolling. */}
+      <div className="sec-head">
+        <h2 id={headingId}>{heading}</h2>
+      </div>
+
       <div className="reel">
         <ConcaveCarousel
           ref={rig}
@@ -116,6 +132,10 @@ export function WorkReel({ projects }: { projects: ReelProject[] }) {
              3:4 — so one project fills a narrow screen rather than sitting as
              a letterbox band across it; the component crops the render to it. */
           aspect={phone ? 0.75 : 1.49}
+          /* Larger than the component's own 0.46. The wall runs the full width
+             of the screen now, and at the default size the frames read as a
+             row of thumbnails in all that room. */
+          size={phone ? 0.78 : 0.62}
           /* Its own captions and chevrons are off: the caption under the wall
              carries the project's name, its line and what it moved, which the
              component has nowhere to put, and the house chevrons are 48px. */
@@ -138,6 +158,29 @@ export function WorkReel({ projects }: { projects: ReelProject[] }) {
              on a phone. */
           style={{ height: "var(--reel-h)", minHeight: 0 }}
         />
+
+        {/* ON THE SIDES OF THE WALL, and only once you are on it. The counter
+            that used to sit between them is gone — the wall says where it is
+            by what is in front of it, and a readout of 03 / 05 was a number to
+            read instead. They stay visible wherever there is no hover to wait
+            for (a touch screen), because a control that only appears on an
+            event that never fires is not a control. */}
+        <button
+          type="button"
+          className="reel-btn reel-btn--prev"
+          onClick={() => nudge(-1)}
+          aria-label="Previous project"
+        >
+          ‹
+        </button>
+        <button
+          type="button"
+          className="reel-btn reel-btn--next"
+          onClick={() => nudge(1)}
+          aria-label="Next project"
+        >
+          ›
+        </button>
       </div>
 
       {/* The caption: which project is in front, and what it moved. */}
@@ -159,29 +202,6 @@ export function WorkReel({ projects }: { projects: ReelProject[] }) {
           )}
         </div>
 
-        <div className="reel-ctrl">
-          <button
-            type="button"
-            className="reel-btn"
-            onClick={() => nudge(-1)}
-            aria-label="Previous project"
-          >
-            ‹
-          </button>
-          <span className="reel-count">
-            {String(at + 1).padStart(2, "0")}
-            <i>/</i>
-            {String(projects.length).padStart(2, "0")}
-          </span>
-          <button
-            type="button"
-            className="reel-btn"
-            onClick={() => nudge(1)}
-            aria-label="Next project"
-          >
-            ›
-          </button>
-        </div>
       </div>
     </div>
   );

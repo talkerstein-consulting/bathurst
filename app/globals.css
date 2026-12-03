@@ -2531,46 +2531,74 @@ svg.glyph {
    the page, and it is deliberate — it is the length of the gesture. */
 #work { padding-bottom: 30svh; }
 
+/* ONE SCREEN. Heading, wall and project info are a single panel exactly a
+   viewport tall: the two ends take what they need and the wall takes the rest
+   (1fr), so all three are read without scrolling and the wall is as large as
+   that leaves it. svh, not vh, so a phone's collapsing browser chrome cannot
+   push the caption off the bottom. */
 .reel-pin {
   position: sticky;
   top: calc(var(--topbar-h) + var(--s2));
   margin-top: var(--s4);
+  height: calc(100svh - var(--topbar-h) - var(--s2) * 2);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
 }
+/* The heading is inside the panel now (work-reel.tsx), so it carries neither
+   the section rule nor the padding that only existed to clear it. */
+.reel-pin > .sec-head { padding-top: 0; }
+.reel-pin > .sec-head::before { content: none; }
 
 .reel {
   position: relative;
   /* No fill, and nothing clipped: the carousel draws on a transparent canvas
      and the frames stand on the page's paper. The steel plate that was here
-     held a strip of film that no longer exists.
-
-     No height here either: the wall's own height is --reel-h below, set on the
-     component's root inline, and this box takes whatever that comes to. */
+     held a strip of film that no longer exists. */
   background: none;
+
+  /* FULL BLEED. The wall runs to both screen edges rather than stopping at the
+     content column — the frames are the work, and a margin either side of them
+     only made the page's measure the subject. Same lengths-only idiom as the
+     clients row above: the gutter, plus half of whatever the page is wider
+     than .shell's 1460px. Page width is 100cqi (body is the `page` container),
+     not 100vw, which counts the scrollbar. html clips the overflow, so the
+     bleed never scrolls the page. */
+  --bleed: calc(var(--gut) + (100cqi - min(100cqi, 1460px)) / 2);
+  margin-inline: calc(-1 * var(--bleed));
+
+  /* The wall's height. Set as a token here and applied INLINE by the component
+     (work-reel.tsx), because its root ships Tailwind's `h-full min-h-[420px]`
+     and a class of ours only ties with that in the cascade. It is 100% here:
+     the wall fills the free row of the panel above, which is the screen less
+     the heading and the project info. */
+  --reel-h: 100%;
+  min-height: 0;
 }
 
-/* The wall fills the box. A wheel over it turns the frames and the page holds
-   still — the component calls preventDefault on the wheel (wheel prop, on), and
-   that IS the pin asked for on the touch area. A vertical touch-drag is left
-   alone, so a thumb still scrolls the page straight past. */
-/* The component's own root. It defaults to a fixed 420px, which on a phone
-   left a band of empty paper above the frames; the height is set here instead
-   and the wall centres in it. */
-/* The wall's height. Set as a token here and applied INLINE by the component
-   (work-reel.tsx), because its root ships Tailwind's `h-full min-h-[420px]`
-   and a class of ours only ties with that in the cascade. */
-.reel { --reel-h: clamp(276px, 46svh, 520px); }
+/* The component's own root. A wheel over it turns the frames and the page
+   holds still — it calls preventDefault on the wheel (wheel prop, on above
+   760px), and that IS the pin asked for on the touch area. On a phone the
+   prop is off and the page scrolls through as it does everywhere else. */
 .reel-wall { display: block; }
 
 /* ---------------------------------------------------------- the caption -- */
+/* CENTRED, heading and all. The wall is symmetrical and runs the full width of
+   the screen; a heading and a caption ranged left off the old content column
+   read as a different module sitting beside it. Everything under the work now
+   stacks on the wall's own centre line. */
+/* The h2 carries a measure (a max-width) from .sec-head, so centring its text
+   alone left the box itself ranged left. The box is centred too. */
+#work .sec-head h2 { text-align: center; margin-inline: auto; }
+
 .reel-cap {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: var(--s3) var(--s5);
+  justify-items: center;
+  text-align: center;
+  gap: var(--s3);
   padding-top: var(--s3);
   background: var(--bg);
 }
-.reel-cap-copy { display: grid; gap: 10px; max-width: 62ch; }
+.reel-cap-copy { display: grid; justify-items: center; gap: 10px; max-width: 62ch; }
 .reel-cap .card-title { font: 400 var(--t-h3)/1.06 var(--head); }
 
 /* what the project moved, once it was live */
@@ -2582,6 +2610,7 @@ svg.glyph {
   padding: 0;
   list-style: none;
 }
+.reel-res { justify-content: center; }
 .reel-res li { display: flex; align-items: baseline; gap: 8px; }
 .reel-res b { font: 400 var(--t-h4)/1 var(--head); letter-spacing: var(--track-head); }
 .reel-res span {
@@ -2593,33 +2622,48 @@ svg.glyph {
 
 /* ---------------------------------------------------------- the controls -- */
 /* 48px targets, by the standing rule that a control you work with a thumb is
-   not a chevron you hit by luck. Orange because they are operable. */
-.reel-ctrl { display: flex; align-items: center; gap: var(--s1); }
+   not a chevron you hit by luck. Orange because they are operable.
+
+   They sit at the two sides of the wall and surface when you are on it. The
+   counter that used to run between them is gone: the wall says where it is by
+   what is in front of it, and 03 / 05 was a number to read instead of a
+   picture to look at. */
 .reel-btn {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  translate: 0 -50%;
   width: 48px; height: 48px;
   display: grid; place-items: center;
   border: var(--outer-stroke) solid var(--steel-20);
   border-radius: var(--r-pill);
-  background: transparent;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: blur(6px);
   color: var(--steel);
   font: 400 24px/1 var(--head);
   cursor: pointer;
+  transition: opacity .18s ease, border-color .18s ease, color .18s ease;
 }
+.reel-btn--prev { left: var(--gut); }
+.reel-btn--next { right: var(--gut); }
 .reel-btn:hover { border-color: var(--orange); color: var(--orange); }
 .reel-btn:focus-visible { outline: var(--outer-stroke) solid var(--orange); outline-offset: 3px; }
-.reel-count {
-  min-width: 5ch;
-  text-align: center;
-  font-size: var(--t-caption);
-  letter-spacing: .12em;
-  color: var(--steel-55);
-  font-variant-numeric: tabular-nums;
+
+/* Only where there IS a hover to wait for. On a touch screen the event never
+   fires, and a control that never appears is not a control — there they stand
+   permanently. Keyboard focus brings them back either way. */
+@media (hover: hover) {
+  .reel-btn { opacity: 0; }
+  .reel:hover .reel-btn,
+  .reel:focus-within .reel-btn,
+  .reel-btn:focus-visible { opacity: 1; }
 }
-.reel-count i { font-style: normal; padding-inline: 4px; color: var(--steel-35); }
 
 /* the disclosure, printed where the work is */
 .reel-note {
   margin-top: var(--s5);
+  margin-inline: auto;
+  text-align: center;
   max-width: 68ch;
   font-size: var(--t-caption);
   line-height: 1.6;
@@ -2631,9 +2675,6 @@ svg.glyph {
      the controls rather than beside them — the thumb wants the chevrons on the
      same side of the module every time. */
   .reel-pin { top: calc(var(--topbar-h) + var(--s1)); }
-  .reel { --reel-h: clamp(260px, 38svh, 380px); }
-  .reel-cap { grid-template-columns: minmax(0, 1fr); align-items: start; }
-  .reel-ctrl { justify-content: flex-end; }
 }
 
 /* D11: the strip arrives in place and the frames hold still. */
