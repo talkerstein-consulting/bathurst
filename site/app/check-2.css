@@ -1,0 +1,2284 @@
+/* ============================================================================
+   /check-2 — the assessment as one instrument, in one viewport.
+
+   The whole page is exactly one screen and never scrolls. Every stage is laid
+   into the same box and crossfades in place, so the panel's edges, the stage
+   marker and the instrument face all hold their positions through the sequence.
+
+   It introduces no design values: the colours, radii, spaces and type sizes are
+   globals.css tokens. Orange stays on the operable — the dials, the gauge and
+   the ticks are Steel Blue like every other figure on the site.
+   ========================================================================== */
+
+/* The one screen. 100dvh rather than 100vh: on a phone, 100vh is the window
+   WITHOUT the browser's own chrome, which puts the booking controls under the
+   address bar. The fallback for a browser with no dvh is the old unit. */
+.inst-page {
+  position: relative;
+  height: 100vh;
+  height: 100dvh;
+  padding-top: var(--topbar-h);
+  display: grid;
+  /* The instrument takes what is left; the foot takes what it needs. */
+  grid-template-rows: minmax(0, 1fr) auto;
+  /* minmax(0) so the logo strip's intrinsic width cannot push the page past the viewport. */
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+}
+
+/* The ground. The dither canvas fills the screen behind everything, including under
+   the bar, and never takes the tab order. Everything else on the page is lifted over
+   it. It keeps its own pointer so the ripple can answer the cursor. */
+.inst-page > .hero-bg { position: absolute; inset: 0; z-index: 0; }
+.inst-page > :not(.hero-bg) { position: relative; z-index: 1; }
+/* D07: the ground's loading state is the dither's own paper, so the first paint is the
+   colour the canvas resolves to rather than a flash of something else. */
+.inst-page .hero-bg--wait { background: #FCF8F1; }
+
+/* The page below the first screen is a landing page and scrolls like one, so the
+   document-wide lock that used to live here is gone. It comes back only while the
+   instrument is open: <body> carries .inst-open from 02 to 04
+   (components/tcg/instrument.tsx), and for as long as it does, nothing behind the
+   modal moves — including an iOS rubber band. */
+body.inst-open { overflow: hidden; overscroll-behavior: none; }
+
+/* The first screen is PINNED, always — not only while the instrument is open.
+   *
+   * It is fixed to the window at the bottom of the stack, and the page below scrolls
+   * up over it like a sheet drawn across a plate: the hero does not move, it is
+   * covered. That is why .chk-below carries an opaque ground and a z-index above this
+   * one, and why the document still has to be tall enough to scroll — the fixed
+   * element is out of the flow and contributes no height, so .chk-below opens with a
+   * screen's worth of margin standing in for it.
+   *
+   * Because it is already fixed, opening the instrument is only a change of layer:
+   * .inst-open lifts it over the sections (and locks the document behind it), and
+   * everything inside — the dither ground, the panel, the stage machinery — carries
+   * across untouched, so the sequence from 02 to 04 is the one that was already there.
+   * Both layers sit under the top bar (z-index 140 in globals.css), which stays
+   * reachable throughout. */
+.inst-page { position: fixed; inset: 0; z-index: 0; }
+body.inst-open .inst-page { z-index: 60; }
+
+/* ============================ THE RESULTS LAYOUT ==========================
+   Until the assessment is finished the page is ONE SCREEN, 100vw × 100vh, and
+   nothing below it exists: the sections are display:none and the document has
+   no height to scroll. When the results land (body[data-inst-stage="results"],
+   set by components/tcg/instrument.tsx) the instrument narrows to a pinned
+   sidebar of a third of the window and the sections appear beside it and scroll
+   normally. The booking stage returns to the full screen. */
+body:not([data-inst-stage="results"]) .chk-below { display: none; }
+body:not([data-inst-stage]) .inst-page,
+body[data-inst-stage="input"] .inst-page { overflow: hidden; }
+html:has(body[data-inst-stage="input"]),
+body[data-inst-stage="input"] { overflow: hidden; }
+
+body[data-inst-stage="results"] .chk-below {
+  display: grid;
+  margin-top: 0;
+  margin-left: 33.333vw;
+  padding-left: var(--s6);
+  padding-right: var(--s6);
+}
+body[data-inst-stage="results"] .inst-page {
+  right: auto;
+  width: 33.333vw;
+  z-index: 3;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  grid-template-rows: auto;
+  border-right: 1px solid var(--steel-35);
+}
+/* RESULTS OPENS FULL SCREEN (instrument.tsx, body[data-inst-full]): the diagnosis
+   spans the window, the page is held still, and the first scroll narrows it to the
+   third-width sidebar above, uncovering the sections. Width and the border animate
+   on the site's ease; reduced motion never sets the flag. */
+@media (min-width: 901px) {
+  body[data-inst-stage="results"] .inst-page {
+    transition: width .7s var(--ease-out), border-color .7s var(--ease-out);
+  }
+  body[data-inst-stage="results"][data-inst-full] .inst-page {
+    width: 100vw; border-right-color: transparent;
+  }
+  html:has(body[data-inst-full]), body[data-inst-full] { overflow: hidden; }
+}
+/* Only the results face takes space in the sidebar; the others (the input face's
+   94vw headline above all) would otherwise size the shared cell. */
+body[data-inst-stage="results"] .inst-face:not([data-face="results"]) { display: none; }
+body[data-inst-stage="results"] .inst { align-content: start; padding-top: var(--s4); padding-bottom: var(--s5); }
+body[data-inst-stage="results"] .inst-panel { max-height: none; }
+body[data-inst-stage="results"] .inst-page .inst-foot { display: none; }
+
+/* THE SIDEBAR FITS ONE SCREEN: no scroll of its own. Type steps down a size or two,
+   the margins are even on all sides, and the fix list keeps its three open rows plus
+   two running under the card; the rest is cut. */
+@media (min-width: 901px) {
+  body[data-inst-stage="results"] .inst-page { overflow: hidden; height: 100dvh; }
+  body[data-inst-stage="results"] .inst {
+    align-content: center;
+    padding: var(--s3) var(--s4);
+  }
+  body[data-inst-stage="results"] .inst-face[data-face="results"] { gap: var(--s3); }
+  /* THE SIDEBAR'S TYPE SCALE, on the site's own tokens (globals.css) so the
+     sidebar reads at the same size as the rest of the page:
+       DISPLAY   Cheltenham 700 52px          the headline score
+       TITLE     Cheltenham 700 --t-h4        the verdict heading
+       HEADING   Cheltenham 700 --t-h5        "Performance", the dial scores, the card heading
+       BODY      Jost 400/600   --t-body      sentences; fix titles in 600
+       SMALL     Jost 400/600   --t-small     dial labels and bands, "/100", fix numbers, savings
+       LABEL     Cheltenham 700 --t-caption, caps   "Top fixes", the verdict eyebrow
+     plus the shared button, which keeps its own component style. */
+  body[data-inst-stage="results"] [data-face="results"] .inst-headline-num { font: 700 52px/1 var(--head); }
+  body[data-inst-stage="results"] [data-face="results"] .inst-h2 { font: 700 var(--t-h4)/1.1 var(--head); }
+  body[data-inst-stage="results"] [data-face="results"] :is(.inst-ask-h, .inst-headline-say b, .score-dial figcaption strong) { font: 700 var(--t-h5)/1.15 var(--head); }
+  body[data-inst-stage="results"] [data-face="results"] :is(.inst-verdict-say, .inst-ask-say) { font: 400 var(--t-body)/1.45 var(--body); }
+  body[data-inst-stage="results"] [data-face="results"] .inst-fixes-list b { font: 600 var(--t-body)/1.4 var(--body); }
+  body[data-inst-stage="results"] [data-face="results"] :is(.inst-headline-num small, .inst-headline-say i, .score-dial figcaption span, .inst-fixes-list i, .inst-fixes-list em) {
+    font: 400 var(--t-small)/1.4 var(--body); letter-spacing: 0;
+  }
+  body[data-inst-stage="results"] [data-face="results"] :is(.inst-headline-say i .inst-band, .score-dial figcaption b) { font: 600 var(--t-small)/1.4 var(--body); letter-spacing: 0; }
+  body[data-inst-stage="results"] [data-face="results"] :is(.inst-fixes-h, .inst-verdict-eyebrow) { font: 700 var(--t-caption)/1.2 var(--head); letter-spacing: .12em; }
+  /* The dial's 0 / 50 / 100 printed at 8px could not be read; the score under each
+     dial already says the number (Cognitive Load). */
+  body[data-inst-stage="results"] [data-face="results"] .score-dial-fig { display: none; }
+  /* ONE PROMPT, not two: "What should you do next?" and the card's eyebrow both
+     restated the card's own question (Occam's Razor). */
+  body[data-inst-stage="results"] [data-face="results"] :is(.inst-next-h, .inst-ask-eyebrow) { display: none; }
+  /* The one CTA spans its card (D04; Fitts). */
+  body[data-inst-stage="results"] [data-face="results"] .inst-ask .inst-go { width: 100%; justify-content: center; }
+  body[data-inst-stage="results"] [data-face="results"] .inst-results { gap: var(--s3); }
+  body[data-inst-stage="results"] [data-face="results"] .inst-headline { padding: var(--s1) var(--s3); gap: var(--s2); }
+  body[data-inst-stage="results"] [data-face="results"] .inst-fixes { max-width: none; }
+  body[data-inst-stage="results"] [data-face="results"] .inst-paper { padding: var(--s2) var(--s2) var(--s3); }
+  body[data-inst-stage="results"] [data-face="results"] .inst-fixes-list li { padding: 6px 0; }
+  body[data-inst-stage="results"] [data-face="results"] .inst-fixes-list span { display: none; }
+  /* THE CARD STAYS ON THE SHEET. The whole list is in the page, running on under
+     the double-bordered card; the sheet is cut at the card's foot so the sidebar
+     never scrolls. --sheet is how much paper there is: three open rows, plus the
+     card's height laid over what follows. */
+  body[data-inst-stage="results"] [data-face="results"] .inst-fixes { --sheet: 300px; }
+  body[data-inst-stage="results"] [data-face="results"] .inst-paper {
+    height: var(--sheet); overflow: hidden;
+  }
+  body[data-inst-stage="results"] [data-face="results"] .inst-ask-wrap {
+    width: calc(100% - var(--s4)); max-width: none;
+  }
+  body[data-inst-stage="results"] [data-face="results"] .inst-ask { padding: var(--s2); }
+  /* The staging strip moves over the main column, clear of the sidebar's heading. */
+  body[data-inst-stage="results"] .inst-tabs { left: calc(33.333vw + var(--s4)); }
+}
+/* Shorter windows: fewer fixes, then none, so the sidebar still never scrolls. */
+@media (min-width: 901px) and (max-height: 880px) {
+  body[data-inst-stage="results"] [data-face="results"] .inst-fixes { --sheet: 230px; }
+  /* The three dials repeat the headline's figure for two more categories; on a short
+     window they go first so the text can stay at body size. */
+  body[data-inst-stage="results"] [data-face="results"] .inst-dials { display: none; }
+  body[data-inst-stage="results"] [data-face="results"] .inst-ask-say { display: none; }
+}
+@media (min-width: 901px) and (max-height: 740px) {
+  body[data-inst-stage="results"] [data-face="results"] .inst-fixes { --sheet: 200px; }
+  body[data-inst-stage="results"] [data-face="results"] .inst-verdict-say { display: none; }
+}
+
+/* The CTA inside the list: a text link in the joke's own line. */
+.inst-fixes-list .is-held-go {
+  appearance: none; border: 0; padding: 0; background: none; cursor: pointer;
+  font: inherit; color: var(--orange); text-decoration: underline; text-underline-offset: 2px;
+}
+
+/* THE VERDICT: an optional eyebrow, the heading, one sentence under it. The eyebrow
+   is the sidebar's LABEL style; in danger it takes the poor band's colour. */
+.inst-verdict { display: grid; gap: var(--s1); justify-items: center; max-width: 36ch; }
+.inst-verdict-eyebrow {
+  margin: 0; font: 700 12px/1.2 var(--head);
+  letter-spacing: .12em; text-transform: uppercase; color: var(--steel-55);
+}
+.inst-verdict[data-danger] .inst-verdict-eyebrow { color: var(--band-poor); }
+.inst-verdict-say { margin: 0; font: 400 13px/1.45 var(--body); color: var(--steel-70); }
+
+/* Below a laptop a third is too narrow: results stack above the sections. */
+@media (max-width: 900px) {
+  body[data-inst-stage="results"] .inst-page {
+    position: relative; width: 100%; height: auto; overflow: visible; border-right: 0;
+  }
+  body[data-inst-stage="results"] .chk-below {
+    margin-left: 0;
+    padding-left: max(var(--gut), env(safe-area-inset-left, 0px));
+    padding-right: max(var(--gut), env(safe-area-inset-right, 0px));
+    padding-top: var(--s5);
+  }
+}
+/* Stacked results: the ask card hangs --s3 below the fix list by design, and the
+   face clips its overflow, so the face holds that much room under it. */
+@media (max-width: 900px) {
+  body[data-inst-stage="results"] .inst-face[data-face="results"] { padding-bottom: calc(var(--s3) + var(--s2)); }
+  /* The ask's column is held to the card: the nowrap button sized it to its own
+     width and pushed the text and itself past the border on a narrow phone. The
+     button may wrap to two lines there rather than overflow (D04, flagged). */
+  body[data-inst-stage="results"] [data-face="results"] .inst-ask { grid-template-columns: minmax(0, 1fr); }
+  body[data-inst-stage="results"] [data-face="results"] .inst-ask .inst-go { max-width: 100%; white-space: normal; text-align: center; }
+  body[data-inst-stage="results"] [data-face="results"] .inst-ask .inst-go .label { white-space: normal; }
+  body[data-inst-stage="results"] [data-face="results"] .inst-ask .inst-go .label > span { justify-content: center; }
+}
+/* Phones: the newsletter opt-in under the intake is fine print, set at caption size. */
+@media (max-width: 560px) {
+  .inst .inst-consent { font-size: var(--t-caption); }
+}
+/* Phones: no chevrons over the testimonial cards. At one card a screen they sat on
+   the quote; the next card peeking in at the edge is the cue to swipe (globals.css). */
+@media (max-width: 560px) {
+  .chk-proof .rail-wrap .rail-nav--over { display: none; }
+  /* The card's fixed 63:88 shape left no room for the poster once a long name
+     wrapped: the card grows to its content and the poster keeps a 16:9 window. */
+  .chk-proof .tc { aspect-ratio: auto; height: 100%; }
+  .chk-proof .tc-full .tc-art { flex: none; aspect-ratio: 16 / 9; }
+}
+
+/* --------------------------------------------------- email consent --- */
+.inst-consent {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  text-align: left; cursor: pointer;
+  font: 400 var(--t-small)/1.45 var(--body);
+  color: #FCF8F1;
+}
+/* A round check: the native box redrawn as a circle, a tick drawn in when it is on. */
+.inst-consent input {
+  appearance: none; margin: 0; flex: none; width: 20px; height: 20px;
+  border: 1.5px solid #FCF8F1; border-radius: 50%; background: transparent;
+  display: grid; place-content: center; cursor: pointer;
+}
+.inst-consent input::before {
+  content: ""; width: 9px; height: 5px; margin-top: -2px;
+  border: solid var(--steel); border-width: 0 0 2px 2px; transform: rotate(-45deg);
+  opacity: 0;
+}
+.inst-consent input:checked { background: #FCF8F1; }
+.inst-consent input:checked::before { opacity: 1; }
+.inst-consent input:focus-visible { outline: 2px solid #FCF8F1; outline-offset: 2px; }
+
+/* The bar is a header here, as it is on /check: no titles row, no megamenu, no
+   sign-in, and the appointment kept on the right at every width. */
+body:has(.inst-page) .topbar-pages,
+body:has(.inst-page) .megamenu,
+body:has(.inst-page) .burger,
+body:has(.inst-page) .topbar-r > a[href="/sign-in"] { display: none; }
+@media (max-width: 900px) {
+  body:has(.inst-page) .topbar-r {
+    display: flex; grid-column: 3; grid-row: 1; justify-self: end;
+  }
+  /* On a phone the appointment is a calendar icon button, the size of every other
+     icon button, so the roundel and the wordmark keep their full size beside it.
+     The words stay in the accessible name (the Cta's label). */
+  body:has(.inst-page) .topbar-book {
+    width: var(--icon-btn); padding-inline: 0; justify-content: center;
+  }
+  body:has(.inst-page) .topbar-book-label { display: none; }
+  body:has(.inst-page) .topbar-book .topbar-book-icon { display: block; }
+}
+
+/* --------------------------------------------------------------- panel --- */
+
+.inst {
+  display: grid;
+  /* SAFE centre: centred while it fits, top-aligned when it does not. Plain centring on
+     a short phone pushed the headline up under the fixed bar, where it could not be
+     reached because the first screen does not scroll. */
+  align-content: safe center;
+  justify-items: center;
+  min-height: 0;
+  padding: var(--s3) max(var(--gut), env(safe-area-inset-left, 0px));
+}
+/* Phones: when the intake is taller than the screen, it scrolls inside its own cell
+   (under the bar, never behind it) instead of being cut off at the logo strip. */
+@media (max-width: 900px) {
+  body:not([data-inst-stage]) .inst,
+  body[data-inst-stage="input"] .inst { overflow-y: auto; overscroll-behavior: contain; }
+  /* The panel's one-screen cap is what squeezed the face; here .inst scrolls instead. */
+  body:not([data-inst-stage]) .inst-panel,
+  body[data-inst-stage="input"] .inst-panel { max-height: none; }
+}
+
+/* The instrument has no plate and no rivets any more: it stands on the page's own
+   ground. What held the four stages together was never the edge — it is that every
+   face is laid into this one grid cell and crossfades in place, so the heading, the
+   field and the readings all arrive where the last stage left them. */
+.inst-panel {
+  position: relative;
+  width: min(100%, 880px);
+  max-height: 100%;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  /* minmax(0): the column is the panel's own width. Without it the headline's wider
+     measure stretched the column to 1060px and every stage sat 90px right of centre. */
+  grid-template-columns: minmax(0, 1fr);
+  outline: none;
+}
+
+
+/* ------------------------------------------------------ staging tabs ---- */
+/* FLAGGED: a review control, not part of the page. It puts any of the four stages on
+   screen without running a reading, so the whole sequence can be looked at while there
+   is no PageSpeed key. /check-2 is noindex and is the treatment being reviewed, so it
+   ships with it — but it belongs behind a flag the day this becomes the live page.
+
+   It is deliberately NOT the stage rail that was removed from the top of the panel: it
+   sits in the corner as a utility strip, in the quiet end of the palette, so it reads
+   as a tool laid over the page rather than as the visitor's own navigation. */
+.inst-tabs {
+  position: fixed;
+  left: max(var(--gut), env(safe-area-inset-left, 0px));
+  /* Under the bar, not along the bottom: the logo rail already owns the foot of the
+     screen, and a tool sitting on top of the clients' marks looks like a fault. */
+  top: calc(var(--topbar-h) + var(--s2));
+  z-index: 5;
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--r-btn);
+  background: var(--sea-70);
+  box-shadow: inset 0 0 0 var(--hairline) var(--steel-20);
+  backdrop-filter: blur(6px);
+}
+.inst-tabs b {
+  display: inline-flex; align-items: center;
+  padding-inline: var(--s1);
+  font: 400 var(--t-micro)/1 var(--head);
+  letter-spacing: .14em; text-transform: uppercase;
+  color: var(--steel-35);
+}
+.inst-tabs button {
+  appearance: none; border: 0; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 5px;
+  /* FITTS: 30px of box in a corner the pointer can throw itself at. It is a tool, so
+     it is allowed to be smaller than a CTA. */
+  min-height: 30px;
+  padding-inline: var(--s2);
+  border-radius: var(--r-inner);
+  background: transparent;
+  font: 400 var(--t-micro)/1 var(--head);
+  letter-spacing: .1em; text-transform: uppercase;
+  color: var(--steel-55);
+  transition: background var(--tumble) var(--ease-out), color var(--tumble) var(--ease-out);
+}
+.inst-tabs button i { font-style: normal; font-variant-numeric: tabular-nums; opacity: .6; }
+.inst-tabs button:hover { color: var(--steel); background: var(--steel-06); }
+.inst-tabs button:focus-visible { outline: 2px solid var(--orange); outline-offset: 1px; }
+/* The stage on screen. Steel, not orange: a tab is operable, but the brand keeps orange
+   for the one thing the page wants pressed, and that is the CTA. */
+.inst-tabs button[aria-current] { color: var(--sea); background: var(--steel); }
+.inst-tabs button[aria-current] i { opacity: .7; }
+
+/* Over everything the page can raise, including the open modal and the results
+   sidebar, so it stays usable at every stage. */
+.inst-tabs { z-index: 70; }
+@media (max-width: 760px) { .inst-tabs b, .inst-tabs button span { display: none; } }
+
+/* The stage rail is gone. It was a progress tracker for a sequence the visitor is
+   carried through in under a minute, and it spent the top of the screen saying so. */
+
+/* ---------------------------------------------------------- the faces --- */
+/* All four are laid in the same grid cell. The one on stage is the only one
+   that is painted, takes pointer events or is in the tab order (the markup
+   also marks the rest `inert`, which the stylesheet cannot do). */
+
+/* All four faces share the panel's one cell. */
+.inst-face {
+  grid-area: 1 / 1;
+  min-height: 0;
+  display: grid;
+  /* Safe, for the same reason as .inst: a face taller than its box starts at the top
+     rather than spilling up under the bar. */
+  align-content: safe center;
+  justify-items: center;
+  /* PROXIMITY: the air between a face's blocks is larger than the air inside
+     any of them (.inst-say holds a heading to its own lede at --s2), so each
+     face reads as two or three groups rather than five loose lines. */
+  gap: var(--s4);
+  text-align: center;
+  /* THE STAGE SHIFT: the face on its way out goes soft and fades, the next one
+     resolves out of the same softness in the same cell. No slide, no scale, nothing
+     entering from off screen — the plane itself is what changes focus, which is why the
+     four stages read as one surface being re-read rather than four screens.
+     The blur is only on the faces that are off stage, so the face on screen carries no
+     filter layer and its WebGL ground composites as it would on its own. */
+  opacity: 0;
+  visibility: hidden;
+  filter: blur(14px);
+  transition:
+    opacity var(--cta-draw) var(--ease-out),
+    filter var(--cta-draw) var(--ease-out),
+    visibility 0s linear var(--cta-draw);
+}
+.inst[data-stage="input"]   .inst-face[data-face="input"],
+.inst[data-stage="reading"] .inst-face[data-face="reading"],
+.inst[data-stage="results"] .inst-face[data-face="results"],
+.inst[data-stage="booking"] .inst-face[data-face="booking"] {
+  opacity: 1;
+  visibility: visible;
+  filter: none;
+  /* The incoming face waits out most of the outgoing one's blur, so the two are never
+     both legible at once and the cell is never crowded. */
+  transition:
+    opacity var(--cta-draw) var(--ease-out) calc(var(--cta-draw) * .55),
+    filter var(--cta-draw) var(--ease-out) calc(var(--cta-draw) * .55),
+    visibility 0s;
+}
+
+/* The faces share one grid cell, so the cell is as tall as the tallest of them.
+   The booking face is that one; capping the cell keeps the panel inside the
+   screen and lets its own content scroll if a short window forces it. */
+.inst-face > * { max-width: 100%; }
+
+/* A heading and the line that belongs to it, kept close. */
+.inst-say { display: grid; gap: var(--s2); justify-items: center; }
+
+/* ------------------------------------------------------------- type ----- */
+
+/* THE TYPE SCALE OF THIS FACE.
+   Four sizes, each a clear step from the last, so the eye is told what to read and in
+   what order rather than meeting four things of roughly equal weight:
+
+     1  the claim          --t-h1, capped against the window
+     2  the question       .80 of the claim — subordinate, but still the headline
+     3  the lede           --t-lede
+     4  the fine print     --t-small
+
+   The claim holds one line at any width. The size is the h1 token until that line will
+   not fit, and from there the window sets it — so the break stays where it is written
+   rather than the sentence folding somewhere nobody chose. */
+.inst-h1 {
+  /* ONE size for the whole headline. The claim and the question are one sentence, so
+     they are set at one size — the step between them was doing nothing the line break
+     was not already doing. The size is set by the longer of the two lines: the question
+     carries two pills, which cost about a word of width each, so the whole headline
+     comes down to meet it rather than the question being shrunk away from the claim. */
+  /* clamp, not min: on a phone 4.4vw is 16px, which is body size — the headline had
+     shrunk to the same weight as the sentence under it. The floor holds it as a
+     headline; below the laptop the question simply wraps, which is fine. */
+  font: 700 clamp(26px, 4.4vw, var(--t-h2))/1.18 var(--head);
+  letter-spacing: -0.01em;
+  margin: 0;
+  /* The headline is the one thing allowed past the panel's 880px measure. 94vw keeps it
+     inside the window's own gutters at every width, so nothing can scroll sideways. */
+  width: min(94vw, 1060px);
+  max-width: none;
+  /* Wider than the panel on purpose, so it is centred by equal negative margins —
+     auto margins cannot go below zero and would push all the overflow to the right. */
+  margin-inline: calc((100% - min(94vw, 1060px)) / 2);
+}
+/* Two lines, written deliberately: the claim, then the question that undoes it. D10 —
+   a heading with nothing beside it spans its width rather than stacking by accident;
+   this break is the exception, and the claim still sets the measure. */
+.inst-h1 > span { display: block; }
+.inst-h1-a { white-space: nowrap; }
+.inst-h1-b { text-wrap: balance; }
+
+/* --------------------------------------------------- the two pills ------ */
+/* A named company, set as an object in the line rather than as a word. The edge is
+   what makes a foreign mark legible inside a sentence in someone else's typeface; it
+   also gives Google's colour wordmark plain paper, so the dither never runs under it.
+
+   Sized in em throughout, so the pills follow the headline at every width without a
+   second set of breakpoints. They never break across a line. */
+.inst-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: .18em;
+  /* Fixed height so the Google and ChatGPT chips match whatever their marks measure. */
+  box-sizing: border-box;
+  height: 1.12em;
+  padding: 0 .38em;
+  margin-inline: .04em;
+  border-radius: var(--r-pill);
+  background: var(--sea);
+  box-shadow: inset 0 0 0 var(--hairline) var(--steel-20);
+  white-space: nowrap;
+  vertical-align: -.2em;
+  /* D05: a chip must not look operable. No hover, no pointer, no shadow. */
+  cursor: inherit;
+}
+/* The two marks are set to the same optical size.
+   They are not set to the same number: the ChatGPT mark is a square badge that fills
+   its file, while the Google wordmark is lowercase with descenders and carries its own
+   padding, so matching their box heights would leave Google looking the smaller of the
+   two. The pair below measures the same on screen. */
+.inst-pill-mark { display: block; width: auto; height: .62em; }
+.inst-pill-mark--google { height: .78em; }
+/* The lockup's box is 28 tall with the letters ~14 of it; 1em keeps the headline on two lines. */
+.inst-pill-mark--chatgpt { height: .84em; }
+
+/* Full platform logos in the proof row (Awards with `logos`). */
+.inst-awards .aw-src { display: inline-flex; align-items: center; gap: 6px; }
+.inst-awards .aw-logo { display: block; width: auto; }
+.inst-awards .aw-logo--clutch { height: 17px; }
+.inst-awards .aw-logo--google { height: 21px; margin-top: 3px; }
+.inst-awards .aw-logo--highlevel { height: 26px; }
+
+.inst-h2 {
+  font: 700 var(--t-h3)/1.05 var(--head);
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+.inst-lede {
+  font-size: var(--t-lede); line-height: 1.5;
+  color: var(--steel-70); max-width: 42ch;
+}
+.inst-fine {
+  font-size: var(--t-small); line-height: 1.5; color: var(--steel-55);
+}
+.inst-fine.is-bad { color: var(--steel); }
+/* The three facts are separated by a middot rather than three full stops: it reads as
+   one line of reassurance instead of three clipped sentences. The dots are aria-hidden
+   in the markup, so a screen reader hears the phrases and not the punctuation. */
+.inst-fine span[aria-hidden] { color: var(--steel-35); padding-inline: 2px; }
+.inst-fine a, .inst-bad a { color: var(--steel); text-decoration: underline; }
+.inst-bad { font-size: var(--t-small); line-height: 1.5; color: var(--steel); }
+
+.inst-whose {
+  font: 400 var(--t-caption)/1.2 var(--head);
+  letter-spacing: .1em; text-transform: uppercase; color: var(--steel-55);
+}
+.inst-whose b { font-weight: 600; color: var(--steel); text-transform: none; letter-spacing: 0; }
+/* Said plainly, where the source of the reading is normally named: when the numbers on
+   screen are the sample that ?stage= puts there, nothing should be able to be mistaken
+   for a measurement of anyone's website. */
+.inst-sample {
+  color: var(--steel); font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--steel-20);
+}
+
+/* ----------------------------------------------------- 01 · the field --- */
+
+.inst-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--s2);
+  width: min(100%, 520px);
+  align-items: stretch;
+}
+.inst-field {
+  position: relative;
+  display: grid; align-items: center;
+  min-height: 56px;
+  padding-inline: var(--cta-pad);
+  border-radius: var(--r-btn);
+  min-width: 0;
+}
+.inst-field .inst-ghost,
+.inst-field .inst-input {
+  grid-area: 1 / 1;
+  font: 400 var(--t-body)/1.2 var(--body);
+  min-width: 0;
+}
+.inst-ghost { color: var(--steel-35); pointer-events: none; white-space: pre; overflow: hidden; }
+.inst-ghost i { font-style: normal; visibility: hidden; }
+
+.inst-input {
+  appearance: none; border: 0; background: none; color: var(--steel);
+  width: 100%; padding: 0; outline: none; text-align: left;
+}
+.inst-input::placeholder { color: var(--steel-35); }
+.inst-input:read-only { color: var(--steel-55); }
+.inst-field:focus-within { box-shadow: 0 0 0 2px var(--orange-35); }
+
+/* PARADOX OF THE ACTIVE USER: the grey completion behind the caret is only
+   useful if something says how to take it. Shown only while there is one. */
+.inst-field > .inst-tab.inst-tab {
+  position: absolute; right: var(--cta-pad); top: 50%; transform: translateY(-50%);
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: var(--t-micro); color: var(--steel-55);
+  background: var(--sea); padding-left: 8px;
+  pointer-events: none;
+}
+.inst-tab kbd {
+  font: inherit; font-size: 10px; letter-spacing: .06em; text-transform: uppercase;
+  border: var(--hairline) solid var(--steel-20); border-radius: var(--r-inner);
+  padding: 2px 5px; color: var(--steel);
+}
+
+/* The booking fields take the same frame as the address field, at the smaller
+   size. SIMILARITY: one kind of input across the whole instrument. */
+.inst-field--sm { min-height: 46px; }
+.inst-field--sm .inst-input { font-size: var(--t-small); }
+/* The one multi-line field: same frame, taller, text from the top. */
+.inst-field--area { align-items: stretch; padding-block: 10px; }
+.inst-textarea {
+  font: 400 var(--t-small)/1.5 var(--body); resize: vertical; min-height: 4.5em;
+}
+
+/* Stage 04: the cover's ratings under the form, the same Awards row with full logos. */
+.inst-book-awards { margin-top: var(--s2); }
+.inst-book-awards .aw-src { display: inline-flex; align-items: center; gap: 6px; }
+
+/* The one CTA on the page is filled.
+ *
+ * It is the exception the brand allows itself here and nowhere else: on a full-screen
+ * ground with nothing else to press, an outline asks to be found and a fill does not.
+ * Orange is still only on something operable (it IS the operable thing), and the rest
+ * of the page keeps the outline — the booking face's send, the two text controls.
+ *
+ * FLAGGED, D04/D00: this is the only filled CTA in the system. If a second screen wants
+ * one, it belongs in the Cta component as a variant, not copied from here.
+ *
+ * The sprouting outline is taken off: it draws orange on orange and cannot be seen.
+ * Hover and press are carried by the fill instead, focus by a ring outside it.
+ */
+html body .inst-go.btn {
+  --ink: var(--sea);
+  color: var(--sea);
+  background: var(--orange) padding-box;
+  border-color: transparent;
+  transition: transform var(--tumble) var(--ease-out);
+}
+html body .inst-go.btn .stroke { display: none; }
+/* D00.2: no second orange is invented for the hover. The label tumbling to its twin is
+   already the system's hover, and the press answers with a shift. */
+html body .inst-go.btn:active { transform: translateY(1px); }
+html body .inst-go.btn:focus-visible { outline: 2px solid var(--steel); outline-offset: 3px; }
+/* D04: the button is FULL ORANGE at every state, the not-ready one included. It used
+   to sit at --orange-35 before a character was typed, which on the blue box read as a
+   control that had been switched off rather than one waiting for input.
+   *
+   * The state has not gone, only its colour: the button is still aria-disabled, so a
+   press before there is an address answers with the reason ("Enter your website
+   address first.") instead of doing nothing. What it no longer does is SHOW that it
+   is not ready before it is pressed — a deliberate trade, at the client's request. */
+html body .inst-go.btn.is-off {
+  --ink: var(--sea);
+  color: var(--sea);
+  background: var(--orange) padding-box;
+  opacity: 1;
+}
+/* The chevron is the direction, not an arrow (D03), and takes the button's own gap. */
+.inst-go .glyph { width: 18px; height: 18px; flex: none; }
+
+/* -------------------------------------------------- 02 · the gauge ----- */
+
+/* A speedometer: the run outside, the scale inside it, a ring of fine dots, and the
+   needle on a hub. Steel Blue throughout; what the needle has passed is drawn at full
+   strength and what is still to come at the palette's quiet step. */
+.gauge {
+  display: grid; justify-items: center; gap: var(--s2); width: 100%;
+}
+/* Stage 02 breathes: the heading stands clear of the gauge, and the gauge of the copy. */
+.inst-face[data-face="reading"] { gap: var(--s4); align-content: center; }
+/* The heading's trailing ellipsis: each dot fades up in turn, on a loop. The dots sit
+   outside the centred measure's width calculation only by their own width, so the
+   heading shifts by at most a dot's width — not at all while they animate. */
+.inst-dots { display: inline-flex; margin-left: 1px; }
+.inst-dots i { font-style: normal; animation: inst-dot 1.4s ease-in-out infinite; }
+.inst-dots i:nth-child(2) { animation-delay: .2s; }
+.inst-dots i:nth-child(3) { animation-delay: .4s; }
+@keyframes inst-dot {
+  0%, 60%, 100% { opacity: .2; transform: none; }
+  30%           { opacity: 1;  transform: translateY(-.12em); }
+}/* Large on desktop: with the footer out of the flow on this stage there is the room. */
+.gauge-face { grid-area: 1 / 1; width: min(100%, 500px); height: auto; overflow: visible; }
+
+.gauge-track, .gauge-run, .gauge-inner { fill: none; stroke-linecap: round; }
+.gauge-track { stroke: var(--steel-12); stroke-width: 6; }
+/* The run and the needle read --p (0–95), set every frame by the component's one
+   clock — the same value the figure shows, so the three never disagree. */
+.gauge { --p: 0; }
+.gauge-run {
+  stroke: var(--steel); stroke-width: 6;
+  stroke-dasharray: 100 100;
+  stroke-dashoffset: calc(100 - var(--p));
+}
+.gauge-tick { stroke: var(--steel-55); stroke-width: 1.2; stroke-linecap: round; }
+.gauge-tick.is-major { stroke: var(--steel); stroke-width: 2.2; }
+.gauge-fig {
+  font: 700 13px/1 var(--head); fill: var(--steel);
+  text-anchor: middle; dominant-baseline: central;
+  font-variant-numeric: tabular-nums;
+}
+.gauge-inner { stroke: var(--steel-20); stroke-width: 1; }
+.gauge-dot { fill: var(--steel-35); }
+
+.gauge-needle {
+  fill: var(--steel);
+  transform-box: view-box;
+  transform-origin: 160px 150px;
+  /* 0 on the scale is -120°, 100 is +120°. */
+  transform: rotate(calc(-120deg + 2.4deg * var(--p)));
+  filter: drop-shadow(0 1.5px 1px rgb(25 37 74 / .25));
+}
+.needle-blade, .needle-tail, .needle-weight { fill: var(--steel); }
+.needle-weight-eye, .needle-jewel { fill: var(--sea); }
+.needle-spine { stroke: var(--sea); stroke-width: .9; stroke-linecap: round; opacity: .85; }
+.gauge-hub-ring { fill: none; stroke: var(--steel-35); stroke-width: 1; }
+.gauge-hub { fill: var(--steel); }
+.gauge-hub-eye { fill: var(--sea); stroke: var(--steel); stroke-width: 1; }
+.gauge-hub-pin { fill: var(--steel); }
+
+/* The figure sits under the hub, in the gap the 240° sweep leaves open: laid over the
+   dial's own cell and set on its foot, so it stays in that gap at any size. */
+.gauge-read {
+  grid-area: 1 / 1; align-self: end;
+  /* Large, so it overhangs the dial's foot into the gap below it. */
+  transform: translateY(60%);
+  display: flex; align-items: baseline; gap: 2px;
+  color: var(--steel);
+}
+.gauge-num {
+  font: 700 clamp(56px, 8vw, 120px)/1 var(--head);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.gauge-pc { font: 400 clamp(20px, 2.4vw, 34px)/1 var(--head); color: var(--steel-55); }
+
+/* The changing line. Both copies share one cell; the old tumbles up and out while the
+   new tumbles up and in — the same motion as the buttons' label tumble (globals.css).
+   It also holds the space under the figure, which is set large and overhangs the dial's
+   foot: without this line the category dials ride up into it. */
+.gauge-line {
+  grid-row: 2;
+  /* Set well down, clear of the figure's overhang. */
+  margin-top: var(--s7);
+  display: grid; place-items: center;
+  min-height: 1.4em; width: 100%;
+  clip-path: inset(-.15em 0);
+  font: 400 var(--t-lede)/1.4 var(--body); color: var(--steel);
+  text-align: center;
+}
+.gauge-line-text { grid-area: 1 / 1; transform-origin: 50% 100%; }
+.gauge-line-text.is-in  { animation: gauge-in  var(--tumble) cubic-bezier(.5, 0, .2, 1) both; }
+.gauge-line-text.is-out { animation: gauge-out var(--tumble) cubic-bezier(.5, 0, .2, 1) both; }
+@keyframes gauge-in  { from { transform: translateY(110%) rotate(6deg);  opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes gauge-out { from { transform: none; opacity: 1; } to { transform: translateY(-110%) rotate(-6deg); opacity: 0; } }
+
+.gauge-fine {
+  font-size: var(--t-small); line-height: 1.5;
+  color: var(--steel-55); max-width: 44ch; text-align: center;
+}
+
+/* ------------------------------------------------- 03 · the readings ---- */
+
+/* VON RESTORFF + SELECTIVE ATTENTION: one number is set large — the weakest of
+   the three, which is the answer the visitor came for. The three dials under it
+   are the working, not the headline. The band is said in words beside it, so
+   the emphasis never rests on colour alone. */
+/* THE BAND COLOURS. Google's own order: green good, yellow needs improvement, red poor.
+   Each is dark enough for AA as text on the Sea Breeze card (green 5.0, yellow 4.9,
+   red 5.3 : 1) and for 3:1 as a graphic on the darkest step of the ground. The yellow
+   is an ochre for that reason: a bright yellow fails on this paper. None is the brand's
+   orange, which stays on what can be pressed. The band is always said in words too. */
+.inst {
+  --band-good: #0E7A3A;
+  --band-fair: #8C6500;
+  --band-poor: #C4271B;
+}
+
+.inst-headline {
+  display: flex; align-items: center; justify-content: center;
+  gap: var(--s3);
+  padding: var(--s2) var(--s4);
+  border-radius: var(--r-card);
+  /* No fill: the page's ground shows through, unbroken. */
+  background: transparent;
+}
+.inst-headline-num {
+  font: 700 clamp(56px, 9vw, 84px)/1 var(--head);
+  letter-spacing: -0.02em; font-variant-numeric: tabular-nums;
+  color: var(--steel);
+}
+.inst-headline-say { display: grid; gap: 2px; text-align: left; }
+.inst-headline-say b {
+  font: 700 var(--t-h4)/1.1 var(--head); letter-spacing: var(--track-head);
+}
+.inst-headline-say i {
+  font-style: normal; font-size: var(--t-small); color: var(--steel-70);
+  /* The plain name, then Google's band on its own line, so neither wraps mid-phrase. */
+  display: grid; gap: 2px;
+}
+.inst-headline-say i > span[aria-hidden] { display: none; }
+/* The band is marked by a rule on the reading, at one of three weights. It is
+   never orange: a score is not operable, and the brand keeps orange for things
+   that can be pressed. */
+/* The score box and the stage-04 recap: a double rule in the band's colour, drawn as
+   its own layer through the site's #grunge filter (components/tcg/grunge.tsx) — the
+   same treatment as the masthead's rules — so the line wears and the text stays crisp. */
+/* Both boxes are a rule drawn ON the page's ground, with nothing of their own behind
+   them — no fill, no second canvas. The ground is one continuous plane across every
+   stage, which is the whole point of the blur handoff between faces. */
+.inst-headline { position: relative; box-shadow: none; border: 0; }
+.inst-headline > * { position: relative; z-index: 1; }
+.inst-headline::before { z-index: 2; }
+.inst-headline::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  border: 4px double var(--band, var(--steel-35));
+  border-radius: inherit;
+  filter: url(#grunge);
+}
+.inst-headline[data-band="good"] { --band: var(--band-good); }
+.inst-headline[data-band="fair"] { --band: var(--band-fair); }
+.inst-headline[data-band="poor"] { --band: var(--band-poor); }
+.inst-band { font-weight: 600; }
+.inst-band[data-band="good"] { color: var(--band-good); }
+.inst-band[data-band="fair"] { color: var(--band-fair); }
+.inst-band[data-band="poor"] { color: var(--band-poor); }
+
+/* The diagnosis carries the most blocks of any face, so its air is one step tighter,
+   and the source line sits close over the heading it labels — the two read as one. */
+.inst-face[data-face="results"] { gap: var(--s3); }
+.inst-face[data-face="results"] .inst-whose + .inst-h2 { margin-top: calc(var(--s1) - var(--s3)); }
+
+/* One centred column at every width. It was two on desktop — the reading on the left,
+   the fixes on the right — which gave the face two places to start reading and left the
+   summary floating level with the middle of the other column. The order is the argument:
+   the score, the three categories, what it means, then what to do. */
+.inst-results {
+  /* minmax(0) — NOT an auto column. Left to itself the single implicit track sized to
+     its widest child (the three dials at their own measure, 316px) and kept that width
+     inside a narrower face, which, centred under the face's overflow-x: hidden, cut the
+     readings off at BOTH edges on a 320px phone. The track is the column now, and the
+     dials shrink into it. justify-items still centres the rows inside it. */
+  display: grid; grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: var(--s3); width: 100%; min-width: 0; text-align: center;
+}
+.inst-headline-num small {
+  font-size: .38em; font-weight: 400; letter-spacing: 0; color: var(--steel-55);
+  margin-left: 2px;
+}
+
+/* The category dials, vintage: a cream plate in a double ring, notches, three
+   numerals and a needle — all in steel ink. The band's colour is only BEHIND, a soft
+   wedge from 0 to the score. FLAGGED (D00.2): --plate is a new value (a warm cream the
+   palette lacks), defined once here and used only by these plates. */
+.inst { --plate: #FBF4E4; }
+.inst-dials {
+  display: flex; justify-content: center; gap: var(--s2);
+  list-style: none; margin: 0; padding: 0; width: 100%;
+}
+/* Shares the row three ways and gives up width as the phone narrows, rather than
+   holding 128px and pushing the row past the column. */
+.score-dial {
+  margin: 0; flex: 1 1 0; width: auto; max-width: 128px; min-width: 0;
+  display: grid; justify-items: center; gap: 2px;
+}
+.score-dial svg { width: 100%; height: auto; display: block; overflow: visible; }
+
+/* The same parts as the big gauge (.gauge, above), at a size that only carries the
+   ones that still read: the track and the run, a scale of ticks and three figures, a
+   needle on a hub. No inner ring of dots, no half ticks, no counterweight, no spine,
+   no jewel. */
+.score-dial-track, .score-dial-run { fill: none; stroke-linecap: round; }
+.score-dial-track { stroke: var(--steel-12); stroke-width: 3.4; }
+/* The run — the span the needle has covered — is the coloured thing, in the colour of
+   the third the reading lands in: red in the first, amber in the second, green in the
+   last. Nothing else on the dial is coloured; a painted full scale was tried and taken
+   back out, because the run then covered the very thirds it was being read against. */
+.score-dial-run {
+  stroke: var(--band, var(--steel)); stroke-width: 3.4;
+  stroke-dasharray: 100 100;
+  stroke-dashoffset: calc(100 - var(--v));
+  animation: score-run 900ms cubic-bezier(.34, 1.3, .5, 1) var(--delay, 0ms) both;
+}
+/* The settle starts where the climb left off (--from), not at the peg. */
+@keyframes score-run { from { stroke-dashoffset: calc(100 - var(--from, 0)); } }
+.score-dial-notch { stroke: var(--steel-55); stroke-width: .9; stroke-linecap: round; }
+.score-dial-notch.is-long { stroke: var(--steel); stroke-width: 1.6; }
+.score-dial-fig {
+  font: 700 8px/1 var(--head); fill: var(--steel);
+  text-anchor: middle; dominant-baseline: central;
+  font-variant-numeric: tabular-nums;
+}
+.score-dial-needle {
+  fill: var(--steel);
+  transform-box: view-box; transform-origin: 64px 62px;
+  /* The big gauge's own scale: 0 is -120°, 100 is +120°. */
+  transform: rotate(calc(-120deg + 2.4deg * var(--v)));
+  animation: score-needle 700ms cubic-bezier(.34, 1.2, .5, 1) var(--delay, 0ms) both;
+  filter: drop-shadow(0 1px .8px rgb(25 37 74 / .22));
+}
+@keyframes score-needle { from { transform: rotate(calc(-120deg + 2.4deg * var(--from, 0))); } }
+.score-dial-hub-ring { fill: none; stroke: var(--steel-35); stroke-width: .8; }
+.score-dial-hub { fill: var(--steel); }
+.score-dial-pin { fill: var(--sea); }
+
+/* THE DIAL BEFORE IT HAS A READING (stage 02).
+   ONE slow run from the left of the scale to the right, and it stays there — not a
+   loop and not a wobble. It is the big gauge's own rate: 0 to 95 over the same 32
+   seconds, linear, so the three small needles travel with the big one rather than at
+   some pace of their own. No run arc and no number; the caption says Measuring. */
+.score-dial.is-sweeping .score-dial-needle {
+  animation: score-dial-climb 32000ms linear both;
+}
+@keyframes score-dial-climb {
+  from { transform: rotate(-120deg); }
+  to   { transform: rotate(108deg); } /* -120 + 2.4 × 95 */
+}
+/* The run climbs with the needle and changes colour under it as the reading crosses
+   each third. The climb is linear 0 → 95, so 33 falls at 34.7% of the way through it
+   and 66 at 69.5% — the colour steps there, not at a round fraction of the duration,
+   so the switch lands exactly where the needle meets the mark. Two animations on the
+   one element: the length, and the colour. */
+.score-dial.is-sweeping .score-dial-run {
+  animation:
+    score-dial-run-climb 32000ms linear both,
+    score-dial-run-hue 32000ms linear both;
+}
+@keyframes score-dial-run-climb {
+  from { stroke-dashoffset: 100; }
+  to   { stroke-dashoffset: 5; } /* 100 − 95 */
+}
+@keyframes score-dial-run-hue {
+  0%,     34.6% { stroke: var(--band-poor); }
+  34.7%,  69.4% { stroke: var(--band-fair); }
+  69.5%,  100%  { stroke: var(--band-good); }
+}
+.score-dial.is-sweeping figcaption strong { color: var(--steel-35); }
+.score-dial.is-sweeping figcaption span { color: var(--steel-55); }
+
+.score-dial figcaption { display: grid; gap: 1px; text-align: center; }
+.score-dial figcaption strong {
+  font: 700 26px/1 var(--head); color: var(--steel);
+  font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
+}
+.score-dial figcaption b { font: 600 var(--t-caption)/1.3 var(--body); color: var(--steel); }
+.score-dial figcaption span { font: 500 var(--t-micro)/1.3 var(--body); letter-spacing: .02em; color: var(--steel-70); }
+.score-dial[data-band="good"] { --band: var(--band-good); }
+.score-dial[data-band="fair"] { --band: var(--band-fair); }
+.score-dial[data-band="poor"] { --band: var(--band-poor); }
+
+/* D01: 56ch is wider than a phone, and this block is not a direct child of the face,
+   so the face's own max-width does not reach it — the measure is capped by the column
+   it sits in as well. */
+/* ONE TYPE SCALE ON THE SHEET. The paper carries three sizes and no more, which is
+   what makes a reading, a heading and a figure read as one document:
+     LABEL      --t-caption, uppercase, tracked, steel-55   (section headings)
+     BODY       --t-small                                   (the reading, each fix)
+     SUPPORTING --t-caption                                 (index, saving, detail)
+   The reading used to be --t-h5 over --t-body — a heading and a paragraph a step above
+   everything under them, which is why the two blocks read as two findings rather than
+   one sheet. */
+.inst-paper-head { display: grid; gap: var(--s1); }
+.inst-paper-say { margin: 0; font: 400 var(--t-small)/1.6 var(--body); color: var(--steel); }
+
+/* ------------------------------------------- the fixes, and the ask ---- */
+/* The receipt printer is gone from this page. What it was for is kept in three rules:
+   the list is printed on a sheet of paper, it runs out mid-sentence, and the ask sits
+   on top of the cut. */
+.inst-fixes {
+  position: relative; isolation: isolate;
+  display: grid; justify-items: center;
+  width: 100%; max-width: 48ch;
+  /* Room under the sheet for the part of the card that hangs past its foot. */
+  padding-bottom: var(--s5);
+}
+
+/* THE PAPER: the same warm cream the dial plates are printed on, so the sheet and the
+   instrument faces are the same stock. A hairline and one soft shadow lift it off the
+   dithered ground; nothing is skeuomorphic beyond that — no curl, no torn edge, no
+   perforation. */
+.inst-paper {
+  width: 100%;
+  padding: var(--s3) var(--s3) var(--s4);
+  border-radius: var(--r-inner);
+  background: var(--plate);
+  box-shadow:
+    inset 0 0 0 var(--hairline) var(--steel-15),
+    0 2px 10px rgb(25 37 74 / .07);
+  text-align: left;
+}
+.inst-fixes-h {
+  margin: 0 0 var(--s1);
+  font: 700 var(--t-caption)/1.2 var(--head);
+  letter-spacing: .12em; text-transform: uppercase; color: var(--steel-55);
+}
+/* The second label on the sheet takes a rule above it, which is the only thing dividing
+   the reading from the list — one document, two parts. */
+.inst-fixes-h--rule {
+  margin-top: var(--s3);
+  padding-top: var(--s2);
+  border-top: var(--hairline) solid var(--steel-15);
+}
+/* THE LIST: a three-column readout, not a paragraph with a number in front of it —
+   the index in its own narrow column, the fix, and what it is worth, each on its own
+   edge. The fix and its figure sit on ONE line, so the eye runs down two straight
+   columns instead of down a ladder of wrapped sentences; a hairline between rows keeps
+   them apart without a bullet. Left aligned although the face is centred: this is the
+   only block here that is scanned rather than read. */
+.inst-fixes-list {
+  list-style: none; margin: 0; padding: 0;
+  display: grid;
+}
+.inst-fixes-list li {
+  display: grid;
+  grid-template-columns: 1.6em minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: var(--s1); row-gap: 1px;
+  padding: var(--s1) 0;
+}
+.inst-fixes-list li + li { border-top: var(--hairline) solid var(--steel-15); }
+.inst-fixes-list i {
+  font: 600 var(--t-small)/1.45 var(--body); font-style: normal;
+  color: var(--steel-35); font-variant-numeric: tabular-nums;
+}
+.inst-fixes-list b { font: 600 var(--t-small)/1.45 var(--body); color: var(--steel); }
+/* The saving: a figure, set in the dials' own tabular numerals so the column lines up
+   down the sheet however long the titles beside it run. */
+.inst-fixes-list em {
+  font: 600 var(--t-caption)/1.45 var(--body); font-style: normal;
+  color: var(--steel-70); font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* A detail that is not a saving keeps its sentence, under the title, in both columns. */
+.inst-fixes-list span {
+  grid-column: 2 / -1;
+  font: 400 var(--t-caption)/1.45 var(--body); color: var(--steel-70);
+}
+/* The line to whoever opened the inspector. It sits under the card with the rest of the
+   sheet, so it is read by exactly the person it is addressed to. */
+.inst-fixes-list .is-held-say {
+  grid-template-columns: 1.6em minmax(0, 1fr);
+}
+/* The joke row takes the list's own type and colour, like every other row. */
+
+
+/* THE ASK: a module laid over the foot of the paper, not after it. The double border is
+   the same treatment the score box carries, so the two bounded things on this face are
+   the reading and the thing to do about it. Above everything on the face (z-index), so
+   the CTA is never the thing behind the text. */
+/* LAID ON THE SHEET, not placed after it. The wrapper is positioned over the foot of
+   the paper; the card and the hidden rows share its one grid cell, the rows behind and
+   clipped to the card's size, so the sheet reads as running on under the card at any
+   width and only removing the card shows what is there. */
+.inst-ask-wrap {
+  position: absolute; left: 50%; bottom: calc(var(--s3) * -1);
+  transform: translateX(-50%);
+  z-index: 3;
+  width: 100%; max-width: 42ch;
+  display: grid;
+}
+.inst-ask-wrap > * { grid-area: 1 / 1; }
+/* Sized by the card, never by itself: zero height, stretched to the cell the card sets. */
+.inst-held {
+  height: 0; min-height: 100%; overflow: hidden; align-self: stretch;
+  margin: 0; padding: var(--s2) var(--s3);
+  border-radius: var(--r-card); background: var(--plate);
+  text-align: left;
+}
+.inst-ask {
+  position: relative; z-index: 1;
+  display: grid; justify-items: center; gap: var(--s1);
+  padding: var(--s3);
+  border: 4px double var(--steel-35);
+  border-radius: var(--r-card);
+  background: var(--sea);
+  text-align: center;
+}
+.inst-ask-eyebrow {
+  margin: 0;
+  font: 400 var(--t-micro)/1 var(--head);
+  letter-spacing: .14em; text-transform: uppercase; color: var(--steel-55);
+}
+.inst-ask-h {
+  margin: 0;
+  font: 700 var(--t-h4)/1.1 var(--head);
+  letter-spacing: var(--track-head); color: var(--steel);
+}
+.inst-ask-say {
+  margin: 0 0 var(--s1);
+  font: 400 var(--t-small)/1.5 var(--body); color: var(--steel-70);
+  max-width: 34ch;
+}
+
+/* ----------------------------------------------- 04 · the consultation -- */
+
+/* WORKING MEMORY: the reading the visitor is deciding about stays on screen while they
+   fill the form in. It is the diagnosis module itself, one step smaller — same double
+   rule, same figure, same band — not a pill summarising it. */
+.inst-headline--recap { padding: var(--s1) var(--s3); gap: var(--s2); }
+.inst-headline--recap .inst-headline-num { font-size: clamp(38px, 6vw, 52px); }
+.inst-headline--recap .inst-headline-say b { font-size: var(--t-h5); }
+
+/* THE SUBMIT: centred and spanning the form, in the page's one orange fill. */
+.inst-book-foot { display: grid; width: 100%; }
+html body .inst-go--wide.btn { width: 100%; }
+html body .inst-go--wide.btn .label { justify-content: center; }
+
+/* D: the proof row under the form breaks two-up, so Shopify Partner and the HighLevel
+   certification share the last row instead of one badge hanging alone under three. */
+.inst-book-awards {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--s5); row-gap: var(--s3);
+  width: max-content; max-width: 100%; margin-inline: auto;
+}
+/* The flex row's own dividers do not survive a two-up grid — a left border on every
+   second cell draws a line down the middle of a block that has no middle. The air is
+   the separation here. */
+.inst-book-awards li { justify-content: center; padding: 0; border: 0; }
+
+/* `minmax(0, 1fr)`, not the implicit `auto`: an auto column is sized by its widest
+   item's MAX-content, so one long unbroken line of lede set the column wider than the
+   box and every child inherited that width — the whole booking face ran 28px past the
+   panel on a phone. The explicit minimum is what stops a grid item refusing to shrink. */
+.inst-book {
+  display: grid; grid-template-columns: minmax(0, 1fr);
+  justify-items: center; gap: var(--s2); width: 100%; min-width: 0;
+}
+.inst-book > * { min-width: 0; max-width: 100%; }
+.inst-book-form {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2);
+  width: min(100%, 560px); min-width: 0;
+  text-align: left;
+  margin-top: var(--s1);
+}
+.inst-carried {
+  font: 400 var(--t-caption)/1.2 var(--head);
+  letter-spacing: .1em; text-transform: uppercase; color: var(--steel-55);
+}
+.inst-carried b { color: var(--steel); text-transform: none; letter-spacing: 0; }
+
+/* ---------------------------------------------- the openings (stage 04) --- */
+/* THE RULE BETWEEN THE TWO WAYS IN. The fields above are the intake and send on their
+   own; the week below is there for anyone who would rather take a time now. A hairline
+   with the word sitting in it, set in the picker's own caption type — a divider, not a
+   heading, because neither side outranks the other and the one thing being ranked on
+   this screen is the orange submit under both (D04). */
+.inst-or {
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  gap: var(--s1); margin: var(--s1) 0;
+  font: 700 var(--t-caption)/1.2 var(--head);
+  letter-spacing: .12em; text-transform: uppercase; color: var(--steel-35);
+}
+.inst-or::before, .inst-or::after {
+  content: ""; height: var(--hairline); background: var(--steel-20);
+}
+
+/* Built from the instrument's own parts, not from a calendar widget: a strip of day
+   plates on the dials' cream stock, and the times under it as outline controls. The
+   chosen one fills STEEL — orange stays on the single thing this screen wants pressed,
+   the submit at the foot of the form (D04). */
+.inst-when {
+  display: grid; gap: var(--s1);
+  margin: 0 0 var(--s1); padding: 0; border: 0; min-width: 0;
+}
+.inst-when-h {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1);
+  padding: 0; margin-bottom: 4px;
+  font: 700 var(--t-caption)/1.2 var(--head);
+  letter-spacing: .12em; text-transform: uppercase; color: var(--steel-55);
+}
+.inst-when-h small {
+  font: 400 var(--t-micro)/1.2 var(--head);
+  letter-spacing: .1em; color: var(--steel-35); text-transform: uppercase;
+}
+/* D07: the waiting and empty states stand at the picker's own height, so the fields
+   below do not jump when the week lands. */
+.inst-when-wait {
+  margin: 0; min-height: 96px; display: grid; align-content: center;
+  font: 400 var(--t-caption)/1.5 var(--body); color: var(--steel-55);
+}
+
+/* THE DAYS: one row, scrolled sideways, never stacked (D06). */
+.inst-days {
+  display: flex; gap: var(--s1);
+  overflow-x: auto; overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  padding-bottom: 2px;
+  /* No bar under the dates: the row is pulled sideways (pointer drag, wheel, swipe —
+     components/tcg/instrument.tsx) and the part-plate at the edge is what says there is
+     more. A scrollbar under five plates read as a fault in the card. */
+  scrollbar-width: none;
+  /* Dragging the rail must not start a text or image selection. */
+  user-select: none; -webkit-user-select: none;
+  cursor: grab;
+}
+.inst-days::-webkit-scrollbar { width: 0; height: 0; display: none; }
+.inst-days.is-dragging { cursor: grabbing; scroll-snap-type: none; }
+/* The plates are the drag surface, so the pointer never lands on something draggable
+   of its own. */
+.inst-days img, .inst-days svg { -webkit-user-drag: none; }
+.inst-day {
+  /* Grows into spare room so the rail is a full row of dates at any width, and never
+     shrinks below the plate's own measure — past that the row scrolls (D06). */
+  flex: 1 0 58px; scroll-snap-align: start;
+  display: grid; justify-items: center; gap: 0;
+  width: 58px; padding: 6px 0 7px;
+  border: 0; border-radius: var(--r-inner);
+  background: var(--plate);
+  box-shadow: inset 0 0 0 var(--hairline) var(--steel-20);
+  color: var(--steel); cursor: pointer;
+  transition: background var(--tumble) var(--ease-out), color var(--tumble) var(--ease-out);
+}
+.inst-day-dow {
+  font: 600 var(--t-micro)/1.3 var(--body);
+  letter-spacing: .08em; text-transform: uppercase; color: var(--steel-55);
+}
+/* The date set like a dial's figure: the numeral large, its label small under it. */
+.inst-day-num { font: 700 20px/1.1 var(--head); font-variant-numeric: tabular-nums; }
+.inst-day-mon {
+  font: 500 var(--t-micro)/1.3 var(--body);
+  letter-spacing: .06em; text-transform: uppercase; color: var(--steel-55);
+}
+.inst-day:hover { background: var(--sea); }
+.inst-day[aria-selected="true"] {
+  background: var(--steel); color: var(--sea);
+  box-shadow: none;
+}
+.inst-day[aria-selected="true"] .inst-day-dow,
+.inst-day[aria-selected="true"] .inst-day-mon { color: var(--sea); opacity: .75; }
+.inst-day:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+
+/* THE TIMES: outline controls, filling steel when asked for. */
+.inst-times {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  gap: var(--s1);
+}
+.inst-time {
+  padding: 9px 6px; min-height: 42px;
+  border: 0; border-radius: var(--r-inner);
+  background: transparent;
+  box-shadow: inset 0 0 0 var(--hairline) var(--steel-35);
+  font: 600 var(--t-small)/1 var(--body); font-variant-numeric: tabular-nums;
+  color: var(--steel); cursor: pointer;
+  transition: background var(--tumble) var(--ease-out), color var(--tumble) var(--ease-out);
+}
+.inst-time:hover { background: var(--steel-06); }
+.inst-time[aria-pressed="true"] {
+  background: var(--steel); color: var(--sea); box-shadow: none;
+}
+.inst-time:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+
+.inst-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); }
+.inst-label { display: grid; gap: 4px; min-width: 0; }
+.inst-label > span {
+  font-size: var(--t-caption); color: var(--steel-55);
+}
+/* The booking inputs share .inst-field with the address field; the invalid
+   state is the only thing they add. */
+.inst-field:has([aria-invalid="true"]) { box-shadow: 0 0 0 2px var(--steel-35); }
+
+.inst-book-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+
+/* The way back to the readings. A text control, not a second outlined button:
+   one CTA ranks this view and it is the one that sends (D04). */
+/* FITTS: a 15px line with 8px of padding is a 31px target. Touch wants 44. */
+.inst-back {
+  appearance: none; border: 0; background: none; cursor: pointer;
+  display: inline-flex; align-items: center;
+  min-height: 44px; padding-inline: var(--s1);
+  font: 400 var(--t-small)/1 var(--body); color: var(--steel-55);
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.inst-back:hover, .inst-back:focus-visible { color: var(--steel); outline: none; }
+
+/* PEAK–END: the last thing in the sequence is a confirmation with a mark on it,
+   not a line of body text. The green is the system's confirmation ink, which the
+   brand reserves for exactly this (accepted, booked, paid) — and the copy is
+   careful to say a time is not yet held. */
+.inst-done { display: grid; justify-items: center; gap: var(--s2); max-width: 46ch; }
+.inst-done p { font-size: var(--t-body); line-height: 1.6; color: var(--steel-70); }
+.inst-done-mark {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 56px; height: 56px; border-radius: var(--r-pill);
+  background: var(--green); color: var(--sea);
+  margin-bottom: var(--s1);
+}
+.inst-done-mark .glyph { width: 28px; height: 28px; }
+
+/* The one piece of real proof on the ask, from the Google Business Profile
+   figure in lib/bathurst/data.ts. */
+.inst-proof {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: var(--t-caption); color: var(--steel-55);
+}
+.inst-proof .glyph { width: 14px; height: 14px; }
+
+/* The full form, demoted to a footnote so it stops competing with the ask. */
+.inst-alt { margin-top: var(--s1); }
+
+/* ---------------------------------------------------------- the foot ---- */
+/* Who has already been through this, and who says so. It sits under the instrument at
+   every stage: it is the page's standing proof, not part of the sequence. */
+
+/* The foot belongs to the first screen only.
+   *
+   * Once the visitor has handed over an address and the instrument is working, the
+   * proof has done its job — it was there to earn the address. Leaving it under a
+   * live reading splits the attention of a screen whose whole point is one thing
+   * happening. It dissolves rather than disappears, so nothing jumps.
+   *
+   * Driven off the instrument's own stage, which is on .inst as a data attribute, so
+   * there is one source for which stage is up and no second flag to keep in step. */
+.inst-page:has(.inst:not([data-stage="input"])) .inst-foot {
+  /* Out of the flow as well as out of sight, so stages 02–04 centre on the whole
+     screen instead of the space above an invisible footer. */
+  position: absolute; inset: auto 0 0 0;
+  opacity: 0;
+  visibility: hidden;
+  /* It goes soft on the way out with the face it sits under, so the whole plane
+     changes focus at once rather than the panel blurring over a crisp footer. */
+  filter: blur(14px);
+  transition:
+    opacity var(--cta-draw) var(--ease-out),
+    filter var(--cta-draw) var(--ease-out),
+    visibility 0s linear var(--cta-draw);
+}
+
+.inst-foot {
+  opacity: 1;
+  visibility: visible;
+  filter: none;
+  transition:
+    opacity var(--cta-draw) var(--ease-out),
+    filter var(--cta-draw) var(--ease-out);
+  display: grid;
+  /* The column is pinned to the page's width, not to its content. The logo row is a
+     track several screens wide: in an `auto` column it would set the column's width,
+     the row would measure that width to decide how many copies of the set it needs,
+     and widen again on the answer — which is a loop with no end to it. */
+  grid-template-columns: minmax(0, 1fr);
+  /* PROXIMITY: the ratings and the logo row are two separate claims, so the air between
+     them is larger than the air inside either. */
+  gap: var(--s3);
+  padding: var(--s2) 0 max(var(--s1), env(safe-area-inset-bottom, 0px));
+}
+
+/* The travelling row of client logos (components/LogoLoop.jsx, which draws its own
+   fade at both ends and stops itself under prefers-reduced-motion). The marks are held
+   back from the headline: this is a footing, and the ink is other people's. */
+.inst-logos { width: 100%; min-width: 0; }
+/* LogoLoop reserves equal padding above and below the marks for the reach of its own
+   tilt and hover (it writes the figure to --logoloop-pad itself, so it changes with the
+   mark height). The label is flipped to sit ABOVE the row on this page, which leaves the
+   lower reserve doing nothing but holding the marks off the bottom of the screen. Most of
+   it is taken back here; a little is left so the row is not flush to the edge. The loop
+   clips its own overflow, so the reclaimed strip is empty space, not a cropped mark. */
+.inst-foot .inst-logos { margin-bottom: calc(var(--logoloop-pad, 0px) * -0.7); }
+
+/* The marks themselves, whole: no disc, no crop. Most of these files are transparent
+   and the rest have been knocked out (components/tcg/client-logos.ts), so each logo
+   sits on the page's ground at its own shape. They are held back from the headline:
+   this is a footing, and the ink is other people's. */
+.inst-logos .inst-mark {
+  width: auto;
+  height: var(--logoloop-logoHeight);
+  max-width: 128px;
+  object-fit: contain;
+  opacity: .78;
+}
+/* The hover label. The component drops it UNDER the mark, which on this page is the
+   last thing above the bottom of the screen — it would open into the edge. Flipped to
+   sit above instead, where there is room, and set in the brand's own small caps rather
+   than the component's default so it reads as the page's own labelling.
+
+   The component reserves its padding on both sides of the row, so moving the label up
+   needs no extra space. Hover AND focus both show it (the row is in the tab order). */
+.inst-logos .logoloop__tip {
+  top: auto;
+  bottom: 100%;
+  margin: 0 0 calc(var(--logoloop-logoHeight) * .22);
+  translate: -50% -4px;
+  font: 400 var(--t-micro)/1.2 var(--head);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--steel);
+}
+.inst-logos .logoloop__item:hover .logoloop__tip,
+.inst-logos .logoloop__item:focus-within .logoloop__tip,
+.inst-logos .logoloop__item[data-active] .logoloop__tip {
+  opacity: 1;
+  translate: -50% 0;
+}
+/* The mark comes up to full strength with its name, so the two read as one thing. */
+.inst-logos .logoloop__item:hover .inst-mark,
+.inst-logos .logoloop__item:focus-within .inst-mark { opacity: 1; }
+
+/* The seven whose ground cannot be knocked out (components/tcg/client-logos.ts). The
+   corner is the card radius the rest of the site uses, so the tile reads as a plate. */
+.inst-logos .inst-mark.has-ground {
+  border-radius: var(--r-card);
+  overflow: hidden;
+}
+
+/* The ratings and certifications row, from components/bathurst/Awards.tsx. This is the
+   page's proof and it is read, not glanced at, so it is set larger here than in the map
+   hero — large enough that the two figures and the two certifications carry on their
+   own under the form. */
+.inst-awards--intake { margin: 0; }
+/* Set to the PANEL now, not to the screen. In the foot these four had the whole
+   width of the window and could be large; inside the face they have the panel's 880px
+   measure, and at the old sizes the fourth dropped to a second row. Down a step, so the
+   row holds — and the ratings read as the field's footing rather than as a band of
+   their own. */
+.inst-awards--intake li { padding: 4px var(--s3); }
+.inst-awards--intake b { font-size: 38px; }
+.inst-awards--intake .stars { font-size: 16px; }
+.inst-awards--intake small { font-size: 13px; }
+.inst-awards--intake .aw-badge img { height: 26px; }
+.inst-awards--intake .aw-badge small { max-width: 16ch; }
+
+/* ----------------------------------------------------------- phones ----- */
+
+@media (max-width: 760px) {
+  .inst { padding: var(--s2) max(var(--gut), env(safe-area-inset-left, 0px)); }
+  .inst-headline { gap: var(--s2); padding: var(--s2); }
+  .inst-headline-num { font-size: 52px; }
+
+  .inst-form { grid-template-columns: minmax(0, 1fr); }
+  .inst-go { width: 100%; }
+  .inst-go .label { justify-content: center; }
+
+  .gauge-face { width: min(100%, 280px); }
+  .inst-row { grid-template-columns: minmax(0, 1fr); }
+  /* The strip keeps its one row and scrolls; the plates and the times take a touch
+     target rather than a desktop one, and the times go two-up so a thumb has width. */
+  .inst-day { width: 52px; }
+  .inst-times { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .inst-or { margin: 2px 0; }
+  .inst-time { min-height: 44px; }
+  .inst-when-wait { min-height: 72px; }
+
+  /* The two long faces are tightened to fit a phone outright: the dials drop to
+     one row (set in the component), and the air between blocks comes in. The
+     inner scroll below is the last resort for a short window in landscape, not
+     the way these faces are meant to be read — the page itself never scrolls. */
+  .inst-face { gap: var(--s3); }
+  .inst {
+    padding-top: var(--s2);
+    /* minmax(0) so the panel is held inside the gutter on both sides — without it
+       its content's intrinsic width pushed it 17px past the right gutter. */
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* Same for the panel and every face laid into it. */
+  .inst-panel, .inst-face { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+  .inst-face[data-face="input"] { gap: var(--s2); }
+  /* "Your website looks fine." does not wrap; at the 26px floor it measured 352px
+     against a 335px column on a 375 phone. 24px holds it inside the gutter. */
+  /* The desktop width (94vw, to let it pass the panel measure) is wider than the
+     phone column and pushed the centred lines 9px right; on a phone it is the column. */
+  /* Larger than the 24px this held before, and tied to the window rather than fixed.
+     "Your website looks fine." is nowrap, so the column sets the ceiling: the line
+     measures 9.69x the font size, which is 28.9px on the 280px column of a 320 phone
+     and 34.6px on the 335px column of a 375 one. 8.8vw sits under both with a few
+     pixels to spare, and the 34px cap stops it running away towards the 760px end of
+     this query. The question goes on wrapping, as it does at every width below the
+     laptop. Nothing on this page scrolls, so a claim wider than its column would be
+     cut off at the gutter rather than pushed out — hence the slack. */
+  .inst-h1 { font-size: min(34px, 8.8vw); width: auto; margin-inline: 0; justify-self: stretch; min-width: 0; max-width: 100%; }
+  .inst-results { gap: var(--s2); }
+  .inst-dials { gap: var(--s1); }
+  /* A CAP, not a width: at 320px three 100px plates plus their gaps are 36px wider
+     than the column, and a centred row that wide is cut off at both edges. */
+  .score-dial { max-width: 100px; }
+  .score-dial figcaption strong { font-size: 22px; }
+  .inst-headline { width: 100%; }
+
+  /* The consultation face is the longest of the four. On a phone it is tightened
+     until it fits outright: the recap to one line, the air between the form's
+     rows down to a single step, and the footnote closed up under the proof. */
+  .inst-face[data-face="booking"] { gap: var(--s2); }
+  .inst-face[data-face="booking"] .inst-say { gap: var(--s1); }
+  .inst-book { gap: var(--s1); }
+  .inst-book-form { gap: var(--s1); margin-top: 0; }
+  .inst-field--sm { min-height: 44px; }
+  .inst-alt { margin-top: 0; }
+
+
+  /* The foot keeps both rows on a phone, tightened: the logos are what a visitor
+     recognises at a glance, and the ratings are the reason to trust the reading. */
+  .inst-foot { gap: var(--s1); padding-bottom: calc(var(--s1) + env(safe-area-inset-bottom, 0px)); }
+  .inst-awards--intake b { font-size: 32px; }
+  .inst-awards--intake .stars { font-size: 15px; }
+  .inst-awards--intake small { font-size: 12px; }
+  .inst-awards--intake .aw-badge img { height: 24px; }
+
+  /* A 2x2 grid on a phone: the two ratings on the first row, the two certifications
+     on the second. Every cell is one centred stack — for a rating the number, then
+     the stars, then the platform's logo, then the review count; for a badge the
+     logo, then its caption. Hairlines between the columns and between the rows. */
+  .inst-awards--intake {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: auto; margin-inline: 0; row-gap: 0;
+    padding-inline: max(var(--gut), env(safe-area-inset-left, 0px));
+  }
+  .inst-awards--intake li {
+    flex-direction: column; justify-content: center; align-items: center;
+    gap: 2px; padding: 6px var(--s1); text-align: center;
+  }
+  .inst-awards--intake li + li { border-left: 0; }
+  .inst-awards--intake li:nth-child(even) { border-left: 1.5px solid var(--steel-15); }
+  .inst-awards--intake li:nth-child(n+3) { border-top: 1.5px solid var(--steel-15); }
+  .inst-awards--intake a { flex-direction: column; align-items: center; gap: 2px; }
+  .inst-awards--intake a > span { align-items: center; gap: 3px; }
+  .inst-awards--intake b { font-size: 34px; align-self: center; }
+  .inst-awards--intake .stars { font-size: 15px; text-box: none; }
+  .inst-awards--intake a > span small { text-box: none; }
+  .inst-awards--intake .aw-src { flex-direction: column; align-items: center; gap: 2px; }
+  .inst-awards--intake .aw-logo--clutch { height: 17px; }
+  .inst-awards--intake .aw-logo--google { height: 21px; margin-top: 2px; }
+  .inst-awards--intake .aw-badge img { height: 22px; }
+  .inst-awards--intake .aw-badge small { max-width: none; }
+
+  /* The sheet is capped on a phone so the ask card lands ON SCREEN. The card is laid
+     over the foot of the paper and covers the rest of the list by design — the list
+     running out mid-sentence is the effect, not a casualty — so clipping the list at
+     the cap costs nothing that was readable anyway. Without this the sheet grew with
+     every wrapped line until the one thing the face wants pressed sat below the fold
+     behind an inner scroll with no affordance (D04). */
+  .inst-fixes-list { max-height: 30vh; overflow: hidden; }
+
+  /* The booking face is the one face a phone cannot hold outright: five fields, a week
+     of openings and a submit. Two blocks come off rather than squeezing the controls —
+     the awards, which the proof bar already carries at the foot of this very page, and
+     a line of the message box. What is left is one short scroll with the submit at the
+     end of it, instead of three. */
+  .inst-book-awards { display: none; }
+  .inst-textarea { min-height: 0; }
+  .inst-book-form textarea.inst-textarea { height: 3.4em; }
+
+  /* D01: the face scrolls on a phone, but only down. `overflow-y: auto` alone leaves the
+     other axis at `visible`, which the box model promotes to `auto` the moment a child
+     is wider than the column — so a single wide child gave the face a sideways scroll as
+     well. It is clipped here, and the children that caused it are capped above
+     (.inst-paper) and capped to the column (.inst-fixes).
+
+     The bar itself is drawn thin and in the page's own ink rather than left as the
+     platform's default slab, which on this ground read as a hard rule down the middle of
+     the screen. */
+  .inst-face[data-face="booking"],
+  .inst-face[data-face="results"] {
+    align-content: start;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    /* Scrolls, but draws no bar: on this ground the platform's slab read as a hard
+       rule down the side of the page. */
+    scrollbar-width: none;
+  }
+  .inst-face[data-face="booking"]::-webkit-scrollbar,
+  .inst-face[data-face="results"]::-webkit-scrollbar {
+    width: 0; height: 0; display: none;
+  }
+}
+
+/* The 02 → 03 and 03 → 04 morphs (see land() in components/tcg/instrument.tsx). The
+   named elements — the three dials and the reading — are tweened from where they were
+   to where they now are; everything else cross-fades. One duration and one curve, the
+   page's own. */
+::view-transition-group(*) {
+  animation-duration: 520ms;
+  animation-timing-function: var(--ease-out, cubic-bezier(.2, .7, .3, 1));
+}
+
+/* SHORT VIEWPORTS, at any width. The booking face is the tallest of the four — a
+   reading, a heading, a week of openings, five fields and a proof row — and a centred
+   face taller than its cell is clipped at BOTH ends, so the score module at its head
+   simply disappeared on a 13" laptop. It starts at the top and scrolls instead, which
+   is what the phone rule already did; the height is what matters here, not the width. */
+@media (max-height: 920px) {
+  .inst-face[data-face="booking"],
+  .inst-face[data-face="results"] {
+    align-content: start;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    /* Scrolls, but draws no bar: on this ground the platform's slab read as a hard
+       rule down the side of the page. */
+    scrollbar-width: none;
+  }
+  .inst-face[data-face="booking"]::-webkit-scrollbar,
+  .inst-face[data-face="results"]::-webkit-scrollbar {
+    width: 0; height: 0; display: none;
+  }
+}
+
+/* D11 */
+@media (prefers-reduced-motion: reduce) {
+  /* No softening and no delay: the faces cut over. The blur is a motion effect, so it
+     goes with the rest of them here. */
+  .inst-face { transition: opacity .01ms linear; transform: none; filter: none; }
+  .inst[data-stage="input"]   .inst-face[data-face="input"],
+  .inst[data-stage="reading"] .inst-face[data-face="reading"],
+  .inst[data-stage="results"] .inst-face[data-face="results"],
+  .inst[data-stage="booking"] .inst-face[data-face="booking"] {
+    transition: opacity .01ms linear, visibility 0s;
+  }
+  .inst-foot,
+  .inst-page:has(.inst:not([data-stage="input"])) .inst-foot { transition: none; filter: none; }
+  .gauge-line-text.is-in { animation: none; }
+  .gauge-line-text.is-out { display: none; }
+  /* The sweeping needle rests at the start of its scale rather than travelling. */
+  /* The climb still happens — it is the one thing on this face that says the
+     instrument is running — but in steps rather than a glide is not available to a
+     CSS keyframe, so it simply holds at the start of its scale. */
+  .score-dial.is-sweeping .score-dial-needle { animation: none; }
+  .score-dial.is-sweeping .score-dial-run { animation: none; stroke-dashoffset: 100; }
+  .inst-dots i { animation: none; opacity: 1; }
+  /* LogoLoop parks itself under reduced motion; nothing to add here. */
+  /* The climb still happens — it IS the information — but in ten steps, not a glide. */
+}
+
+/* ==========================================================================
+   BELOW THE FOLD
+   --------------------------------------------------------------------------
+   The first screen is the instrument; everything under it is an ordinary
+   landing page, built out of the home page's own section and card formats
+   (components/tcg/check-sections.tsx). Only the things that are particular to
+   this page are set here — the shells themselves come from globals.css, so a
+   change to `.sec`, `.svc-grid` or `.card` reaches this page too.
+   ========================================================================== */
+
+/* The page scrolls; the first screen is one window of it. The anchor target is the
+   same element, so the repeated CTA at the bottom returns to the instrument. */
+.chk-page { position: relative; }
+.inst-page { scroll-margin-top: 0; }
+
+/* The page's column below the first screen: the same 1460px measure and the same
+   gutters .shell gives the home page, since these sections are the home page's
+   sections and they should sit on the same grid. */
+.chk-below {
+  /* Over the pinned hero, on the INTAKE'S OWN PAPER — not the site's --bg, which is a
+     cooler, greener white and announced the join as a change of stock halfway down the
+     screen. This is the paper the dither quantises up to (the `paper` the HeroGround is
+     given in app/check-2/page.tsx), so the sheet that rides over the hero arrives in the
+     same colour the hero resolves to and the page reads as one surface.
+
+     FLAGGED, D00.2: literal hex, following page.tsx's own pair by hand. If the ground's
+     paper changes there, it changes here.
+
+     Opaque on purpose: this sheet covers the plate, and anything translucent would drag
+     the dither up the page behind the cards. */
+  position: relative;
+  z-index: 2;
+  background: var(--bg);
+  /* The hero is fixed and contributes no height, so the first screen is held open
+     here. dvh for the same reason .inst-page uses it: on a phone 100vh is the window
+     without the browser's chrome, which would start the sections a bar too high. */
+  margin-top: 100vh;
+  margin-top: 100dvh;
+  /* FULL WIDTH, not a centred 1460px box: the ground has to reach both edges of the
+     window or the pinned hero shows down the sides of it on a wide screen. The 1460px
+     measure is kept by the padding instead — the gutter, or half of whatever the window
+     is wider than the measure, whichever is larger — so the content sits exactly where
+     .shell would have put it. */
+  padding-left:  max(var(--gut), calc((100% - 1460px) / 2), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--gut), calc((100% - 1460px) / 2), env(safe-area-inset-right, 0px));
+  /* The block arrives at the TOP of the window, where the fixed bar is, so it opens
+     with the bar's own height plus a step of air. Without it the first heading lands
+     under the bar and the closer look begins with its title already lost. */
+  padding-top: calc(var(--topbar-h) + var(--s5));
+  /* No bottom padding: the footer is the last thing in this sheet and closes the page. */
+  padding-bottom: 0;
+  display: grid;
+  gap: var(--col-gap);
+}
+
+/* The section shell, copied from globals.css `.sec` rather than reused by name.
+   app/bathurst-map.css — which this page imports for .hero-awards — defines a DIFFERENT
+   .sec (a flex header row with a link on the right), and it loads after globals, so a
+   section marked `.sec` here comes out as that instead. Same declarations, different
+   name, no collision.
+
+   The sections stand on the page's own paper rather than the dither: the ground is the
+   first screen's, and running it the length of the document would turn a printed plate
+   into wallpaper. */
+.chk-sec { position: relative; z-index: 1; display: grid; gap: var(--s4); }
+
+/* CENTRED. globals.css sets the section heading hard left with a 24ch measure, which
+   is right on the home page where a lede sits beside it. Here the heading stands over
+   a centred lead and a centred row of cards, and left-aligned it was the one thing on
+   the page not lined up with the rest. */
+.chk-sec .sec-head h2 { max-width: 28ch; margin-inline: auto; text-align: center; }
+.chk-sec .sec-head { text-align: center; }
+
+/* The lead under each section heading: one sentence, set larger than the body and
+   held to a reading measure rather than the full width of the row. */
+.chk-lead {
+  margin: 0 auto var(--s5);
+  max-width: 44ch;
+  font: 400 var(--t-lede)/1.45 var(--body);
+  color: var(--steel);
+  text-align: center;
+}
+
+/* Three to a row here, not the home page's two: these are short cards and a row of
+   two leaves an odd one out. Below the laptop they fall to one, as .svc-grid does. */
+@media (min-width: 900px) {
+  .chk-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+
+/* ------------------------------------------- what happens next --------- */
+
+.chk-say {
+  margin: 0 auto;
+  max-width: 54ch;
+  display: grid;
+  gap: var(--s3);
+  font: 400 var(--t-lede)/1.5 var(--body);
+  color: var(--steel);
+  text-align: center;
+}
+
+/* The CTA again, centred under the last section and given its own air: it is the
+   bottom of the page's whole argument, not a footnote to the paragraph above it. */
+.chk-again { margin-top: var(--s5); display: flex; justify-content: center; }
+
+@media (max-width: 760px) {
+  .chk-lead { margin-bottom: var(--s4); }
+}
+
+/* --------------------------------------------- the intake box ---------- */
+/* The address field, the button and the four marks as ONE object.
+   *
+   * They used to be three things that happened to be near each other on the page's
+   * ground. Enclosing them says what the arrangement already meant: this is the
+   * instrument's input, and the ratings are its footing rather than a band of their
+   * own further down the screen.
+   *
+   * The ground inside is the page's paper at part strength, so the dither still
+   * reads through it — the box is a pane laid on the stock, not a plate covering it.
+   * The field keeps its own double stroke (components/tcg/frame.tsx); this one is a
+   * single hairline, so the two edges cannot be mistaken for each other.
+   *
+   * It is also the thing the page warps into, so its centre is the transform origin
+   * the warp above is measured against. */
+.inst-intake {
+  /* Wide enough that the four marks still hold ONE line inside it. The box is the
+     measure now, so its width is set by the longest thing in it — the ratings row —
+     rather than by the field, which simply spans whatever the box is. */
+  width: min(100%, 820px);
+  margin-inline: auto;
+  display: grid;
+  gap: var(--s3);
+  padding: var(--s3);
+  border-radius: var(--r-card);
+  /* IN BLUE. The box is the page's one dark object: Steel Blue, the brand's own, so
+     the instrument's input reads as a piece of equipment set on the paper rather than
+     a lighter patch of the same stock. Everything inside it inverts to suit.
+     *
+     * The box does not move or change on scroll. What moves is the white inside it —
+     * see THE OPENING below. */
+  border: 1.5px solid var(--steel);
+  background: var(--steel);
+  position: relative;
+  isolation: isolate;
+}
+
+/* FULL SPAN. Outside the box the form was held to 520px so it would not run the
+   width of the screen; inside it the box is the measure, so the field and its button
+   take the whole span and the row of marks sits under exactly the same width. */
+.inst-intake .inst-form { width: 100%; }
+.inst-intake .inst-awards--intake { width: 100%; }
+
+/* SPACED, not packed. Four equal columns across the box instead of a flex row that
+   sizes each cell to its contents, so the gaps between the marks are the same gap
+   four times over and the row reads as a measured scale rather than a huddle. */
+.inst-intake .inst-awards--intake {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: center;
+  column-gap: 0;
+  row-gap: 0;
+}
+.inst-intake .inst-awards--intake li { padding-inline: var(--s3); }
+
+/* SPREAD across the box: each cell its own width, the free space shared out between
+   them, so the outer marks sit at the box's edges and the row breathes. */
+@media (min-width: 761px) {
+  .inst-intake .inst-awards--intake {
+    grid-template-columns: repeat(4, auto);
+    justify-content: space-between;
+  }
+  .inst-intake .inst-awards--intake li { padding-inline: var(--s4); }
+  .inst-intake .inst-awards--intake li:first-child { padding-left: var(--s2); }
+  .inst-intake .inst-awards--intake li:last-child { padding-right: var(--s2); }
+
+  /* CLUTCH AND GOOGLE, smaller and on ONE BOTTOM LINE: the figure, the logo and the
+     review count all end on the same baseline. The stars stay above, on the right. */
+  .inst-intake .inst-awards--intake a { align-items: flex-end; gap: 10px; }
+  .inst-intake .inst-awards--intake a > span { justify-content: flex-end; gap: 6px; }
+  .inst-intake .inst-awards--intake b {
+    font-size: 30px; align-self: flex-end; display: block; text-box: trim-both cap alphabetic;
+  }
+  .inst-intake .inst-awards--intake .stars { font-size: 13px; }
+  .inst-intake .inst-awards--intake .aw-src { align-items: flex-end; gap: 5px; font-size: 12px; }
+  .inst-intake .inst-awards--intake .aw-src,
+  .inst-intake .inst-awards--intake a > span small { text-box: trim-both cap alphabetic; line-height: 1; }
+  .inst-intake .inst-awards--intake .aw-logo--clutch { height: 13px; }
+  .inst-intake .inst-awards--intake .aw-logo--google { height: 16px; margin-top: 0; margin-bottom: -3px; }
+}
+
+/* INVERTED. On the blue the type goes to paper and the hairlines between the cells
+   go with it, at the strength the steel ones had on white. */
+.inst-intake .inst-awards--intake a,
+.inst-intake .inst-awards--intake b { color: #FCF8F1; }
+/* "12 reviews" is a label, not a sentence: it keeps one line. The 16ch cap that
+   serves the certifications' two-word captions was breaking it in the narrower
+   columns this grid makes. */
+.inst-intake .inst-awards--intake small { color: rgb(252 248 241 / .72); }
+.inst-intake .inst-awards--intake .aw-src { white-space: nowrap; }
+.inst-intake .inst-awards--intake a:hover small { color: #FCF8F1; }
+.inst-intake .inst-awards--intake li + li { border-left-color: rgb(252 248 241 / .22); }
+
+/* The unfilled stars are the ground the rating is measured against, so they follow
+   the paper at low strength; the filled ones keep the orange, which is the one colour
+   that still carries on the blue. */
+.inst-intake .inst-awards--intake .stars.rated { color: rgb(252 248 241 / .26); }
+
+/* The four marks are a mixed set — two monochrome lockups and two in their owners'
+   colours — and on a dark ground there is no single tint that serves all of them.
+   They are knocked out to solid paper instead: `brightness(0)` flattens each one to
+   black whatever it started as, and `invert(1)` lifts that to white. One treatment,
+   four legible marks, no muddy blues.
+
+   FLAGGED, brand: this drops Google's and HighLevel's own colours, which
+   components/bathurst/Awards.tsx is otherwise careful to keep. It is the usual
+   accommodation for a dark ground, but it IS a departure — if either owner's
+   guidelines forbid a knockout, the box cannot be blue under their mark. */
+.inst-intake .inst-awards--intake .aw-logo,
+.inst-intake .inst-awards--intake .aw-badge img { filter: brightness(0) invert(1); }
+
+@media (max-width: 760px) {
+  .inst-intake { padding: var(--s2); gap: var(--s2); }
+  /* Two by two on a phone, as the row has always fallen there. */
+  .inst-intake .inst-awards--intake { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .inst-intake .inst-awards--intake li { padding-inline: var(--s1); }
+}
+
+/* --------------------------------------------- the WordPress reading --- */
+/* The second half of the score container: whether the site is built on WordPress,
+   which under this campaign's advisory is the first thing the owner came to find out.
+   It is set to the same shape as the band beside it — a figure, then a label — so the
+   container reads as two answers to one question rather than a score with a note
+   stuck to it. */
+.inst-wp {
+  display: grid;
+  gap: 2px;
+  text-align: left;
+  padding-left: var(--s3);
+  border-left: 1.5px solid var(--steel-15);
+}
+.inst-wp-a {
+  font: 700 var(--t-h4)/1 var(--head);
+  letter-spacing: -0.01em;
+  color: var(--steel);
+}
+.inst-wp i {
+  font: 400 var(--t-small)/1.3 var(--body);
+  font-style: normal;
+  color: var(--steel-70);
+}
+/* Yes is the answer the advisory is about, so it is the one that carries the colour.
+   No is plain — it is good news and does not need announcing. The undetermined state
+   is quieter still, because it is not a result. */
+.inst-wp[data-wp="yes"] .inst-wp-a { color: var(--orange); }
+.inst-wp[data-wp="unknown"] .inst-wp-a { color: var(--steel-35); }
+
+/* The second line of the results heading: the same size, dropped to its own line, so
+   the statement and the handover read as two beats rather than one long sentence. */
+.inst-h2-b { display: block; }
+
+/* The question over the list of fixes. */
+.inst-next-h {
+  margin: var(--s4) 0 0;
+  font: 700 var(--t-h5)/1.2 var(--head);
+  letter-spacing: -0.01em;
+  color: var(--steel);
+  text-align: center;
+}
+
+/* ------------------------------------------- the headline, re-measured - */
+/* The claim is no longer a short sentence that can hold one line at any width:
+   "Canada's WordPress security advisory." is more than twice the length of what used
+   to be here, and kept nowrap it ran off the side of a phone. It wraps now, and the
+   size is a plain clamp again rather than the vw figure that was tuned to the old
+   line's nowrap measure. */
+.inst-h1-a { white-space: normal; }
+@media (max-width: 760px) {
+  .inst-h1 { font-size: clamp(26px, 7.4vw, 32px); }
+}
+/* Two sizes again: the warning is the lead-in, set small; the question is the
+   headline and the largest type on the screen. Tokens, so phones step down too. */
+.inst-h1 .inst-h1-a { font-size: var(--t-h4); line-height: 1.2; margin-bottom: var(--s1); }
+.inst-h1 .inst-h1-b { font-size: var(--t-h1); line-height: 1.05; letter-spacing: var(--track-head); }
+
+/* --------------------------------------------- the advisory ------------ */
+/* The link out to cyber.gc.ca. It is set apart from the paragraphs above it and given
+   the orange, because it is the one thing on this page that can be independently
+   checked by the reader — the section is an assertion about a government advisory, and
+   this is the advisory. */
+.chk-source { margin: 0; text-align: center; }
+.chk-source-link {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font: 400 var(--t-lede)/1.4 var(--body);
+  color: var(--orange);
+  text-decoration-line: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+.chk-source-link:hover { text-decoration-thickness: 2px; }
+/* The mark that says this leaves the site. Decorative — the destination is named in
+   the screen-reader text beside it, not in this glyph. */
+.chk-source-out { font-size: .8em; }
+
+/* ------------------------------------------- the final CTA ------------- */
+/* The foot of the argument, centred on its own. */
+.chk-final { justify-items: center; }
+/* The clients' cards in the double-stroke frame, over the final heading. Width of the
+   column; the row inside scrolls sideways within it, never past the frame. */
+.chk-proof { width: 100%; min-width: 0; padding: var(--s4); margin-bottom: var(--s5); }
+.cl-embed { display: grid; gap: var(--s3); min-width: 0; }
+/* The chevrons over the row, one at each edge, centred on the play marks
+   (--play-y, measured from the top of the row). Raised above the cards, on the
+   card stock so they read over a poster. */
+.chk-proof .rail-nav--over {
+  position: absolute; inset-inline: 0; top: var(--play-y, 50%); z-index: 3;
+  display: flex; justify-content: space-between; pointer-events: none;
+  translate: 0 -50%;
+}
+.chk-proof .rail-nav--over .cl-chev { pointer-events: auto; background: var(--sea); box-shadow: 0 6px 16px -6px rgb(25 37 74 / .5); }
+/* Inside the frame the row bleeds to the frame's edge, not the screen's: cards are cut
+   by the container, and at rest the first one lines up with the frame's padding. */
+.chk-proof { --proof-pad: var(--s4); padding: var(--proof-pad); }
+.chk-proof .tc-row.cl-row {
+  --bleed: var(--proof-pad);
+  margin-inline: calc(-1 * var(--bleed)); padding-inline: var(--bleed);
+  scroll-padding-inline: var(--bleed); overflow-x: auto;
+}
+@media (max-width: 560px) { .chk-proof { --proof-pad: var(--s3); } }
+@media (max-width: 560px) { .chk-proof { padding: var(--s3); } }
+/* The closing line and its lead, inside the frame over the cards. */
+.chk-proof-head { display: grid; gap: var(--s2); margin-bottom: var(--s4); text-align: center; justify-items: center; }
+.chk-proof-h { margin: 0; max-width: 24ch; font: 700 var(--t-h2)/1.08 var(--head); letter-spacing: var(--track-head); color: var(--steel); }
+.chk-proof-cta { margin-top: var(--s2); }
+.chk-proof-lead { margin: 0; max-width: 44ch; font: 400 var(--t-lede)/1.45 var(--body); color: var(--steel); }
+@media (max-width: 560px) { .chk-proof-head { text-align: left; justify-items: start; } }
+/* Light cards: bathurst-map.css gives every .tc-in a Sea Breeze face, so the type
+   on it is Steel Blue, and the logos are the clients' colour files (clients.tsx). */
+.chk-proof .tc-title b, .chk-proof .tc-title small,
+.chk-proof .tc-cap, .chk-proof .tc-foot { color: var(--steel); }
+.chk-proof .tc-foot::before { background: var(--steel-35); }
+
+/* The three answers under the button: free, quick, nothing to sign in to. Quiet, and
+   below the ask rather than above it — they are what is left of the objections, not
+   part of the pitch. */
+.chk-fine {
+  margin: var(--s3) 0 0;
+  font: 400 var(--t-small)/1.4 var(--body);
+  color: var(--steel-70);
+  text-align: center;
+}
+
+/* The WordPress chip in the score container. The pill it reuses was built for the
+   headline, where it sits in a 45px line; here it sits in the small label under the
+   reading, so it takes its own height and a little more air around the mark. */
+.inst-pill--wp {
+  height: 1.5em;
+  gap: .3em;
+  padding: 0 .5em;
+  font: 400 inherit/1 var(--body);
+  font-size: .95em;
+  color: var(--steel);
+  vertical-align: -.3em;
+}
+.inst-wp-mark { display: block; width: auto; height: 1em; }
+/* Undetermined: the chip is reporting a question, not an answer, so it is held back
+   with the rest of that state rather than sitting on the page at full strength. */
+.inst-wp[data-wp="unknown"] .inst-pill--wp { opacity: .62; }
+
+/* The final CTA is the SAME action as the one in the intake, so it wears the same
+   button: filled orange with the sea ink, not the outline the base `primary` gives.
+   Two different-looking buttons for one action read as two different offers. */
+html body .chk-again-go.btn {
+  --ink: var(--sea);
+  color: var(--sea);
+  background: var(--orange) padding-box;
+  border-color: transparent;
+}
+html body .chk-again-go.btn .stroke { display: none; }
+html body .chk-again-go.btn:active { transform: translateY(1px); }
+html body .chk-again-go.btn:focus-visible { outline: 2px solid var(--steel); outline-offset: 3px; }
+
+/* --------------------------------------------- the advisory, split ----- */
+/* Prose left, the check in a phone right. Below the laptop it stacks and the phone
+   goes under the words, because at that width the reader is holding the thing the
+   picture is of. */
+.chk-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s5);
+  align-items: center;
+}
+@media (min-width: 1000px) {
+  .chk-split { grid-template-columns: minmax(0, 1fr) auto; gap: var(--s6); }
+  /* The prose stops being centred once it has a column of its own: centred text beside
+     a picture has no edge to line up with. */
+  .chk-left .chk-say { text-align: left; margin-inline: 0; }
+  .chk-left .chk-source { text-align: left; }
+}
+.chk-left { display: grid; gap: var(--s4); }
+.chk-device { display: flex; justify-content: center; }
+
+/* ------------------------------------------- inside the glass ---------- */
+/* The mobile layout of the intake, at the size it really is on a phone. The classes
+   are the page's own (.inst-intake, .inst-field, .inst-awards--intake), so the box in
+   the picture is the box on the page and cannot drift from it; only the sizes are
+   restated here, because the screen is 248px wide and the page's own steps are set for
+   a window. */
+.chk-screen {
+  height: 100%;
+  display: grid;
+  align-content: center;
+  gap: 14px;
+  padding: 18px 12px;
+  background: #FCF8F1;
+}
+.chk-screen-h {
+  margin: 0;
+  font: 700 15px/1.2 var(--head);
+  letter-spacing: -0.01em;
+  color: var(--steel);
+  text-align: center;
+}
+.chk-screen-box { width: 100%; padding: 10px; gap: 10px; border-radius: 12px; }
+.chk-screen-field {
+  min-height: 30px;
+  font-size: 10px;
+  color: var(--steel-35);
+  border-radius: 7px;
+  background: var(--bg);
+  display: grid;
+  align-items: center;
+  padding-inline: 9px;
+}
+.chk-screen-go {
+  min-height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  background: var(--orange);
+  color: var(--sea);
+  font: 400 10px/1 var(--body);
+}
+/* Two by two in a 248px screen, and down to the smallest the marks stay legible at. */
+.chk-screen .inst-awards--intake { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.chk-screen .inst-awards--intake li { padding: 3px 4px; }
+.chk-screen .inst-awards--intake b { font-size: 15px; }
+.chk-screen .inst-awards--intake .stars { font-size: 7px; }
+.chk-screen .inst-awards--intake small { font-size: 6px; }
+.chk-screen .inst-awards--intake .aw-logo { height: 9px; }
+.chk-screen .inst-awards--intake .aw-badge img { height: 9px; }
+
+/* ------------------------------------------ the advisory, as a clipping --- */
+/* The advisory link sits in the body copy, in the body font, as an ordinary link. */
+.chk-inline-link {
+  color: var(--steel); font: inherit;
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px;
+}
+.chk-inline-link:hover { color: var(--orange); }
+.chk-inline-link:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+
+/* The blue dither panel on the right of the split, replacing the phone. */
+.chk-news { margin: 0; display: grid; gap: var(--s2); width: min(100%, 460px); justify-self: center; }
+.chk-news-art {
+  position: relative; height: auto; aspect-ratio: 4 / 5;
+  border-radius: var(--r-card);
+  display: grid; place-items: center; padding: var(--s4);
+}
+/* The clipping: the advisory's own particulars on paper, over the dither. */
+.chk-news-clip {
+  position: relative; z-index: 1;
+  width: 100%; padding: var(--s3);
+  background: #FCF8F1; border-radius: var(--r-inner);
+  box-shadow: 0 10px 30px rgb(25 37 74 / .25);
+  transform: rotate(-2deg);
+  text-align: left;
+}
+/* Set like the advisory page: a plain sans, the title with its short red rule. */
+.chk-news-clip { font-family: var(--body); color: #333; max-height: 92%; overflow: hidden;
+  -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent); }
+.chk-news-crumb { margin: 0 0 var(--s2); font: 400 12px/1.3 var(--body); color: #284162; text-decoration: underline; }
+.chk-news-h { margin: 0 0 var(--s2); padding-bottom: var(--s1); position: relative;
+  font: 700 22px/1.2 var(--body); color: #333; }
+.chk-news-h::after { content: ""; position: absolute; left: 0; bottom: 0; width: 72px; height: 4px; background: #AF3C43; }
+.chk-news-line { margin: 0; font: 400 15px/1.5 var(--body); }
+.chk-news-body { margin: var(--s1) 0 0; font: 400 15px/1.5 var(--body); }
+.chk-news-list { margin: 4px 0 0; padding-left: 1.3em; font: 400 15px/1.5 var(--body); }
+.chk-news-list ul { padding-left: 1.3em; list-style: circle; }
+.chk-news-cap { font: 400 var(--t-small)/1.45 var(--body); color: var(--steel-70); text-align: left; }
+@media (prefers-reduced-motion: reduce) { .chk-news-clip { transform: none; } }
+/* Text and clipping share the row evenly; the figure no longer sizes the column. */
+@media (min-width: 1000px) {
+  .chk-split:has(.chk-news) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
+}
+.chk-news { width: 100%; max-width: 460px; }
+
+/* ============================ THE /check-2 FOOTER ==========================
+   vacation.inc's footer shape on TCG tokens: a serif ticker, then one ruled
+   ledger. Steel ink and hairlines on the page's paper; orange only on what can be
+   pressed. components/tcg/check-footer.tsx. */
+.cf { display: grid; gap: var(--s4); padding-top: var(--s5); color: var(--steel); }
+.cf a { color: inherit; text-decoration: none; }
+.cf a:hover { color: var(--orange); }
+.cf a:focus-visible, .cf button:focus-visible, .cf input:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+
+/* The ticker: one line of the display face, running left. */
+.cf-ticker { overflow: hidden; white-space: nowrap; border-block: var(--hairline) solid var(--steel-20); padding-block: var(--s2); }
+.cf-ticker-run { display: inline-flex; animation: cf-run 60s linear infinite; }
+.cf-ticker-run span { font: 400 var(--t-h3)/1.1 var(--head); letter-spacing: var(--track-head); padding-right: .3em; }
+@keyframes cf-run { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .cf-ticker-run { animation: none; } }
+
+/* The ledger: every cell shares one hairline grid. */
+.cf-ledger {
+  display: grid; grid-template-columns: 2fr 1fr 1fr;
+  border: var(--hairline) solid var(--steel-35); border-radius: var(--r-inner);
+}
+.cf-ledger > * { border-color: var(--steel-35); border-style: solid; border-width: 0; }
+.cf-cell { padding: var(--s2) var(--s3) var(--s3); display: grid; align-content: start; gap: var(--s2); }
+.cf-cell + .cf-cell { border-left-width: var(--hairline); }
+.cf-h {
+  margin: 0; font: 700 var(--t-caption)/1.2 var(--head);
+  letter-spacing: .12em; text-transform: uppercase; color: var(--steel);
+}
+.cf-say { margin: 0; font: 400 var(--t-small)/1.55 var(--body); color: var(--steel-70); max-width: 52ch; }
+.cf-say a { color: var(--steel); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.cf-links { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s1); }
+.cf-links a { font: 400 var(--t-h5)/1.3 var(--head); }
+
+/* The newsletter row: label | field | button, ruled like the cells above. */
+.cf-news {
+  grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 2fr auto; align-items: stretch;
+  border-top-width: var(--hairline) !important;
+}
+.cf-news-label { display: flex; align-items: center; padding: var(--s2) var(--s3); }
+.cf-news-input {
+  border: 0; border-left: var(--hairline) solid var(--steel-35); border-right: var(--hairline) solid var(--steel-35);
+  background: transparent; padding: var(--s2) var(--s3);
+  font: 400 var(--t-h5)/1.2 var(--head); color: var(--steel);
+}
+.cf-news-input::placeholder { color: var(--steel-35); }
+.cf-news-input[aria-invalid] { box-shadow: inset 0 -2px 0 var(--band-poor); }
+.cf-news-go {
+  appearance: none; border: 0; background: transparent; cursor: pointer;
+  display: inline-flex; align-items: center; gap: var(--s1); padding: var(--s2) var(--s4);
+  font: 700 var(--t-caption)/1 var(--head); letter-spacing: .12em; text-transform: uppercase;
+  color: var(--orange);
+}
+.cf-news-go svg { width: 16px; height: 16px; }
+.cf-news-go:hover { background: var(--steel-06); }
+.cf-news-go[aria-disabled] { cursor: progress; color: var(--steel-55); }
+.cf-fine {
+  grid-column: 1 / -1; margin: 0; padding: var(--s1) var(--s3);
+  border-top-width: var(--hairline) !important;
+  font: 400 12px/1.5 var(--body); color: var(--steel-70);
+}
+
+/* Outlets as tick boxes, in a ruled row. */
+.cf-outlets {
+  grid-column: 1 / -1; list-style: none; margin: 0; padding: var(--s2) var(--s3);
+  display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4);
+  border-top-width: var(--hairline) !important;
+}
+.cf-outlets a {
+  display: inline-flex; align-items: center; gap: var(--s1);
+  font: 700 var(--t-caption)/1 var(--head); letter-spacing: .12em; text-transform: uppercase;
+}
+.cf-box { width: 14px; height: 14px; border: var(--hairline) solid currentColor; border-radius: 2px; }
+.cf-outlets a:hover .cf-box { background: var(--orange); border-color: var(--orange); }
+
+/* The line of record. */
+.cf-record {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s2) var(--s4);
+  padding-bottom: var(--s3);
+  font: 400 12px/1.4 var(--body); color: var(--steel-70);
+}
+.cf-mark { font: 700 var(--t-h4)/1 var(--head); letter-spacing: var(--track-head); color: var(--steel); }
+.cf-legal { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s3); }
+.cf-copy { margin-left: auto; }
+
+@media (max-width: 760px) {
+  .cf-ledger { grid-template-columns: 1fr 1fr; }
+  .cf-cell--brand { grid-column: 1 / -1; }
+  .cf-cell + .cf-cell { border-left-width: 0; border-top-width: var(--hairline); }
+  .cf-cell--brand + .cf-cell + .cf-cell { border-left-width: var(--hairline); }
+  .cf-news { grid-template-columns: 1fr auto; }
+  .cf-news-label { grid-column: 1 / -1; }
+  .cf-news-input { border-left: 0; border-top: var(--hairline) solid var(--steel-35); }
+  .cf-news-go { border-top: var(--hairline) solid var(--steel-35); }
+  .cf-copy { margin-left: 0; }
+  /* minmax(0, …) and a shrinkable field: the input's intrinsic width and the
+     columns' min-content otherwise pushed the ledger past a narrow window. */
+  .cf-ledger { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .cf-news { grid-template-columns: minmax(0, 1fr) auto; }
+  .cf-news-input { min-width: 0; width: 100%; }
+}
+/* Narrow phones: the two link columns stack, so a link is not one word a line. */
+@media (max-width: 400px) {
+  .cf-ledger { grid-template-columns: minmax(0, 1fr); }
+  .cf-cell--brand + .cf-cell + .cf-cell { border-left-width: 0; }
+  .cf-news-go { padding-inline: var(--s3); }
+}
+
+/* ------------------------------------------- the pinned statement --- */
+/* Three windows tall: the stage is sticky, so the heading holds for two windows of
+   scrolling while its words fill in (components/tcg/reveal-statement.tsx sets --p,
+   0 to 1, across that travel). Word i is full once --p passes (i + 1) / n. */
+.chk-pin { position: relative; height: 300vh; height: 300dvh; }
+.chk-pin-stage {
+  position: sticky; top: 0; height: 100vh; height: 100dvh;
+  display: grid; place-items: center; padding-top: var(--topbar-h);
+}
+.chk-reveal {
+  margin: 0 auto; max-width: 20ch; text-align: center;
+  font: 700 var(--t-h2)/1.08 var(--head);
+  letter-spacing: var(--track-head); color: var(--steel);
+}
+.chk-reveal span {
+  opacity: clamp(.18, calc(.18 + (var(--p, 0) * var(--n) - var(--i)) * .82), 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .chk-pin { height: auto; }
+  .chk-pin-stage { position: static; height: auto; padding-block: var(--s6); }
+  .chk-reveal span { opacity: 1; }
+}
+
+/* --- the shop sign at the end of the statement (reveal-statement.tsx) --- */
+.chk-tail { white-space: nowrap; }
+/* Text height: the print includes its nail and string, so it stands a little over
+   the cap height and hangs to the baseline. The paper is cut away to transparency. */
+.chk-sign { display: inline-block; vertical-align: -0.12em; margin-left: .2em; height: 1.05em; aspect-ratio: 137 / 160; }
+.chk-sign-card {
+  position: relative; display: block; width: 100%; height: 100%;
+  transform-origin: 50% 4%;
+  animation: chk-swing 2.6s ease-in-out infinite alternate;
+}
+.chk-sign-face {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  transition: transform .25s var(--ease-out), opacity 0s linear .25s;
+}
+.chk-sign-closed { transform: scaleX(0); opacity: 0; }
+.chk-pin[data-done] .chk-sign-open { transform: scaleX(0); opacity: 0; transition-delay: 0s, .25s; }
+.chk-pin[data-done] .chk-sign-closed { transform: scaleX(1); opacity: 1; transition-delay: .25s, .25s; }
+.chk-pin:not([data-done]) .chk-sign-closed { transition-delay: 0s, .25s; }
+.chk-pin:not([data-done]) .chk-sign-open { transition-delay: .25s, .25s; }
+/* Once closed, the sign settles still. */
+.chk-pin[data-done] .chk-sign-card { animation-play-state: paused; }
+@keyframes chk-swing { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .chk-sign-card { animation: none; }
+  .chk-sign-face { transition: none; }
+}
+/* The footer closes on the logo, not a set wordmark. */
+.cf-logo { display: block; height: 40px; width: auto; }
+
+/* THE ADVISORY, LEFT-ALIGNED: heading, credit line and copy share one left edge. */
+#advisory .sec-head, #advisory .sec-head h2 { text-align: left; margin-inline: 0; }
+#advisory .chk-say { text-align: left; margin-inline: 0; }
+.chk-credit {
+  margin: calc(var(--s3) * -1) 0 0;
+  font: 400 var(--t-small)/1.45 var(--body); color: var(--steel-55);
+  text-decoration: none;
+}
+/* The advisory heading runs the full width of the column. */
+#advisory .sec-head h2 { max-width: none; }
