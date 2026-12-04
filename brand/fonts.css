@@ -1,0 +1,52 @@
+/* ============================================================================
+   TCG Bathurst — the faces. Import this BEFORE tokens.css.
+
+   The paths are relative to this file, so the folder works wherever it is
+   dropped — a site's public dir, a theme, a one-file mockup opened from disk.
+   A build that serves its own copies can skip this file and declare the same
+   five Cheltenham faces itself; the family names must match exactly, or
+   --head and --script in tokens.css fall through to Georgia and Brush Script.
+
+   Cheltenham Condensed and Slowly Signature are LICENSED files. They ship with
+   the project, not from a CDN. Do not host them on a public path for a site
+   outside the licence.
+
+   Jost is a Google face and is NOT bundled here. Three ways to get it, in
+   order of preference:
+     1. A framework loader — `next/font/google` in the Next app (see
+        site/app/layout.tsx), which self-hosts and avoids the extra round trip.
+     2. Self-host woff2 files beside these and add the @font-face blocks.
+     3. The CDN import at the bottom of this file — uncomment it. It needs
+        network, so it fails on an offline machine and the body face falls back
+        to Futura / Century Gothic / Trebuchet.
+   Weights in use: 300, 400, 500, 600, each with its italic.
+   ========================================================================== */
+
+@font-face {
+  font-family: "Cheltenham Cond"; font-style: normal; font-weight: 300; font-display: swap;
+  src: url("./fonts/CheltenhamStdLightCond.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Cheltenham Cond"; font-style: italic; font-weight: 300; font-display: swap;
+  src: url("./fonts/CheltenhamStdLightCondIt.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Cheltenham Cond"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url("./fonts/CheltenhamStdBookCond.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Cheltenham Cond"; font-style: italic; font-weight: 400; font-display: swap;
+  src: url("./fonts/CheltenhamStdBookCondIt.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Cheltenham Cond"; font-style: normal; font-weight: 700; font-display: swap;
+  src: url("./fonts/CheltenhamStdBoldCond.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Slowly Signature"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url("./fonts/SlowlySignature.woff2") format("woff2");
+}
+
+/* Jost, option 3 — uncomment only if neither 1 nor 2 is available:
+@import url("https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500;1,600&display=swap");
+*/

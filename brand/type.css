@@ -1,0 +1,129 @@
+/* ============================================================================
+   TCG Bathurst — the type hierarchy, as it is actually used.
+   Import after tokens.css, before base.css.
+
+   tokens.css holds the SCALE (--t-display … --t-micro). This file holds the
+   RELATIONSHIPS: what weight each level takes, how its leading follows from its
+   size, how wide it is allowed to run, and what it becomes on a phone. Those
+   are the part a build gets wrong, because a size alone tells you nothing.
+
+   THE THREE RELATIONSHIPS
+
+   1. LEADING FOLLOWS SIZE, INVERSELY. The bigger the type, the tighter it is
+      set. Taken from the shipped pages:
+
+         display / hero h1   .96      ← tightest
+         section h2         1.00
+         panel title 32px   1.05
+         card title         1.08–1.12
+         lede 19px          1.55
+         body 17px          1.60
+         small 15px         1.45–1.55 ← loosest per em, shortest line
+
+      Never set a heading at 1.4 and never set body at 1.1. A heading that
+      wraps should look like one block of texture, and body should breathe.
+
+   2. WEIGHT IS BOOK BY DEFAULT, BOLD BY EXCEPTION. The campaign pages set
+      headings at 400 (Book): card titles, panel titles, capability titles.
+      700 (Bold) is reserved for the section head and the hero — the two places
+      a page announces itself. Setting everything Bold is the single fastest
+      way to make this page look like a different brand.
+
+   3. MEASURE IS CAPPED, AND THE CAP TIGHTENS AS TYPE GROWS.
+
+         section h2    24ch      a headline is read in one go
+         lede          38em
+         body          34–36em
+         card dek      none — the card's column is the measure
+
+   TRACKING, FLAGGED. --track-head is a flat -1px. A flat pixel value is not a
+   tracking value: it is -0.018em on a 56px heading and -0.053em on a 19px one,
+   so the smaller a heading gets the tighter it is set, and at 700 weight on the
+   condensed cut it closes up between round letters. The build answers this on
+   its section head with -0.01em, which holds the intent (slightly negative,
+   optically tight) and stays proportional at every size. Treated here as the
+   rule for anything at or below --t-h3; --track-head stands above that.
+   ========================================================================== */
+
+/* ------------------------------------------------------------- headings -- */
+.t-display, .t-h1, .t-h2, .t-h3, .t-h4, .t-h5, .card-title, .cap-title {
+  font-family: var(--head);
+  text-wrap: balance;
+  margin: 0;
+}
+
+/* The two places a page announces itself. Bold. */
+.t-display {
+  font: 700 var(--t-display)/.96 var(--head);
+  letter-spacing: var(--track-head);
+}
+.t-h1 {
+  font: 700 var(--t-h1)/.96 var(--head);
+  letter-spacing: var(--track-head);
+}
+.t-h2 {
+  font: 700 var(--t-h2)/1 var(--head);
+  letter-spacing: -0.01em;
+  max-width: 24ch;
+}
+
+/* Everything below the announcement is Book. */
+.t-h3 {
+  font: 400 var(--t-h3)/1.05 var(--head);
+  letter-spacing: -0.01em;
+}
+.t-h4, .card-title, .cap-title {
+  font: 400 var(--t-h4)/1.12 var(--head);
+  letter-spacing: -0.01em;
+}
+.cap-title { line-height: 1.08; align-self: start; }
+.t-h5 {
+  font: 400 var(--t-h5)/1.1 var(--head);
+  letter-spacing: -0.01em;
+}
+
+/* The signature. One line, never a heading, never a label. */
+.t-script { font: 400 var(--t-script)/1.1 var(--script); letter-spacing: 0; }
+
+/* ----------------------------------------------------------------- body -- */
+.lede, .sec-lede {
+  font: 400 var(--t-lede)/1.55 var(--body);
+  color: var(--steel-70);
+  max-width: 38em;
+}
+.t-body { font: 400 var(--t-body)/1.6 var(--body); max-width: 36em; }
+.t-small { font: 400 var(--t-small)/1.5 var(--body); max-width: 34em; }
+.t-caption { font: 400 var(--t-caption)/1.45 var(--body); color: var(--steel-55); }
+
+/* The eyebrow. Always above its heading, always uppercase, never orange. */
+.kicker {
+  display: block;
+  font: 500 var(--t-micro)/1 var(--body);
+  letter-spacing: .16em; text-transform: uppercase;
+  color: var(--steel-55);
+}
+/* No hairline rule immediately before a kicker — the kicker IS the divider. */
+.kicker + * { margin-top: var(--s1); }
+
+.muted { color: var(--steel-70); }
+
+/* ------------------------------------------------------------- the pair --
+   A heading and its lede are one object: the lede takes --s2 from the heading
+   and inherits nothing else. Stacked with .col's gap between blocks, this is
+   the whole vertical rhythm of a page. */
+.t-pair { display: grid; gap: var(--s2); }
+.t-pair > .kicker + :is(.t-h1, .t-h2, .t-h3) { margin-top: calc(-1 * var(--s1)); }
+
+/* -------------------------------------------------------------- phones ---
+   Big type stops scaling and takes a fixed size: a clamp that keeps shrinking
+   past 375px leaves a headline too small to be the headline. Headings go
+   left-aligned here whatever they do on desktop. */
+@media (max-width: 899px) {
+  .t-display { font-size: 40px; }
+  .t-h1 { font-size: 32px; }
+  .t-h2 { font-size: 32px; max-width: none; }
+  .t-h3 { font-size: 26px; }
+  .t-h4, .card-title, .cap-title { font-size: 22px; line-height: 1.1; }
+  :is(.t-display, .t-h1, .t-h2, .t-h3, .t-h4, .t-h5) { text-align: left; }
+  .lede, .t-body, .t-small { max-width: none; }
+}

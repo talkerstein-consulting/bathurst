@@ -1,0 +1,72 @@
+/* ============================================================================
+   TCG Bathurst — the line system. Import after tokens.css.
+
+   THE DOUBLE BORDER. A framed box is drawn with TWO concentric lines, not one,
+   and neither of them is a CSS border:
+
+     · the outer line `.o` — --outer-stroke (1.5px), inset so/2 from the box;
+     · the inner line `.i` — --inner-stroke (0.5px), inset so + gap + si/2
+       (1.5 + 4 + 0.25 = 5.75px), so --gap of air sits between the two.
+
+   Both are <rect>s in an absolutely positioned <svg class="lines">, drawn
+   through filter: url(#grunge) like every other line here. The element itself
+   carries `border: --outer-stroke solid transparent`, which reserves the outer
+   stroke's space without painting it, and `.lines` spans that border box plus
+   the stroke on each side.
+
+   Nested radii are computed, not guessed: each rect's rx is R − inset, so the
+   two lines stay concentric at the corners instead of drifting apart.
+
+   Variants:
+     .frame          the double line (the default)
+     .single         ONE line at --outer-stroke, no inset pair
+     .single.hair    that single line at --hairline instead
+     .accent         flips --ink to orange — ONLY on something operable
+     .pad            --s3 of padding, for a frame that holds copy
+
+   TWO RULES THAT BITE:
+
+   1. A frame holding an image must NEVER set `overflow: hidden`. The outer
+      stroke sits 1.5px OUTSIDE the padding box, and hiding overflow clips it.
+      Clip the <img> instead.
+
+   2. Draw at the measured box exactly — w, h and r as read. Inflating by the
+      outer stroke draws every rect 1.5px past the right and bottom edges while
+      the top and left stay correct, which puts the hover sprout (drawn to the
+      true box) out of register with the resting line on two sides.
+   ========================================================================== */
+
+.frame {
+  position: relative; background: var(--sea);
+  border: var(--outer-stroke) solid transparent; border-radius: var(--r-frame);
+}
+.frame.accent, .single.accent { --ink: var(--orange); }
+
+.lines {
+  position: absolute;
+  top: calc(-1 * var(--outer-stroke)); left: calc(-1 * var(--outer-stroke));
+  width: calc(100% + 2 * var(--outer-stroke));
+  height: calc(100% + 2 * var(--outer-stroke));
+  overflow: visible; pointer-events: none; z-index: 0;
+}
+.lines rect { fill: none; stroke: var(--ink); transition: stroke .3s ease; }
+.lines .o { stroke-width: var(--outer-stroke); }
+.lines .i { stroke-width: var(--inner-stroke); }
+
+/* One line instead of two. No transparent border to reserve, so .lines spans
+   the box itself. */
+.single { position: relative; border: 0; background: var(--sea); border-radius: var(--r-frame); }
+.single > .lines { top: 0; left: 0; width: 100%; height: 100%; }
+.single > .lines .i { stroke-width: var(--outer-stroke); }
+.single.hair > .lines .i { stroke-width: var(--hairline); }
+
+/* The lines sit at z-index 0, so everything else in the box is lifted above
+   them. A child selector on purpose: a descendant one reaches into nested
+   components and sets their position and stacking too. */
+.frame > :not(.lines), .single > :not(.lines) { position: relative; z-index: 1; }
+
+.pad { padding: var(--s3); }
+
+/* A framed box that is also operable hands its resting outer line to the
+   sprout, so the hover draws in register instead of over the top of it. */
+.frame.sprout > .lines .o { stroke: transparent; }

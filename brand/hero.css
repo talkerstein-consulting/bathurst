@@ -1,0 +1,147 @@
+/* ============================================================================
+   TCG Bathurst — the hero, and the shrink.
+   Import after tokens.css and type.css.
+
+   NEW — NOT PORTED. The shipped build opens with a fixed masthead that is
+   replaced by the condensed bar at a threshold (nav.css): one state swaps for
+   another. This is a different mechanic — the mark and the headline open LARGE
+   and CENTRED and shrink CONTINUOUSLY as the page scrolls, settling at the
+   size the bar carries. Treat it as a proposal until it ships.
+
+   THE MECHANIC
+
+   One number drives everything: `--hero-p`, 0 at the top of the page and 1
+   once --hero-run (= --fold-peek, 454px) has gone by. Every size is that
+   number interpolated between an open value and a shut one:
+
+       size = open − (open − shut) × p
+
+   Nothing here measures anything in JavaScript and nothing listens to scroll
+   where the browser can do it: `--hero-p` is a registered custom property
+   animated on a SCROLL TIMELINE, so it runs off the compositor and costs no
+   main-thread work. hero.js is only the fallback for browsers without
+   scroll-driven animations — see @supports at the foot of this file.
+
+   TWO THINGS THAT BITE
+
+   1. NEVER drive a property that changes DOCUMENT HEIGHT from --hero-p. The
+      page's top padding is the obvious one. Shrink it as p rises and you get a
+      feedback loop: the document gets shorter, the browser clamps scrollY
+      down, p falls, the hero grows again — and it settles at an equilibrium
+      (measured: p = 0.54) instead of ever reaching 1. A fixed bar costs the
+      document nothing, so reserve its TALLEST state once and leave it; by the
+      time the hero has shrunk, that reserved space is above the viewport.
+   2. A running animation OUTRANKS an inline custom property, so setting
+      --hero-p by hand to test does nothing until the animation is off.
+
+   WHY A REGISTERED PROPERTY. A plain custom property is a string and cannot be
+   animated — it would jump from 0 to 1. @property gives it a <number> syntax,
+   which makes it interpolable.
+
+   THE HANDOFF. At p = 1 the mark is --mark-shut (34px) and the wordmark is
+   --word-shut (150px) — exactly what .topbar-icon and .topbar-word carry, so
+   the hero settles into the bar's measures rather than near them. The bar
+   itself still appears on its own observer (nav.js); this only means the two
+   agree when it does.
+   ========================================================================== */
+
+@property --hero-p {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+@keyframes hero-shrink { to { --hero-p: 1; } }
+
+/* ----------------------------------------------------------------- hero -- */
+.hero {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: var(--s3);
+  padding-block: var(--s6) var(--s7);
+}
+
+/* The mark and the wordmark, in place. Width/height are interpolated rather
+   than transform: scale(), so the type under them reflows against a real box
+   and the layout never overlaps mid-travel. */
+.hero-mark {
+  height: calc(var(--mark-open) - (var(--mark-open) - var(--mark-shut)) * var(--hero-p));
+  width: auto; display: block;
+}
+.hero-word {
+  width: calc(var(--word-open) - (var(--word-open) - var(--word-shut)) * var(--hero-p));
+  height: auto; display: block; max-width: 100%;
+}
+
+/* The headline: bigger than --t-display at rest, centred, and settling at the
+   section head's size. Leading stays tight the whole way — .96 is the display
+   leading from type.css and it is what keeps a two-line hero reading as one
+   block of texture. */
+.hero h1, .hero-h {
+  font-family: var(--head); font-weight: 700;
+  font-size: calc(var(--hero-h-open) - (var(--hero-h-open) - var(--hero-h-shut)) * var(--hero-p));
+  line-height: .96;
+  letter-spacing: var(--track-head);
+  text-wrap: balance;
+  max-width: 18em;
+  margin: 0;
+}
+
+.hero .lede, .hero-lede {
+  max-width: 46ch;
+  margin-inline: auto;
+  /* The lede fades as the headline shrinks: by the time the hero is the size
+     of a bar, a supporting sentence under it is noise. It goes at p = .6 so it
+     is gone before the headline has finished travelling. */
+  opacity: clamp(0, calc(1 - var(--hero-p) / .6), 1);
+}
+
+.hero .cta-row { justify-content: center; }
+
+/* THE ONE PLACE A HEADING STAYS CENTRED ON A PHONE. type.css left-aligns every
+   heading at ≤899px (D10). The hero is the exception and says so out loud: it
+   is the page announcing itself, and a centred mark over a left-aligned
+   headline reads as a mistake. Nothing else may claim this. */
+@media (max-width: 899px) {
+  .hero, .hero h1, .hero-h { text-align: center; }
+  .hero h1, .hero-h { max-width: none; }
+}
+
+/* ------------------------------------------------------------ the drive --
+   The scroll timeline. `scroll()` with no argument is the nearest scrollport
+   in the block axis — the document, here. animation-range stops the travel at
+   --hero-run instead of running it over the whole page.
+   -------------------------------------------------------------------------- */
+/* Driven on :root, not on .hero, so anything on the page can read --hero-p —
+   a FIXED BAR is not a descendant of the hero, and on a page whose header is
+   the bar it is the bar's own logo that has to shrink. */
+@supports (animation-timeline: scroll()) {
+  :root {
+    animation: hero-shrink linear both;
+    animation-timeline: scroll();
+    animation-range: 0 var(--hero-run);
+  }
+}
+
+/* No scroll-driven animations (Safari ≤ 17, Firefox without the flag):
+   hero.js writes --hero-p on a rAF-throttled scroll listener instead. It sets
+   this attribute on <html> so the two paths never both run. */
+@supports not (animation-timeline: scroll()) {
+  html[data-hero-js="1"] { animation: none; }
+}
+
+/* ------------------------------------------------------- reduced motion --
+   A continuous shrink tied to scroll is movement the reader did not ask for.
+   Honour the preference by SNAPPING between the two states at the halfway
+   point rather than travelling: the information (large at the top, small once
+   you are into the page) survives, the motion does not. */
+@media (prefers-reduced-motion: reduce) {
+  @supports (animation-timeline: scroll()) {
+    @keyframes hero-shrink {
+      0%, 49.9% { --hero-p: 0; }
+      50%, 100% { --hero-p: 1; }
+    }
+  }
+  .hero .lede, .hero-lede { opacity: 1; }
+}

@@ -43,10 +43,12 @@ export const NAV: NavSection[] = [
     ],
   },
   {
-    href: "#footprint",
+    /* The client map is in the hero now, not a section of its own, so there is no
+       `#footprint` to send anyone to. What is left under this heading is the claim
+       the map was evidence for. */
+    href: "#local",
     label: "The neighbourhood",
     children: [
-      ["#footprint", "Where our clients are"],
       ["#local", "Along the corridor"],
     ],
   },

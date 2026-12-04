@@ -984,6 +984,7 @@ svg.glyph {
    The row therefore drops the Monocle gutter hairline. Two dividers between
    the same two cards -- a frame and a rule -- is one too many. */
 .card-row--framed {
+  --rail-gap: var(--s3);
   gap: var(--s3);
 }
 .card-row--framed > * { padding: 0; }
@@ -1004,8 +1005,14 @@ svg.glyph {
    and the scroller would otherwise clip. */
 /* The heading and its chevrons share one row, the clients section's .cl-head. */
 @media (min-width: 561px) {
-  .features .card-row--framed {
+  .rail-wrap > .card-row {
     --rail-n: 4;
+    /* The framed row sets this to --s3; the plain Monocle row leaves it 0 and
+       keeps its hairline centred in each card's own padding instead. The
+       card-width formula has to subtract the SAME gap it is laid out with, or
+       a gapless row comes up short of its own width. */
+    --rail-gap: 0px;
+    --rail-pad: var(--stage-pad, var(--gut));
     --bleed: calc(50vw - 50%);
     grid-template-columns: none;
     grid-auto-flow: column;
@@ -1014,7 +1021,8 @@ svg.glyph {
        the ceiling, a two-up rail at 1000px handed each card ~470px and the dek
        ran as one short line under a huge figure; without the floor, the step
        down to the next count arrived as a jump rather than a slide. */
-    grid-auto-columns: clamp(216px, (100% - (var(--rail-n) - 1) * var(--s3)) / var(--rail-n), 328px);
+    grid-auto-columns: clamp(216px, (100% - (var(--rail-n) - 1) * var(--rail-gap)) / var(--rail-n), 328px);
+    gap: var(--rail-gap);
     overflow-x: auto;
     /* No snap: the bleed padding is a percentage of the PARENT, and
        scroll-padding cannot say that (its % is of the scroller), so a snap
@@ -1022,18 +1030,30 @@ svg.glyph {
        a card at a time instead. */
     overscroll-behavior-x: contain;
     scrollbar-width: none;
-    margin: -6px calc(-1 * var(--stage-pad));
-    padding: 6px var(--stage-pad);
+    /* --stage-pad only exists on a .stage. A rail outside one (the Bathurst
+       campaign page runs its rows straight in .shell > .col) left BOTH of
+       these shorthands invalid, so they were dropped whole: no bleed, and no
+       6px either, which is what keeps the scroller off the frame's outer
+       stroke. The page gutter is the right inset in that case and it is
+       always defined. */
+    margin: -6px calc(-1 * var(--rail-pad));
+    padding: 6px var(--rail-pad);
+    scroll-padding-inline: var(--rail-pad);
   }
-  .features .card-row--framed::-webkit-scrollbar { display: none; }
+  .rail-wrap > .card-row::-webkit-scrollbar { display: none; }
 }
 /* Three tiers between the phone tray and the full four-up rail, so the card
    width slides instead of doubling at a single breakpoint. */
 @media (min-width: 1000px) and (max-width: 1239px) {
-  .features .card-row--framed { --rail-n: 3; }
+  .rail-wrap > .card-row { --rail-n: 3; }
 }
 @media (min-width: 561px) and (max-width: 999px) {
-  .features .card-row--framed { --rail-n: 2; }
+  .rail-wrap > .card-row { --rail-n: 2; }
+}
+/* A row with only three cards never scrolls on a four-up rail, and the fourth
+   slot is read as a card that failed to load. It asks for three. */
+@media (min-width: 1000px) {
+  .rail-wrap > .card-row--3 { --rail-n: 3; }
 }
 
 /* The rail heading is set nowrap so it sits cleanly between its two flanking
@@ -1802,10 +1822,19 @@ svg.glyph {
   max-width: 54ch; color: var(--steel-70);
 }
 
-/* 05 — the capabilities. Four across, hairline-divided the Monocle way. */
+/* 05 — the capabilities. Four across, hairline-divided the Monocle way.
+
+   --n is how many across. It defaults to the four this was drawn for; a row
+   with another number says so with a modifier rather than writing its own
+   grid, so the hairlines, the --rule-x padding and the first/last bleed all
+   stay the one implementation (D00: a single source for every style). The
+   small-width rules further down still win, as they should: --n is the wide
+   layout's business only. */
 .cap-grid {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0;
+  display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 0;
 }
+.cap-grid--3 { --n: 3; }
+.cap-grid--5 { --n: 5; }
 .cap {
   position: relative; display: grid; gap: var(--s3);
   padding: 0 var(--rule-x); align-content: start; min-width: 0;
@@ -1818,6 +1847,25 @@ svg.glyph {
 .cap:last-child  { padding-right: 0; }
 /* The titles sit on one baseline whether they run to one line or two. */
 .cap-title { font: 400 var(--t-h4)/1.08 var(--head); align-self: start; }
+
+/* A section head that carries a rail's chevrons. It is the ORDINARY .sec-head
+   -- the 3px rule over it, the heading left on the column -- with the chevrons
+   set on the heading's own baseline at the far end, rather than the clients
+   row's centred head (.cl-head.fr-head). A page whose other sections wear the
+   section rule keeps one head treatment throughout; the centred head is for a
+   row that is not a section.
+
+   The chevrons disappear on phones (.rail-nav--head, above): there the tray
+   shows one card with the next peeking in at the screen edge, and that sliver
+   is the affordance. So the head drops back to one column. */
+.sec-head--rail {
+  display: grid; align-items: end; gap: var(--s3);
+  grid-template-columns: minmax(0, 1fr) max-content;
+}
+.sec-head--rail > .rail-nav--head { padding-bottom: 0; justify-self: end; }
+@media (max-width: 560px) {
+  .sec-head--rail { grid-template-columns: minmax(0, 1fr); }
+}
 
 /* 06 — selected work. Two up, so a project gets room to be looked at. */
 .work-grid {

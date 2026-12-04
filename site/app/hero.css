@@ -1,0 +1,482 @@
+/* ============================================================================
+   The Bathurst hero: the bar's logo opens large and shrinks into the bar, and
+   the client map opens in the column beside the headline and takes the whole
+   screen as the page is scrolled.
+
+   Ported from ../../brand/hero.css. Everything here is SCOPED to this page —
+   `body:has(.shell--hero)` — because the bar and the section heads it touches
+   are the shared build's, and no other page asked for this.
+
+   This page has NO masthead: it passes `always` to the TopBar, so the
+   condensed bar IS the header at every width (page.tsx). That is why the thing
+   that grows is the BAR'S OWN logo rather than a masthead below it — there is
+   no masthead here to grow.
+
+   TWO numbers drive it, both animated on a scroll timeline so neither costs any
+   main-thread work:
+
+     --hero-p   0 → 1 over --hero-run (454px). The bar. Every size is that
+                number interpolated between an open and a shut value, and the
+                shut values are exactly what the bar already carries
+                (--topbar-h 62px, the 34px roundel, the 150px wordmark), so the
+                hero settles INTO the bar rather than near it.
+     --map-p    0 → 1 over the hero stage. The map's opening. Separate from
+                --hero-p because they run over different distances: the bar is
+                done inside the first fold, the map takes the whole stage.
+   ========================================================================== */
+
+@property --hero-p {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --map-p {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+@keyframes hero-shrink { to { --hero-p: 1; } }
+@keyframes hero-open   { to { --map-p: 1; } }
+
+:root {
+  --mark-open: clamp(64px, 9vw, 104px);   /* the roundel, open */
+  --mark-shut: 34px;                       /* ...and in the bar */
+  --word-open: min(460px, 62vw);           /* the wordmark, open */
+  --word-shut: 150px;                      /* ...and in the bar */
+  --bar-open:  clamp(132px, 17vw, 196px);  /* the bar's open height */
+  --hero-run:  var(--fold-peek);           /* 454px — the distance it travels */
+}
+
+@supports (animation-timeline: scroll()) {
+  :root {
+    animation: hero-shrink linear both;
+    animation-timeline: scroll();
+    animation-range: 0 var(--hero-run);
+  }
+}
+
+/* --------------------------------------------------------- the bar opens -- */
+body:has(.shell--hero) .topbar-in {
+  min-height: calc(var(--bar-open) - (var(--bar-open) - var(--topbar-h)) * var(--hero-p));
+}
+body:has(.shell--hero) .topbar-icon {
+  width: auto;
+  height: calc(var(--mark-open) - (var(--mark-open) - var(--mark-shut)) * var(--hero-p));
+}
+body:has(.shell--hero) .topbar-word {
+  width: calc(var(--word-open) - (var(--word-open) - var(--word-shut)) * var(--hero-p));
+}
+
+/* The page reserves the bar's OPEN height and never changes it.
+
+   It must not follow --hero-p. Driving this padding from the same progress is
+   a FEEDBACK LOOP: the padding shrinks, the document gets shorter, the browser
+   clamps scrollY down, p falls, the hero grows again — and the whole thing
+   settles at an equilibrium around p = 0.54 instead of ever reaching 1. The
+   bar is `position: fixed`, so its own height costs the document nothing; only
+   this padding does. Reserve the tallest state once and leave it alone: once
+   the reader has scrolled, the reserved space is above the viewport anyway. */
+body:has(.shell--hero) .shell--hero {
+  padding-top: calc(var(--bar-open) + var(--topbar-pages-h) + var(--s5));
+}
+
+/* ======================================================== the hero itself == */
+/* It opens as two columns — the headline, its sentence and the two buttons on
+   the left, the client map in the three columns to their right — and as the
+   page is scrolled the copy rides up and out while the map pushes open to full
+   bleed, the whole screen. The bar shrinks through all of it, as it does on
+   every scroll down.
+
+   The map used to be its own section further down the page. It is the
+   campaign's one piece of evidence — forty businesses on this corridor — and
+   evidence belongs with the claim, not eight sections below it.
+
+   The map box sizes itself from its OWN width, not the window's
+   (`container-type: inline-size` on .bmap, app/google-footprint.css), which is
+   what lets it be 3/5 of a column at one end of this and the whole screen at
+   the other and have its chrome right at both. All the hero owes it is a box,
+   and because it is ONE element throughout — never re-mounted, never re-sized
+   by script, never handed a different box — Google reloads no tiles on the way. */
+.sec--hero {
+  --h1-open: var(--t-display);
+  justify-items: center;
+  text-align: center;
+}
+.sec--hero .sec-head { padding-top: 0; }
+.sec--hero .sec-head::before { content: none; }
+.sec--hero h1 {
+  font: 700 calc(var(--h1-open) - (var(--h1-open) - var(--t-h2)) * var(--hero-p)) /
+        var(--h1-lead, .96) var(--head);
+  letter-spacing: var(--track-head);
+  text-wrap: balance;
+  max-width: 18ch;
+  margin-inline: auto;
+}
+.sec--hero .sec-lede { max-width: 46ch; margin-inline: auto; }
+.sec--hero .cta-row { justify-content: center; }
+
+.hero-copy { display: grid; gap: var(--s3); align-content: center; min-width: 0; }
+
+/* THE FULL SCREEN MAP HAS TO OUTRANK THE BAR, AND z-index ALONE WILL NOT DO IT.
+   `position: sticky` creates a stacking context whatever its z-index, so the map's
+   own `z-index: 200` (app/google-footprint.css) was being resolved INSIDE
+   .hero-sticky, which sits at the root's z-index 0 — under the bar's 140. The map
+   covered the screen and the bar sat on top of it, taking the industry rail and
+   the X with it.
+
+   Raising the stacking context itself is the fix: the subtree goes up as a whole,
+   and only while something inside it is actually full screen. */
+.hero-sticky:has(.bmap.is-full) { z-index: 300; }
+
+/* The lede's first sentence as a heading. Between the hero's display h1 and the
+   19px lede: --t-h4 at the heading's own weight, so it is clearly a heading and
+   just as clearly not competing with the h1 above it. */
+.hero-sub {
+  font: 400 var(--t-h4)/1.2 var(--head);
+  letter-spacing: -0.01em;
+  max-width: 34ch; margin-inline: auto;
+  color: var(--steel);
+}
+
+.hero-map {
+  --gf-h: 100%;
+  display: grid; min-width: 0; width: 100%;
+  min-height: clamp(380px, 56svh, 620px);
+}
+
+/* Stacked, there is no stage: the copy and the map simply follow each other
+   down the page and the section is as tall as they are. The takeover is a
+   desktop behaviour — on a phone a full-bleed map that eats the screen is a
+   trap, not a reveal. */
+.hero-stage   { display: grid; gap: var(--s5); }
+.hero-sticky  { display: grid; gap: var(--s5); }
+
+/* ------------------------------------------------- the split and the open -- */
+@media (min-width: 900px) {
+  .sec--hero {
+    /* The open display size is set for a headline that owns the page's whole
+       width. In two fifths of it, --t-display's 116px cap puts three words on
+       a line; this is the same type, cut to the column it is actually in. */
+    --h1-open: clamp(38px, 4.6vw, 68px);
+
+    /* The page's own geometry, named once so the map's CLOSED box below can be
+       written in it: the shell is 1460px wide at most, centred, with --gut
+       either side; the copy takes two of five columns and the map three. */
+    /* 100cqi, never 100vw: body is the build's `page` container (app/globals.css)
+       and cqi is the page's own width, where vw counts the scrollbar too. With vw
+       the stage hung 7.5px past each edge -- a horizontal scrollbar on every
+       desktop window, which D01 does not allow. */
+    --side:   max(var(--gut), calc((100cqi - 1460px) / 2));
+    --colw:   calc(100cqi - var(--side) * 2);
+    --copyw:  calc((var(--colw) - var(--s5)) * .4);
+    --map-x:  calc(var(--side) + var(--copyw) + var(--s5));
+    --map-y:  calc(var(--bar-open) + var(--topbar-pages-h) + var(--s5));
+  }
+
+  /* The shell's reserve is the STACKED layout's, and the stage does not want it.
+     The sticky box below is a full viewport pinned to top: 0, and it positions
+     the copy and the map --map-y down from its own top — which is the same
+     clearance, counted once. Left on, the reserve pushed the sticky box 284px
+     down the page, so the hero opened a third of a screen below where it should
+     and the box ran off the bottom. The sections after the hero are unaffected:
+     they follow the stage, which is as tall as it says it is. */
+  body:has(.shell--hero) .shell--hero { padding-top: 0; }
+
+  /* HOW LONG THE OPENING TAKES. One screen of scroll opens the map, and
+     --hero-hold more holds it open at full bleed before the page moves on. */
+  .hero-stage {
+    /* The scroll the opening takes, and the scroll it is held open for after.
+       The stage is one screen (what is actually on show) PLUS both of those,
+       because the sticky box below only stays pinned for as much of the stage
+       as is taller than itself: pin time = height - 100svh = open + hold. Get
+       this wrong and the map is still growing while the stage is already
+       scrolling away, which is what one screen of stage did. */
+    --hero-open: 80svh;
+    --hero-hold: 40svh;
+    display: block;
+    height: calc(100svh + var(--hero-open) + var(--hero-hold));
+    /* The stage is full-bleed so the sticky box inside it can be; the copy puts
+       the page's own gutter back for itself, below. */
+    width: 100cqi; margin-inline: calc(50% - 50cqi);
+  }
+  .hero-sticky {
+    display: block;
+    position: sticky; top: 0;
+    height: 100svh;
+  }
+
+  @supports (animation-timeline: scroll()) {
+    .hero-sticky {
+      animation: hero-open linear both;
+      animation-timeline: scroll();
+      /* Open by the time the hold begins, so the map is whole while it is held. */
+      animation-range: 0 var(--hero-open, 80svh);
+    }
+  }
+
+  /* ---- the copy is pushed aside ---- */
+  /* It does NOT fade. The map is taking its room, so it goes the way the room
+     goes: straight out to the left, at full strength the whole way, and off
+     the page. Fading it would have it dissolve in place while the map arrives
+     over the top of it, which reads as two things in the same spot rather than
+     one making way for the other. The travel is --copyw plus the gutter, so it
+     is clear of the edge rather than nearly clear of it. */
+  .hero-copy {
+    position: absolute;
+    /* The SAME vertical band the map opens in — top: --map-y, bottom: --s6 —
+       so the two columns agree at both ends and the copy, which already centres
+       its own rows (align-content: center), sits in the middle of that band with
+       equal air above and below. Given only a top, it hung from the band's top
+       edge with all the slack underneath it. The band is the CLOSED one and does
+       not follow --map-p: the copy leaves sideways, so its height never moves. */
+    left: var(--side); top: var(--map-y); bottom: var(--s6);
+    width: var(--copyw);
+    transform: translateX(calc(var(--map-p) * -1 * (var(--copyw) + var(--side))));
+  }
+
+  /* ---- and the map pushes open ---- */
+  /* Four insets, each interpolated from the box it opens in to 0 — the whole
+     viewport. */
+  .hero-map {
+    position: absolute;
+    left:   calc(var(--map-x) * (1 - var(--map-p)));
+    right:  calc(var(--side)  * (1 - var(--map-p)));
+    top:    calc(var(--map-y) * (1 - var(--map-p)));
+    bottom: calc(var(--s6)    * (1 - var(--map-p)));
+    width: auto; min-height: 0;
+  }
+  /* At full bleed the map runs UNDER the fixed bar, which is what full bleed
+     means — but the industry rail lives at the top of the map, so the bar was
+     sitting on top of it and the categories went out of reach exactly when the
+     map became the page. The rail comes down by the bar's own height as the map
+     opens, and the bar is at its condensed height by then (--hero-p is long
+     done), so those are the two rows it has to clear. */
+  .hero-map .bmap-rail {
+    top: calc(
+      var(--inset) +
+      (var(--topbar-h) + var(--topbar-pages-h)) * var(--map-p)
+    );
+  }
+
+  /* The frame goes with the box: at full bleed, a border and a radius would be
+     a window drawn round the whole screen. */
+  .hero-map .bmap {
+    border-radius: calc(var(--r-outer, 14px) * (1 - var(--map-p)));
+    border-width: calc(1.5px * (1 - var(--map-p)));
+  }
+
+  /* The section that follows rides up over the held map on its own edge-to-edge
+     paper, rather than the map jumping out from under it. */
+  .sec--hero + .sec {
+    position: relative; z-index: 2;
+    background: var(--paper);
+    box-shadow: 0 0 0 100vmax var(--paper);
+    clip-path: inset(0 -100vmax);
+  }
+}
+
+/* THE ONE PLACE A HEADING STAYS CENTRED ON A PHONE. The build left-aligns
+   headings at small widths (D10); the hero is the page announcing itself, and
+   a centred logo over a left-aligned headline reads as a mistake. Said out
+   loud so nothing else claims it. */
+@media (max-width: 899px) {
+  .sec--hero, .sec--hero h1 { text-align: center; }
+  .sec--hero h1 { max-width: none; }
+  :root { --bar-open: clamp(104px, 26vw, 140px); }
+
+  /* --t-display is the ONE type token the build's phone scale does not override
+     (app/globals.css, `@media (max-width: 560px)`), and that block says exactly
+     why it matters: every clamp bottoms out at phone widths, so what ships is
+     the DESKTOP MINIMUM, "which is why the headings read oversized". The hero
+     took --t-display straight, so its headline came out at that 56px floor on a
+     375px screen -- four lines, 215px of headline, and a ladder of 56 / 21 / 19
+     where the supporting line and the sentence under it were the same size.
+
+     These are the hero's own phone steps, pitched to the build's: the headline
+     above --t-h1 because it is the page announcing itself, the supporting line
+     at --t-h3 so it is clearly a step down from the headline and clearly a step
+     up from the 17px lede. */
+  .sec--hero { --h1-open: clamp(38px, 11vw, 56px); }
+
+  /* The bar's height was being reserved TWICE. Under 900px the build pads .col
+     to clear the fixed bar (app/globals.css), and .shell--hero above pads the
+     shell to clear the taller OPEN bar — so the headline opened 120px of empty
+     paper below where it should. The shell's reserve is the bigger of the two
+     and the one that is right here; this drops the other. */
+  .shell--hero > .col { padding-top: 0; }
+}
+
+/* ===================================== the stacked stage (phones) ========== */
+/* The same takeover as the desktop split, turned through ninety degrees: the copy
+   is pushed UP and off instead of sideways, and the map opens from the band below
+   it to the whole screen.
+
+   --copy-h is the one number CSS cannot derive here, because stacked, the map's
+   closed box begins below a headline whose height is whatever it wraps to.
+   components/bathurst/HeroStage.tsx measures it and publishes it.
+
+   The min-height is not decoration. Below about 680px of viewport there is no band
+   left for a map once the bar and the copy have taken their share, so those screens
+   keep the plain stack and reach the map by tapping it instead (the cover, in
+   app/google-footprint.css). */
+@media (max-width: 899px) and (min-height: 680px) {
+  .sec--hero {
+    --side: var(--gut);
+    /* The stage positions everything itself, so the bar needs clearing ONCE and
+       the shell's own reserve goes (below). Both of the bar's rows, no more. */
+    --bar-m: calc(var(--bar-open) + var(--topbar-pages-h));
+  }
+
+  /* These two live on the STAGE, not on the section, because --copy-h does:
+     HeroStage sets it on this element. A custom property's var()s are substituted
+     where it is DECLARED, so computing --map-y one level up on .sec--hero read a
+     --copy-h that is not in scope there and silently took the fallback -- which is
+     how the map came to sit 38px over the buttons. */
+  .hero-stage {
+    --copy-band: calc(var(--bar-m) + var(--copy-h, 300px));
+    --map-y: calc(var(--copy-band) + var(--s3));
+  }
+
+  body:has(.shell--hero) .shell--hero { padding-top: 0; }
+  .shell--hero > .col { padding-top: 0; }
+
+  .hero-stage {
+    /* Shorter than the desktop's: a phone is scrolled with a thumb, and a screen
+       and a half of hero before the page moves is a long way on one. */
+    --hero-open: 65svh;
+    --hero-hold: 30svh;
+    display: block;
+    height: calc(100svh + var(--hero-open) + var(--hero-hold));
+    width: 100cqi; margin-inline: calc(50% - 50cqi);
+  }
+  .hero-sticky { display: block; position: sticky; top: 0; height: 100svh; }
+
+  @supports (animation-timeline: scroll()) {
+    .hero-sticky {
+      animation: hero-open linear both;
+      animation-timeline: scroll();
+      animation-range: 0 var(--hero-open, 65svh);
+    }
+  }
+
+  /* Up and out, at full strength — the same refusal to fade as the desktop split.
+     It travels its whole band, so it is clear of the top rather than nearly clear. */
+  .hero-copy {
+    position: absolute;
+    left: var(--side); right: var(--side); top: var(--bar-m);
+    width: auto;
+    /* --s2 rather than --s3: every 8px off the four gaps here is 24px of map, and
+       on a phone the four pieces of this stack read as one block either way. */
+    gap: var(--s2);
+    transform: translateY(calc(var(--map-p) * -1 * var(--copy-band)));
+  }
+
+  .hero-map {
+    position: absolute;
+    left:   calc(var(--side) * (1 - var(--map-p)));
+    right:  calc(var(--side) * (1 - var(--map-p)));
+    top:    calc(var(--map-y) * (1 - var(--map-p)));
+    bottom: calc(var(--s3)   * (1 - var(--map-p)));
+    width: auto; min-height: 0;
+  }
+  .hero-map .bmap {
+    height: 100%;
+    border-radius: calc(var(--r-outer, 14px) * (1 - var(--map-p)));
+    border-width: calc(1.5px * (1 - var(--map-p)));
+  }
+  /* The rail clears the fixed bar once the map is under it, as on desktop — but
+     NOT when the map has been taken full screen, where it is above the bar and
+     there is nothing to clear. */
+  .hero-map .bmap:not(.is-full) .bmap-rail {
+    top: calc(var(--inset) + (var(--topbar-h) + var(--topbar-pages-h)) * var(--map-p));
+  }
+
+  /* BOXED, THE MAP HAS NO CHROME. The band a phone can spare is about 250px, and
+     nine category chips, an index, a recentre and a zoom pair inside that is not a
+     map with controls -- it is controls with a little map behind them. The cover
+     already says what the boxed map is for ("Tap to open the map"), so the chrome
+     arrives WITH the room to use it and the teaser stays a picture of the corridor.
+
+     :not(.is-full) because tapping through to full screen is the other way in, and
+     there the map is the whole screen with --map-p still at 0. */
+  .hero-map .bmap:not(.is-full) .bmap-rail,
+  .hero-map .bmap:not(.is-full) .bmap-ctrls {
+    opacity: var(--map-p);
+    transition: opacity .2s linear;
+  }
+
+  .sec--hero + .sec {
+    position: relative; z-index: 2;
+    background: var(--paper);
+    box-shadow: 0 0 0 100vmax var(--paper);
+    clip-path: inset(0 -100vmax);
+  }
+}
+
+/* The build draws its phone type scale at 560px, and so does the hero. */
+@media (max-width: 560px) {
+  .sec--hero {
+    --h1-open: 38px;
+    /* The build's own phone block drops the h1's .96 display leading because it
+       "closes up badly once a heading wraps to two or three lines at this
+       width". This headline wraps to three. Same reason, same fix. */
+    --h1-lead: 1.06;
+  }
+  /* 20px against the 17px lede. At --t-h4 it was 18px, a point off the sentence
+     below it, which is not a step -- it just looked like the lede had started
+     early. */
+  .hero-sub { font-size: var(--t-h3); }
+}
+
+/* A hero that moves under the reader for a screen and a half is exactly the
+   motion this is for. Snap the bar between its two states, and drop the stage
+   entirely: the copy and the map sit side by side, no sticky, no takeover,
+   nothing that moves on its own. */
+@media (prefers-reduced-motion: reduce) {
+  @supports (animation-timeline: scroll()) {
+    @keyframes hero-shrink {
+      0%, 49.9% { --hero-p: 0; }
+      50%, 100% { --hero-p: 1; }
+    }
+  }
+  /* Stacked, the stage simply stops being one: the copy and the map follow each
+     other down the page, which is what they do below 680px anyway. */
+  @media (max-width: 899px) {
+    .hero-stage {
+      display: grid; gap: var(--s5);
+      height: auto; width: auto; margin-inline: 0;
+    }
+    .hero-sticky { display: grid; gap: var(--s5); position: static; height: auto; animation: none; }
+    .hero-copy { position: static; width: auto; transform: none; }
+    .hero-map {
+      position: static; width: 100%;
+      --gf-h: clamp(380px, 56svh, 620px); min-height: clamp(380px, 56svh, 620px);
+    }
+    .hero-map .bmap { height: var(--gf-h); border-radius: var(--r-outer, 14px); border-width: 1.5px; }
+    .sec--hero + .sec { box-shadow: none; clip-path: none; }
+    body:has(.shell--hero) .shell--hero {
+      padding-top: calc(var(--bar-open) + var(--topbar-pages-h) + var(--s5));
+    }
+  }
+
+  @media (min-width: 900px) {
+    .hero-stage {
+      display: grid; gap: var(--s5);
+      height: auto; width: auto; margin-inline: 0;
+    }
+    .hero-sticky {
+      display: grid; position: static; height: auto; animation: none;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      column-gap: var(--s5); align-items: center;
+    }
+    .hero-copy { position: static; width: auto; transform: none; }
+    .hero-map {
+      position: static; width: 100%;
+      --gf-h: clamp(420px, 58svh, 620px); min-height: clamp(420px, 58svh, 620px);
+    }
+    .hero-map .bmap { border-radius: var(--r-outer, 14px); border-width: 1.5px; }
+    .sec--hero + .sec { box-shadow: none; clip-path: none; }
+  }
+}

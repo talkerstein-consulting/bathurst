@@ -19,7 +19,11 @@
 */
 
 /* The section sits in the page column (.shell / .col in app/globals.css), so the gutter is
-   the page's and the map simply fills what the column gives it. */
+   the page's and the map simply fills what the column gives it.
+
+   This is an OVERRIDE, not the default. The default lives in the `height` fallback on .bmap
+   below, so the map box is correct on its own — the hero renders it with no .gf around it
+   (app/hero.css) and sets its own --gf-h for the column it sits in. */
 .gf { --gf-h: clamp(460px, 76svh, 760px); }
 
 /* ===========================================================================
@@ -41,10 +45,27 @@
   --btn: 40px;               /* the operating buttons; 44 on phones, the touch target */
   --hair: 1.5px;
   --r-btn: 10px;
-  --dock-w: clamp(260px, 34%, 400px);
+  /* The docked sheet. The percentage already resolves against the map's own box; the floor
+     is what had to come down — 260px of sheet on a 700px map in the hero column is the sheet
+     eating the map. Mirrored by dockW() in GoogleFootprint.tsx, which does the pan maths. */
+  --dock-w: clamp(200px, 34%, 400px);
+
+  /* THE MAP MEASURES ITSELF, NOT THE WINDOW.
+
+     Every narrow-mode rule in this sheet used to be @media (max-width: 760px) — a question
+     about the WINDOW — while the component asked `box.clientWidth <= 760`, a question about
+     the ELEMENT. The two agree only while the map is the width of the page, which it was
+     until the hero put it in 3/5 of the shell: there the window said desktop and the
+     component said phone, and the chrome split down the middle.
+
+     container-type: inline-size makes the box queryable, so the @container blocks below ask
+     the same question the JS does. 760px in one place is 760px in the other; see NARROW in
+     GoogleFootprint.tsx. */
+  container-type: inline-size;
+  container-name: bmap;
 
   position: relative;
-  height: var(--gf-h);
+  height: var(--gf-h, clamp(460px, 76svh, 760px));
   width: 100%;
   background: var(--paper);
   border: var(--hair) solid var(--ink-20);
@@ -220,10 +241,21 @@
 }
 .bchip.is-on .bchip-dot { background: var(--sea); }
 
-/* Desktop: the row is centred and fits, so the paddles are two dead controls. Phones: three of
-   the nine industries fit a 375px screen, so the chevrons are the only advertised way to reach
-   the other six — a swipe on an unmarked row is not one. */
+/* The paddles are two dead controls only while the whole row fits, which it does from about
+   1100px of MAP (nine chips at ~115px plus the gaps and the two paddles' room). Below that the
+   row is left-aligned and scrolls, and the chevrons are the only advertised way to reach the
+   chips past the edge — a swipe on an unmarked row is not one.
+
+   This used to be the phone rule alone, so in the hero's boxed map — 3/5 of the shell, around
+   840px — the row ran off the right edge with nothing to say so and four of the nine
+   categories were simply unreachable. It is the map's own width, as every rule here is. */
 .bbtn-paddle { display: none; }
+
+@container bmap (max-width: 1100px) {
+  .bmap-rail { justify-content: flex-start; }
+  .bmap-chips { justify-content: flex-start; }
+  .bbtn-paddle { display: grid; }
+}
 
 /* ===========================================================================
    The control column, and the foot readout
@@ -335,11 +367,18 @@
 .bmap-state--bad a { color: var(--ink); }
 
 /* ===========================================================================
-   Phones
+   A NARROW MAP
+
+   Not "phones" — a narrow BOX. These rules fire whenever the map itself is 760px or less,
+   whether that is a 375px phone or the hero's 3/5 column on a desktop. The container cannot
+   reach back out to .gf, so the height is set on the box.
    ========================================================================= */
 
-@media (max-width: 760px) {
-  .gf { --gf-h: 82svh; }
+@container bmap (max-width: 760px) {
+  /* Tall enough to be a map, never taller than most of the window. 160cqw is the box's own
+     width and a half, which on a phone lands where the old 82svh did and in a column gives a
+     portrait map rather than a letterbox. */
+  .bmap { height: max(420px, min(78svh, 160cqw)); }
   .bmap { --btn: 44px; --inset: 8px; }
 
   /* the rail is left-aligned and scrolls, and the paddles are how the other six are reached */
@@ -588,8 +627,8 @@
 .bview-prev { left: var(--s2); }
 .bview-next { right: var(--s2); }
 
-@media (max-width: 760px) {
-  /* a phone sheet is narrow: two tiles a row */
+@container bmap (max-width: 760px) {
+  /* a narrow sheet: two tiles a row */
   .bgal { grid-template-columns: repeat(2, 1fr); }
   .bview-go { width: 36px; height: 36px; }
   .bview-stage img, .bview-stage video { max-height: 60svh; }
@@ -605,9 +644,50 @@
 .bsheet-h--place .bsheet-back { margin-top: 0; }
 .bsheet-h--place .bsheet-eyebrow { text-align: right; }
 
-@media (max-width: 760px) {
+@container bmap (max-width: 760px) {
   /* An open client has a panel's worth of content — gallery, head, tabs, reviews — so it takes
      more of the map than the index does, and the map keeps a band to show the pin in. */
   .bmap-panel--place { height: 72%; }
   .bsheet-h--place { padding-block: 10px; }
+}
+
+
+/* ===========================================================================
+   NARROW ONLY: the map taken full screen
+
+   The cover is the affordance and the guard in one. In a phone column the map is
+   a window with nine categories, an index and a place sheet trying to live inside
+   it; the cover says the whole screen is available and, until it is taken, keeps
+   a one-finger drag meant for the PAGE from being read as a pan on the map.
+   ========================================================================= */
+
+.bmap-cover {
+  position: absolute; inset: 0; z-index: 6;
+  display: grid; align-items: end; justify-items: center;
+  padding-bottom: calc(var(--inset) + 28px);
+  border: 0; background: none; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.bmap-cover-tag {
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 40px; padding: 0 16px;
+  border: var(--hair) solid var(--ink-20);
+  border-radius: 999px;
+  background: var(--sea);
+  font: 500 14px/1 var(--body);
+  color: var(--ink);
+}
+.bmap-cover-tag svg { width: 18px; height: 18px; }
+.bmap-cover:focus-visible { outline: 2px solid var(--flame); outline-offset: -4px; }
+
+/* Full screen. Fixed, so it is the window rather than the column, and above the
+   site's own fixed bar -- a map you cannot see the top of is not full screen. */
+.bmap.is-full {
+  position: fixed; inset: 0; z-index: 200;
+  height: 100svh; width: 100%;
+  border: 0; border-radius: 0;
+  /* Nothing is between the map and the hardware now, so the chrome has to clear
+     the notch and the home indicator itself -- boxed, the page's gutter did it. */
+  --inset: max(8px, env(safe-area-inset-top, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }

@@ -1,0 +1,61 @@
+/* ============================================================================
+   TCG Bathurst — Tailwind v4 theme bridge.
+   For a Tailwind v4 build only. Import tokens.css first, then this; the
+   @theme block turns the same variables into utilities (bg-sea, text-steel,
+   rounded-card, p-s4, font-head, …). No tailwind.config.js needed.
+
+       @import "tailwindcss";
+       @import "../../brand/tokens.css";
+       @import "../../brand/tailwind.theme.css";
+   ========================================================================== */
+
+@theme {
+  --color-sea:       #F3F7F3;
+  --color-steel:     #19254A;
+  --color-orange:    #B3530E;
+  --color-green:     #1E7A4C;
+  --color-plate:     #E7EAEE;
+  --color-steel-70:  rgb(25 37 74 / .70);
+  --color-steel-55:  rgb(25 37 74 / .55);
+  --color-steel-35:  rgb(25 37 74 / .35);
+  --color-steel-20:  rgb(25 37 74 / .20);
+  --color-steel-12:  rgb(25 37 74 / .12);
+  --color-steel-06:  rgb(25 37 74 / .06);
+  --color-orange-35: rgb(179 83 14 / .35);
+  --color-orange-12: rgb(179 83 14 / .12);
+
+  --font-head:   "Cheltenham Cond", Georgia, "Times New Roman", serif;
+  --font-body:   "Jost", Futura, "Century Gothic", "Trebuchet MS", sans-serif;
+  --font-script: "Slowly Signature", "Brush Script MT", cursive;
+
+  --text-display: clamp(56px, 9.5vw, 116px);
+  --text-h1:      clamp(42px, 6.4vw, 82px);
+  --text-h2:      clamp(32px, 4.2vw, 56px);
+  --text-h3:      clamp(25px, 2.8vw, 38px);
+  --text-h4:      clamp(21px, 2.0vw, 27px);
+  --text-h5:      20px;
+  --text-lede:    19px;
+  --text-body:    17px;
+  --text-small:   15px;
+  --text-caption: 13px;
+  --text-micro:   11px;
+
+  --radius-frame: 18px;
+  --radius-card:  16px;
+  --radius-btn:   10px;
+  --radius-art:   10px;
+  --radius-inner:  6px;
+  --radius-pill:  99px;
+
+  --spacing-s1: 8px;
+  --spacing-s2: 16px;
+  --spacing-s3: 24px;
+  --spacing-s4: 32px;
+  --spacing-s5: 48px;
+  --spacing-s6: 64px;
+  --spacing-s7: 104px;
+  --spacing-gut: 28px;
+
+  --ease-brand:     cubic-bezier(.65, 0, .35, 1);
+  --ease-brand-out: cubic-bezier(.22, 1, .36, 1);
+}

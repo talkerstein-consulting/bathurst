@@ -1,0 +1,204 @@
+/* ============================================================================
+   TCG Bathurst — base layer. Optional, but it is what makes a bare page look
+   like the brand before a single component is written. Import after tokens.css.
+   ========================================================================== */
+
+* { box-sizing: border-box; }
+
+/* --------------------------------------------------------------- reset ---
+   The Next app gets this free from Tailwind's preflight (globals.css opens
+   with `@import "tailwindcss"`). This folder has no framework, so it must say
+   it itself — and it MUST, because a native <button> keeps its platform
+   appearance and then draws a grey box no author border or background can
+   remove. That is a filled control, which this system does not have. */
+button, input, select, textarea, optgroup {
+  font: inherit; color: inherit;
+  margin: 0;
+  background: transparent;
+  border: 0 solid;
+}
+button, [type="button"], [type="reset"], [type="submit"] {
+  -webkit-appearance: none; appearance: none;
+  background-image: none;
+  cursor: pointer;
+}
+button:disabled, [disabled] { cursor: default; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 400 var(--t-body)/1.6 var(--body);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* paper grain: fixed, never scrolls, never takes a click */
+body::after {
+  content: "";
+  position: fixed; inset: 0; z-index: 200; pointer-events: none;
+  opacity: calc(var(--grain) * .85);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
+}
+
+h1, h2, h3, h4, h5 {
+  font-family: var(--head); font-weight: 700;
+  letter-spacing: var(--track-head); text-wrap: balance; margin: 0;
+}
+h1 { font-size: var(--t-h1); }
+h2 { font-size: var(--t-h2); }
+h3 { font-size: var(--t-h3); }
+h4 { font-size: var(--t-h4); }
+h5 { font-size: var(--t-h5); }
+
+p  { margin: 0; }
+a  { color: var(--orange); }
+ul, ol { margin: 0; padding: 0; list-style: none; }
+img { display: block; max-width: 100%; }
+
+:focus-visible { outline: var(--outer-stroke) solid var(--orange); outline-offset: 3px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important; scroll-behavior: auto !important;
+  }
+}
+
+/* ------------------------------------------------------------- primitives -- */
+
+/* the page column every build shares */
+.shell {
+  max-width: var(--shell-max); margin: 0 auto;
+  padding-left:  max(var(--gut), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--gut), env(safe-area-inset-right, 0px));
+}
+.col { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--col-gap); min-width: 0; }
+
+/* Printed rules. A rule is PRINTED, so it is a filled band run through the
+   grunge filter — not a border-top, which renders clean and reads as a browser
+   default beside every other line on the page. Needs the #grunge defs in the
+   document (cta.js / frame.js inject them).
+
+   The band IS the element: no ::before. An <hr> carries `overflow: hidden` in
+   the UA sheet, so a zero-height rule with an absolutely positioned pseudo
+   clips its own band away and draws nothing at all. */
+.rule-sec, .rule-mod, .hairline {
+  border: 0; display: block;
+  background: var(--ink); filter: url(#grunge);
+  margin: var(--rule-lead) 0 var(--rule-trail);
+}
+.rule-sec { height: var(--rule-sec); }
+.rule-mod { height: var(--rule-mod); }
+.hairline { height: var(--hairline); background: var(--steel-35); margin: 0; }
+
+/* The wrapper form, as the build uses it: a rule drawn ON a content block
+   rather than as a standalone element. The parent supplies the height. */
+.rule { position: relative; }
+.rule::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0;
+  height: var(--hairline); background: var(--steel-35); filter: url(#grunge);
+}
+
+/* CTAs are NOT here. The control in this system is a drawn line, not a CSS
+   border, so it needs its own stylesheet and a little geometry: see cta.css
+   and cta.js. Do not reach for `border: 1px solid` on a button. */
+
+/* ----------------------------------------------------------------- chip --
+   DO NOT define a global `.chip`. The name is TAKEN: in this codebase `.chip`
+   is the map's industry filter (site/app/bathurst-map.css), a PRESSABLE
+   control carrying aria-pressed, its own 56/36px height, its own type size and
+   a per-industry pin colour. A second global `.chip` reaches straight into
+   that row and restyles it — which has already happened once; the warning is
+   written into globals.css:1250.
+
+   The D05 read-only verifier is a DIFFERENT object and gets a different name.
+   It has no implementation in the shipped build, so unlike everything else in
+   this folder it is NOT a port — it is new, and marked as such. Treat it as a
+   proposal until it ships somewhere. The rule it answers is real: a verifier
+   must never look pressable.                                                  */
+.verifier {
+  display: inline-flex; align-items: center; gap: var(--s1);
+  font: 500 var(--t-micro)/1.4 var(--body);
+  letter-spacing: .12em; text-transform: uppercase;
+  padding: 6px var(--s2);
+  border-radius: var(--r-pill);
+  border: var(--hairline) solid var(--steel-20);
+  color: var(--steel-70);
+  cursor: default;
+}
+/* No hover, no focus, no pointer. If you find yourself adding one, you want a
+   control, and a control in this system sprouts — see cta.css. */
+
+/* ----------------------------------------------------------------- card --
+   Art on top, a body that takes the slack, an action pinned to the bottom edge,
+   so every card in a row ends on the same line.
+
+   NO border, no fill, no padding and NO RADIUS of its own: the card sits on the
+   page's own ground. (The radius tokens are for boxes that draw themselves —
+   a frame, a button, an art slot. A card is not one of them.)
+
+   The whole card is the click target, but `.card-cta` stays the one real link
+   and its ::after spans the card: one tab stop, one accessible name, no nested
+   interactives. The focus ring moves onto the card, so keyboard focus shows the
+   area that actually responds. `.card-cta` itself lives in cta.css.           */
+.card {
+  display: grid; grid-template-rows: auto 1fr auto;
+  gap: var(--s3); min-width: 0; height: 100%;
+  position: relative;
+}
+.card-cta::after { content: ""; position: absolute; inset: 0; }
+.card:hover .card-cta { color: var(--orange); }
+.card-cta:focus-visible { outline: none; }
+.card:has(.card-cta:focus-visible) {
+  outline: var(--outer-stroke) solid var(--orange); outline-offset: 4px;
+}
+
+/* A fixed height, not a ratio: the columns are not all the same width, and a
+   ratio turns the extra width of the outer ones into extra height. */
+.card-art { height: var(--card-art-h); aspect-ratio: auto; }
+.card-art:has(.card-shot) { overflow: hidden; background: var(--plate); }
+.card-art > img { width: 100%; height: 100%; object-fit: cover; }
+
+.card-body { display: grid; gap: 10px; align-content: start; }
+.card-act  { display: flex; align-items: flex-end; }
+.card-title {
+  font: 400 var(--t-h4)/1.12 var(--head);
+  letter-spacing: var(--track-head); text-wrap: balance;
+}
+.card-dek { font-size: var(--t-small); line-height: 1.6; color: var(--steel-70); }
+
+/* Four to a row, hairline-divided in the gutter. The dividers are drawn through
+   the grunge filter, like every other line in the system. */
+.card-row {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0;
+  align-items: stretch;
+}
+.card-row > * { position: relative; padding: 0 var(--rule-x); min-width: 0; display: grid; }
+.card-row > * + *::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0;
+  width: var(--hairline); background: var(--steel-20); filter: url(#grunge);
+}
+/* The outer columns bleed to the page gutter so the row aligns with everything
+   above it — but NOT in a framed row, where each card draws its own box and
+   every edge has to agree. */
+.card-row:not(.card-row--framed) > *:first-child { padding-left: 0; }
+.card-row:not(.card-row--framed) > *:last-child  { padding-right: 0; }
+/* Two lines reserved for the headline in a four-up row, used or not: one card
+   wraps and the others do not, and without the reserve the row reads crooked
+   across the middle. */
+.card-row--framed .card-title { min-height: 2.24em; }
+
+/* Framed boxes are NOT here either. A frame is the DOUBLE line — two
+   concentric drawn rects, 4px apart — not a CSS border. See frame.css and
+   frame.js. Do not reach for `border: 1px solid` on a box. */
+
+/* text helpers */
+.lede    { font-size: var(--t-lede); color: var(--steel-70); }
+.small   { font-size: var(--t-small); }
+.caption { font-size: var(--t-caption); color: var(--steel-55); }
+.micro   { font-size: var(--t-micro); letter-spacing: .08em; text-transform: uppercase; color: var(--steel-55); }
+.script  { font-family: var(--script); font-size: var(--t-script); }
+.ok      { color: var(--green); }

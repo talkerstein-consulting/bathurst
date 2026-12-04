@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TCG Bathurst — style guide</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="type.css">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="cta.css">
+<link rel="stylesheet" href="frame.css">
+<link rel="stylesheet" href="grid.css">
+<link rel="stylesheet" href="nav.css">
+<link rel="stylesheet" href="hero.css">
+<style>
+  .shell { padding-block: var(--s6) var(--s7); }
+  section { display: grid; gap: var(--s3); }
+  .sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; }
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--s2); }
+  .sw { border-radius: var(--r-card); border: var(--hairline) solid var(--steel-20); overflow: hidden; }
+  .sw b { display: block; height: 92px; }
+  .sw .meta { padding: 12px 14px; display: grid; gap: 3px; }
+  .sw code { font: 400 var(--t-caption)/1.4 ui-monospace, monospace; color: var(--steel-70); }
+  .rows { display: grid; gap: var(--s2); }
+  .specimen { display: grid; gap: 4px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--s4); }
+  .scale { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: var(--s2); }
+  .box { background: var(--steel-12); border-radius: var(--r-inner); }
+  .radius-demo { display: flex; gap: var(--s2); flex-wrap: wrap; }
+  .radius-demo div { width: 104px; height: 104px; border: var(--outer-stroke) solid var(--steel-35); display: grid; place-items: center; font-size: var(--t-caption); color: var(--steel-70); }
+  .do { display: grid; gap: var(--s1); }
+  .do b { color: var(--green); } .dont b { color: var(--orange); }
+</style>
+</head>
+<body>
+<div class="shell col">
+
+  <header class="hero" id="mast-block">
+    <img class="hero-mark" src="logo/tcg-icon.svg" alt="" aria-hidden="true">
+    <img class="hero-word" src="logo/tcg-text.svg" alt="TCG">
+    <h1 class="hero-h">Style guide</h1>
+    <p class="lede hero-lede">One folder, one set of values. Every build follows it, whatever the stack.
+      Scroll &mdash; the mark and the headline shrink to the measures the condensed bar carries.</p>
+    <div class="cta-row">
+      <a class="sprout btn primary" href="#the-rules"><span class="label" aria-hidden="true"><span>Read the rules</span><span>Read the rules</span></span></a>
+      <a class="sprout btn" href="#tokens"><span class="label" aria-hidden="true"><span>Tokens</span><span>Tokens</span></span></a>
+    </div>
+  </header>
+  <hr class="rule-sec">
+
+  <section id="tokens">
+    <div class="sec-head"><h2>Colour</h2><p class="caption">Orange is operable. Green is confirmation. Nothing else.</p></div>
+    <div class="swatches">
+      <div class="sw"><b style="background:var(--sea)"></b><div class="meta"><strong>Sea Breeze</strong><code>--sea · #F3F7F3</code><span class="caption">paper</span></div></div>
+      <div class="sw"><b style="background:var(--steel)"></b><div class="meta"><strong>Steel</strong><code>--steel · #19254A</code><span class="caption">ink, rules, all text</span></div></div>
+      <div class="sw"><b style="background:var(--orange)"></b><div class="meta"><strong>Muted Orange</strong><code>--orange · #B3530E</code><span class="caption">operable only</span></div></div>
+      <div class="sw"><b style="background:var(--green)"></b><div class="meta"><strong>Green</strong><code>--green · #1E7A4C</code><span class="caption">accepted, booked, paid</span></div></div>
+      <div class="sw"><b style="background:var(--plate)"></b><div class="meta"><strong>Plate</strong><code>--plate · #E7EAEE</code><span class="caption">under imagery</span></div></div>
+    </div>
+    <p class="micro">Tints</p>
+    <div class="swatches">
+      <div class="sw"><b style="background:var(--steel-70)"></b><div class="meta"><code>--steel-70</code><span class="caption">secondary text</span></div></div>
+      <div class="sw"><b style="background:var(--steel-55)"></b><div class="meta"><code>--steel-55</code><span class="caption">captions</span></div></div>
+      <div class="sw"><b style="background:var(--steel-35)"></b><div class="meta"><code>--steel-35</code><span class="caption">disabled</span></div></div>
+      <div class="sw"><b style="background:var(--steel-20)"></b><div class="meta"><code>--steel-20</code><span class="caption">hairlines</span></div></div>
+      <div class="sw"><b style="background:var(--steel-12)"></b><div class="meta"><code>--steel-12</code></div></div>
+      <div class="sw"><b style="background:var(--steel-06)"></b><div class="meta"><code>--steel-06</code></div></div>
+    </div>
+    <hr class="rule-mod">
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>Type</h2><p class="caption">Leading follows size inversely. Book by default, Bold to announce.</p></div>
+    <div class="rows">
+      <div class="specimen"><span class="micro">.t-display &middot; 700 &middot; lh .96 &middot; announce</span><span class="t-display">Display</span></div>
+      <div class="specimen"><span class="micro">.t-h1 &middot; 700 &middot; lh .96 &middot; announce</span><span class="t-h1">Heading one</span></div>
+      <div class="specimen"><span class="micro">.t-h2 &middot; 700 &middot; lh 1 &middot; max 24ch &middot; tracking &minus;.01em</span><span class="t-h2">Heading two, capped at twenty-four characters so a headline is read in one go</span></div>
+      <div class="specimen"><span class="micro">.t-h3 &middot; 400 Book &middot; lh 1.05</span><span class="t-h3">Heading three</span></div>
+      <div class="specimen"><span class="micro">.t-h4 / .card-title &middot; 400 Book &middot; lh 1.12</span><span class="t-h4">Heading four</span></div>
+      <div class="specimen"><span class="micro">.t-h5 &middot; 400 Book &middot; lh 1.1</span><span class="t-h5">Heading five</span></div>
+      <div class="specimen"><span class="micro">.t-script &middot; signature lines only</span><span class="t-script">Sean Talkerstein</span></div>
+      <div class="specimen"><span class="micro">.lede &middot; 19px &middot; lh 1.55 &middot; max 38em</span><p class="lede">A lede carries the one sentence that follows a heading, and it is set in the body face at nineteen on a 1.55 leading.</p></div>
+      <div class="specimen"><span class="micro">.t-body &middot; 17px &middot; lh 1.6 &middot; max 36em</span><p class="t-body">Body copy. Seventeen on a 1.6 leading, in Jost, Steel on Sea Breeze. The measure is capped at 36em so a paragraph never runs the full column.</p></div>
+      <div class="specimen"><span class="micro">.t-small &middot; 15px &middot; lh 1.5 &middot; max 34em</span><p class="t-small">Small &mdash; dek, metadata, list items.</p></div>
+      <div class="specimen"><span class="micro">.t-caption &middot; 13px &middot; lh 1.45</span><p class="t-caption">Caption &mdash; under imagery, beside figures.</p></div>
+      <div class="specimen"><span class="micro">.kicker &middot; 11px &middot; .16em &middot; the eyebrow</span><span class="kicker">Kicker</span></div>
+    </div>
+    <p class="micro" style="margin-top:var(--s4)">The relationship, stated</p>
+    <p class="t-body">The bigger the type, the tighter it is set: <code>.96</code> at display, <code>1</code> at the section head,
+      <code>1.12</code> on a card title, <code>1.6</code> at body. Never set a heading at 1.4, never set body at 1.1. Weight runs the
+      other way: Bold announces (display, h1, h2) and everything below it is Book 400 &mdash; setting all of it Bold is the fastest way
+      to make the page look like another brand.</p>
+    <p class="t-caption" style="max-width:68ch"><strong>Flagged:</strong> <code>--track-head</code> is a flat &minus;1px, which is
+      &minus;.018em at 56px but &minus;.053em at 19px &mdash; so smaller headings are set tighter, and at 700 on the condensed cut they
+      close up between round letters. The build answers this with &minus;.01em on its section head; that is applied here to
+      <code>.t-h2</code> and below.</p>
+    <hr class="rule-mod">
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>The line system</h2><p class="caption">Nothing here is a CSS border. Every line is drawn, through the grunge filter.</p></div>
+    <p class="micro">The double border — outer 1.5px, inner 0.5px, 4px of air between</p>
+    <div class="grid-2">
+      <div class="frame pad">
+        <p class="micro">.frame</p>
+        <h4 style="margin-top:var(--s1)">The double line</h4>
+        <p class="small" style="color:var(--steel-70);margin-top:var(--s1)">Two concentric rects. Each one&rsquo;s <code>rx</code> is <code>R &minus; inset</code>, so the pair stays concentric at the corners.</p>
+      </div>
+      <div class="frame accent pad">
+        <p class="micro">.frame.accent</p>
+        <h4 style="margin-top:var(--s1)">Orange — operable only</h4>
+        <p class="small" style="color:var(--steel-70);margin-top:var(--s1)">The accent flips <code>--ink</code>. Never on something that cannot be pressed.</p>
+      </div>
+      <div class="single pad">
+        <p class="micro">.single</p>
+        <h4 style="margin-top:var(--s1)">One line</h4>
+        <p class="small" style="color:var(--steel-70);margin-top:var(--s1)">A single stroke at <code>--outer-stroke</code>, no inset pair.</p>
+      </div>
+      <div class="single hair pad">
+        <p class="micro">.single.hair</p>
+        <h4 style="margin-top:var(--s1)">One hairline</h4>
+        <p class="small" style="color:var(--steel-70);margin-top:var(--s1)">The same, dropped to <code>--hairline</code>.</p>
+      </div>
+    </div>
+    <p class="micro" style="margin-top:var(--s3)">Printed rules — filled bands, not borders</p>
+    <div class="rows">
+      <div><p class="caption">--rule-sec · 3px · section</p><hr class="rule-sec" style="margin-block:8px 0"></div>
+      <div><p class="caption">--rule-mod · 2px · module</p><hr class="rule-mod" style="margin-block:8px 0"></div>
+      <div><p class="caption">--hairline · 1px · divider</p><hr class="hairline" style="margin-block:8px 0"></div>
+    </div>
+    <p class="caption" style="max-width:68ch">A frame holding an image must never set <code>overflow: hidden</code> — the outer stroke sits 1.5px
+      outside the padding box and would be clipped. Clip the image instead.</p>
+    <hr class="rule-mod">
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>Radius</h2><p class="caption">Nothing in this system has a square corner.</p></div>
+    <div class="radius-demo">
+      <div style="border-radius:var(--r-frame)">frame 18</div>
+      <div style="border-radius:var(--r-card)">card 16</div>
+      <div style="border-radius:var(--r-btn)">btn 10</div>
+      <div style="border-radius:var(--r-art)">art 10</div>
+      <div style="border-radius:var(--r-inner)">inner 6</div>
+      <div style="border-radius:var(--r-pill)">pill 99</div>
+    </div>
+    <hr class="rule-mod">
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>Space</h2><p class="caption">Eight steps, and nothing between them.</p></div>
+    <div class="scale">
+      <div><p class="micro">s1 · 8</p><div class="box" style="height:var(--s1)"></div></div>
+      <div><p class="micro">s2 · 16</p><div class="box" style="height:var(--s2)"></div></div>
+      <div><p class="micro">s3 · 24</p><div class="box" style="height:var(--s3)"></div></div>
+      <div><p class="micro">s4 · 32</p><div class="box" style="height:var(--s4)"></div></div>
+      <div><p class="micro">s5 · 48</p><div class="box" style="height:var(--s5)"></div></div>
+      <div><p class="micro">s6 · 64</p><div class="box" style="height:var(--s6)"></div></div>
+      <div><p class="micro">s7 · 104</p><div class="box" style="height:var(--s7)"></div></div>
+    </div>
+    <p class="caption">Gutter <code>--gut</code> 28px · column <code>--shell-max</code> 1460px · section gap <code>--col-gap</code> 64px.</p>
+    <hr class="rule-mod">
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>CTAs</h2><p class="caption">The outline is a drawn line, not a border. Hover one.</p></div>
+    <div class="cta-row">
+      <button class="sprout btn primary"><span class="label" aria-hidden="true"><span>Book an assessment</span><span>Book an assessment</span></span></button>
+      <button class="sprout btn"><span class="label" aria-hidden="true"><span>Secondary</span><span>Secondary</span></span></button>
+      <button class="sprout btn sm"><span class="label" aria-hidden="true"><span>Small</span><span>Small</span></span></button>
+      <button class="sprout btn underlined"><span class="label" aria-hidden="true"><span>Underlined</span><span>Underlined</span></span></button>
+      <button class="sprout btn icon" aria-label="Next"><span class="label" aria-hidden="true"><span>&rsaquo;</span><span>&rsaquo;</span></span></button>
+    </div>
+    <div class="cta-row" style="align-items:center">
+      <button class="sprout btn cta--light"><span class="label" aria-hidden="true"><span>Light, on a card</span><span>Light, on a card</span></span></button>
+      <a class="card-cta" href="#">Card CTA — the label is the control</a>
+      <button class="sprout btn is-ok"><span class="label" aria-hidden="true"><span>&check; Booked</span><span>&check; Booked</span></span></button>
+    </div>
+    <div>
+      <button class="sprout btn is-off" aria-disabled="true"><span class="label" aria-hidden="true"><span>Disabled</span><span>Disabled</span></span></button>
+      <p class="why" hidden>Pick a date first.</p>
+    </div>
+    <p class="caption" style="max-width:68ch">A transparent border reserves the stroke's space; an SVG over it draws a resting hairline
+      and 3–7 heavy dashes, each seeded at a random point on the perimeter. On hover or focus they grow to meet each other over
+      <code>--cta-draw</code> and the ring closes, while the label tumbles to its twin. Every path goes through the grunge filter,
+      so the line is printed rather than vector-clean. Press the disabled one — <code>aria-disabled</code>, not the native
+      attribute, so the press still arrives and answers with a reason.</p>
+    <hr class="rule-mod">
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>Verifiers</h2><p class="caption">Read-only. They must not look clickable.</p></div>
+    <div style="display:flex;gap:var(--s1);flex-wrap:wrap">
+      <span class="verifier">Licensed</span><span class="verifier">Insured</span>
+      <span class="verifier">25 years on Bathurst</span><span class="verifier">4.9 &#9733; Google</span>
+    </div>
+    <p class="caption" style="max-width:68ch"><strong>Not <code>.chip</code></strong> — that name is the map's industry filter, a
+      pressable control with <code>aria-pressed</code> and a per-industry pin colour. A second global <code>.chip</code> restyles that
+      row; it has happened once already. This is also the one component here that is <strong>not</strong> ported from the build —
+      nothing ships a read-only verifier yet, so treat it as a proposal.</p>
+    <hr class="rule-mod">
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>Card and frame</h2><p class="caption">The card draws nothing. No border, no fill, no padding, no radius.</p></div>
+    <div class="grid-2">
+      <article class="card">
+        <div class="card-art" style="background:var(--plate)"></div>
+        <div class="card-body">
+          <p class="micro">Case study</p>
+          <h3 class="card-title">The headline is Book, not Bold</h3>
+          <p class="card-dek">Art, a body that takes the slack, an action pinned to the bottom edge — so every card in a row ends on the same line by construction.</p>
+        </div>
+        <div class="card-act"><a class="card-cta" href="#">Read on</a></div>
+      </article>
+      <div class="frame pad">
+        <p class="micro">.frame — beside a card, for contrast</p>
+        <h3 style="margin-top:var(--s1)">A frame draws itself</h3>
+        <p class="small" style="color:var(--steel-70);margin-top:var(--s1)">The card beside it draws nothing and sits on the page&rsquo;s ground. This one carries its own double line, its own <code>--sea</code> fill and <code>--r-frame</code>. Nested elements step the radius down, never up.</p>
+      </div>
+    </div>
+    <hr class="rule-mod">
+  </section>
+
+  <section>
+    <div class="sec-head"><h2 id="the-rules">Do · Don't</h2></div>
+    <div class="grid-2">
+      <div class="do">
+        <p class="micro" style="color:var(--green)">Do</p>
+        <p class="small">Write against the variables. Keep orange for what can be pressed. Give every box a radius. Ship loading, empty and error states inside the component's own card.</p>
+      </div>
+      <div class="do dont">
+        <p class="micro" style="color:var(--orange)">Don't</p>
+        <p class="small">Don't add a hex, a px font-size, a radius or an easing curve that isn't in the tokens. Don't fill a button. Don't colour a divider orange. Don't build a dark mode.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>The colonnade</h2><p class="caption">Equal columns, no gap, a hairline in the gutter. The divider is the gap.</p></div>
+    <div class="colonnade colonnade--4">
+      <div><span class="kicker">01</span><h4 class="t-h4">Professional design</h4><p class="t-small">Each column takes <code>--rule-x</code> of padding, so the air either side of a divider is equal by construction.</p></div>
+      <div><span class="kicker">02</span><h4 class="t-h4">Services &amp; products</h4><p class="t-small">The first column drops its left padding and the last its right, so the row aligns with the heading above it.</p></div>
+      <div><span class="kicker">03</span><h4 class="t-h4">Customer inquiries</h4><p class="t-small">A grid gap plus a border would give two measures of air on one page. There is only the divider.</p></div>
+      <div><span class="kicker">04</span><h4 class="t-h4">Local visibility</h4><p class="t-small">Four becomes two at 1080px and one at 760px, where the line lies down above each block.</p></div>
+    </div>
+    <p class="micro" style="margin-top:var(--s4)">Three up &mdash; same rules, different count</p>
+    <div class="colonnade colonnade--3">
+      <div><h4 class="t-h4">Starter</h4><p class="t-small">Nothing changes but <code>--cols</code>.</p></div>
+      <div><h4 class="t-h4">Business</h4><p class="t-small">The dividers follow.</p></div>
+      <div><h4 class="t-h4">Storefront</h4><p class="t-small">So does the bleed.</p></div>
+    </div>
+    <hr class="rule-mod">
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>Article</h2><p class="caption">A column of prose on the page&rsquo;s ground. The measure does the containing, not a box.</p></div>
+    <div class="article">
+      <span class="kicker">How it works</span>
+      <h3 class="t-h3">The measure does the containing</h3>
+      <p>An article is capped at 36em and sits on the page&rsquo;s own ground &mdash; no box, no fill, no border. Paragraphs take <code>--s2</code> from each other, which is closer than the <code>--s3</code> the grid uses, so a run of prose reads as one block rather than a stack of separate things.</p>
+      <p>A heading inside prose opens on <code>--s5</code> and the paragraph beneath it closes to <code>--s2</code>, so the heading belongs to what follows it instead of floating between two blocks.</p>
+      <h4 class="t-h4">A heading mid-article</h4>
+      <p>Lists are 15px on a 1.45 leading, marked with a drawn dash rather than a bullet glyph.</p>
+      <ul>
+        <li>The dash is a 6px band at <code>--steel-35</code>.</li>
+        <li>It sits on the text&rsquo;s own baseline, not the line box&rsquo;s top.</li>
+        <li>Numbered lists keep the decimal marker.</li>
+      </ul>
+      <blockquote>A quote is set in the heading face at lede size, with a 2px drawn band at its left &mdash; not a border-left.</blockquote>
+      <figure>
+        <div style="height:160px;background:var(--plate);border-radius:var(--r-art)"></div>
+        <figcaption>An image clears the measure: the prose is 36em, the picture is the column.</figcaption>
+      </figure>
+    </div>
+    <hr class="rule-mod">
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>The navbar</h2><p class="caption">Two headers, one after the other. The trigger is an observer, not a scroll offset.</p></div>
+    <div class="article" style="max-width:68em">
+      <p class="t-body"><strong>1. The masthead</strong> sits at the top and is not fixed: a centred wordmark between two corner blocks, closed by a titles row with a 2px rule above and a hairline below. That band measures <code>--rule-gap</code> (46px), and the hero opens the same distance below it, so three bands read as one rhythm.</p>
+      <p class="t-body"><strong>2. The condensed bar</strong> is fixed and slides down once the masthead has gone by &mdash; roundel and burger left, wordmark centred, controls right, and the section titles on a second row <em>below</em> the controls. That second row is the point: it never folds away behind the menu, because the titles are the navigation.</p>
+    </div>
+    <div class="colonnade colonnade--3" style="margin-top:var(--s4)">
+      <div><span class="kicker">The trigger</span><p class="t-small">An IntersectionObserver on the masthead, firing once per crossing. Condensed means <em>not intersecting</em> <strong>and</strong> its bottom is above the viewport top &mdash; without the second half the bar also appears when you bounce-scroll above the masthead.</p></div>
+      <div><span class="kicker">On phones</span><p class="t-small">The bar is not a scrolled state at all: it <em>is</em> the header, from first paint, and the masthead is not drawn. So it must never be inert &mdash; the burger is the only navigation on the page.</p></div>
+      <div><span class="kicker">Dismissal</span><p class="t-small">Anything open closes on Escape and on a pointer down outside the bar. Nothing may stay open behind a bar that has gone back off screen.</p></div>
+    </div>
+    <p class="micro" style="margin-top:var(--s4)">The burger &mdash; a CTA that folds into an X (D06). Press it.</p>
+    <div style="display:flex;gap:var(--cta-out);align-items:center">
+      <button class="sprout btn icon burger" id="demo-burger" aria-label="Open menu" aria-expanded="false">
+        <span class="label" aria-hidden="true"><span class="bars"><span></span><span></span><span></span></span></span>
+      </button>
+      <p class="t-caption">Three bars; the outer two cross at &plusmn;6.5px and 45&deg;, the middle one goes. The tumble twin is suppressed, or an open burger would rotate its bars away and leave an empty outline.</p>
+    </div>
+    <p class="t-caption" style="max-width:68ch;margin-top:var(--s2)">The megamenu opens from <code>grid-template-rows: 0fr</code> to <code>1fr</code> &mdash; its own content and no further, so there is no measured height and no max-height guess that clips a long column.</p>
+    <hr class="rule-mod">
+  </section>
+
+  <footer>
+    <hr class="rule-sec">
+    <p class="caption">Tokens v1.0.0 — change <code>tokens.json</code> first, mirror into the other files, bump the version.</p>
+  </footer>
+
+</div>
+<script type="module">
+  import { mountCtas } from "./cta.js";
+  import { mountFrames } from "./frame.js";
+  import { mountHero } from "./hero.js";
+  mountCtas();
+  mountFrames();
+  mountHero();
+  // The guide has no .topbar, so nav.js is demonstrated on the burger alone.
+  const b = document.getElementById("demo-burger");
+  b.addEventListener("click", () => {
+    const on = b.classList.toggle("is-open");
+    b.setAttribute("aria-expanded", on ? "true" : "false");
+  });
+</script>
+</body>
+</html>

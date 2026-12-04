@@ -1,0 +1,183 @@
+/* ============================================================================
+   TCG Bathurst — the navbar mechanic. Import after tokens.css and cta.css.
+
+   TWO HEADERS, ONE AFTER THE OTHER.
+
+   1. THE MASTHEAD, at the top of the page and not fixed: a centred wordmark
+      with a corner block either side, closed by a titles row (.pages) that
+      sits between a 2px rule above and a hairline below. That band measures
+      --rule-gap (46px) from rule to hairline, and the hero opens the same
+      distance below it, so the three bands read as one rhythm.
+
+   2. THE CONDENSED BAR (.topbar), fixed, which slides down ONCE THE MASTHEAD
+      HAS GONE BY: roundel and burger left, wordmark centred, controls right,
+      and the section titles kept on a second row BELOW the controls. That
+      second row is the point of the thing — it does not fold away behind the
+      menu, because the titles are the navigation.
+
+   THE TRIGGER IS AN OBSERVER, NOT A SCROLL OFFSET. An IntersectionObserver
+   watches the masthead block and fires once per crossing; a scroll handler
+   fires on every frame and has to be told what the bar's height is. Condensed
+   means "not intersecting AND its bottom is above the viewport top" — the
+   second half matters, or the bar also appears when you scroll ABOVE the
+   masthead with a bounce.
+
+   ON PHONES THE BAR IS NOT A SCROLLED STATE AT ALL: it IS the header, from
+   first paint, and the full masthead is hidden. So it must never be inert —
+   the burger is the only navigation on the page.
+
+   Anything that opens closes on Escape and on a pointer down outside the bar,
+   and nothing may stay open behind a bar that has gone back off screen.
+   ========================================================================== */
+
+/* ------------------------------------------------------------- masthead -- */
+.mast { padding-block: calc(var(--s5) * .75) 0; display: grid; gap: var(--s3); }
+.mast-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr) minmax(0, 1fr);
+  align-items: center; gap: var(--s4);
+}
+
+/* The titles row: a 2px rule above, a hairline below, 13px of air either side
+   of a single small-caps line = --rule-gap from rule to hairline. */
+.pages { display: grid; gap: 0; position: relative; }
+.pages::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0;
+  height: var(--rule-mod); background: var(--steel); filter: url(#grunge);
+}
+.pages ul {
+  display: flex; align-items: baseline; justify-content: center;
+  padding-block: 13px;
+}
+.pages li { display: flex; align-items: baseline; flex: none; }
+.pages li + li::before {
+  content: "|"; padding-inline: 14px;
+  font: 300 var(--t-h5)/1 var(--head); color: var(--steel-20);
+}
+.pages a {
+  display: block; padding: 2px 4px; margin: -2px -4px;
+  font: 400 var(--t-h5)/1 var(--head);
+  letter-spacing: .05em; text-transform: uppercase;
+  color: var(--steel); text-decoration: none;
+  border-radius: var(--r-inner);
+  transition: color .25s ease;
+}
+.pages a:hover, .pages a:focus-visible { color: var(--orange); outline: none; }
+.pages-rule { height: var(--hairline); background: var(--steel-35); filter: url(#grunge); }
+
+/* ------------------------------------------------------- condensed bar --- */
+.topbar {
+  position: fixed; inset: 0 0 auto 0; z-index: 140;
+  background: var(--sea);
+  transform: translateY(-100%); opacity: 0;
+  transition: transform .4s var(--ease-out), opacity .25s ease;
+}
+.topbar[data-stuck="true"] { transform: none; opacity: 1; }
+.topbar::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0;
+  height: var(--hairline); background: var(--steel-35); filter: url(#grunge);
+}
+.topbar-in, .topbar-menu nav, .topbar-pages ul {
+  max-width: var(--shell-max); margin: 0 auto;
+  padding-left:  max(var(--gut), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--gut), env(safe-area-inset-right, 0px));
+}
+.topbar-in {
+  min-height: var(--topbar-h);
+  display: grid; grid-template-columns: 1fr auto 1fr;
+  align-items: center; gap: var(--s3);
+}
+.topbar-l { justify-self: start; display: flex; align-items: center; gap: var(--s1); }
+.topbar-r { justify-self: end; display: flex; align-items: center; gap: var(--s2); }
+/* A standard CTA stands 51px and an icon button --icon-btn, so both are held
+   to the icon button's measure and the row keeps one optical height. */
+.topbar-r .btn { height: var(--icon-btn); padding-block: 0; }
+/* Inert figures: the paper's name, not controls. */
+.topbar-icon { width: 34px; height: 34px; flex: none; }
+.topbar-word { justify-self: center; width: 150px; height: auto; }
+
+/* The second row. Kept under the controls, never folded away. */
+.topbar-pages { position: relative; }
+.topbar-pages::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0;
+  height: var(--rule-mod); background: var(--steel); filter: url(#grunge);
+}
+.topbar-pages::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0;
+  height: var(--hairline); background: var(--steel-20); filter: url(#grunge);
+}
+.topbar-pages ul {
+  min-height: var(--topbar-pages-h);
+  display: flex; align-items: center; justify-content: center;
+}
+.topbar-pages li { display: flex; align-items: baseline; flex: none; }
+.topbar-pages li + li::before {
+  content: "|"; padding-inline: 12px;
+  font: 300 var(--t-small)/1 var(--head); color: var(--steel-20);
+}
+.topbar-pages a {
+  display: block; padding: 2px 3px; margin: -2px -3px;
+  font: 400 var(--t-small)/1 var(--head);
+  letter-spacing: .05em; text-transform: uppercase;
+  color: var(--steel); text-decoration: none;
+  border-radius: var(--r-inner); transition: color .25s ease;
+}
+.topbar-pages a:hover, .topbar-pages a:focus-visible { color: var(--orange); outline: none; }
+
+/* ------------------------------------------------------------ megamenu --- */
+/* Opens from 0fr to its own content and no further — no measured height, no
+   max-height guess that clips a long column. */
+.megamenu {
+  display: grid; grid-template-rows: 0fr;
+  transition: grid-template-rows .32s var(--ease-out);
+  background: var(--sea);
+}
+.megamenu[data-open="true"] { grid-template-rows: 1fr; }
+/* width: 100% because the auto margins cancel a grid item's stretch, and
+   without it the panel shrink-wraps to its widest column. */
+.megamenu-in {
+  min-height: 0; overflow: hidden; width: 100%;
+  max-width: var(--shell-max); margin: 0 auto;
+  padding-left:  max(var(--gut), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--gut), env(safe-area-inset-right, 0px));
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0;
+}
+.mega-head {
+  font: 400 var(--t-h5)/1.1 var(--head); letter-spacing: .05em;
+  text-transform: uppercase; color: var(--steel-70); text-decoration: none;
+  transition: color .25s ease;
+}
+.mega-head:hover, .mega-head:focus-visible,
+.mega-col ul a:hover, .mega-col ul a:focus-visible { color: var(--orange); outline: none; }
+
+/* -------------------------------------------------------------- burger --- */
+/* The menu button is a CTA like every other control in the bar, so it inherits
+   the outline, the sprout on hover and the icon button's height. It only has
+   to draw its own bars. */
+.burger .label > span + span { display: none; }
+/* The tumble is suppressed on the first span too: a CTA in its `on` state
+   lifts its label out and rotates the twin in — with the twin gone, an OPEN
+   burger tumbled its bars away and left an empty outline. The bars stay put
+   and fold into the X, which is the whole point. */
+.burger .label > span:first-child { transform: none; opacity: 1; }
+
+.bars { display: grid; gap: 5px; }
+.bars span {
+  display: block; width: 20px; height: 1.5px; background: currentColor;
+  transition: transform .32s var(--ease-out), opacity .2s ease;
+}
+/* Three bars into an X: the outer two meet in the middle and cross, the
+   middle one goes (D06). */
+.burger.is-open .bars span:first-child { transform: translateY(6.5px) rotate(45deg); }
+.burger.is-open .bars span:nth-child(2) { opacity: 0; }
+.burger.is-open .bars span:last-child  { transform: translateY(-6.5px) rotate(-45deg); }
+
+/* On a phone the bar IS the header: the masthead is not drawn at all. */
+@media (max-width: 900px) {
+  .mast { display: none; }
+  .topbar-pages { display: none; }
+}
+
+/* A page whose header IS the bar (no masthead for it to replace) has to open
+   BELOW it rather than under it. Both rows are cleared. */
+.shell--bar { padding-top: calc(var(--topbar-h) + var(--topbar-pages-h) + var(--s5)); }

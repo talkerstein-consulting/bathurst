@@ -1,0 +1,190 @@
+/* ============================================================================
+   TCG Bathurst — the CTA. Import after tokens.css.
+
+   Every CTA is an outline: no fill, no underline, no square corner. But the
+   outline is NOT a CSS border. A border is a static box; this system's control
+   is a drawn line.
+
+   Anatomy, from the shipped build (site/app/globals.css § sprout, § every CTA
+   is an outline, § label tumble):
+
+     · the element carries `border: --outer-stroke solid transparent`, so it
+       reserves the stroke's space without painting it;
+     · an absolutely positioned <svg class="stroke"> sits --outer-stroke outside
+       the border box on all four sides, overflow visible, pointer-events none;
+     · inside it, one `.inner` path is the resting hairline (--inner-stroke,
+       set --gap in from the outer line), and 3–7 `.outer` paths (--outer-stroke)
+       are the heavy line, each a dash seeded at a random point on the perimeter;
+     · on hover, focus or press the element gains `.on`, every outer dash grows
+       from its seed to meet its neighbours, and the ring closes;
+     · the label tumbles up and out while its twin tumbles in from below;
+     · every path is drawn through filter: url(#grunge), so the line is printed,
+       not vector-clean. That filter must exist exactly once per document —
+       cta.js injects it if it is missing.
+
+   Markup (cta.js builds the <svg> for you; you write this):
+
+     <button class="sprout btn primary">
+       <span class="label" aria-hidden="true">
+         <span>Book an assessment</span>
+         <span>Book an assessment</span>
+       </span>
+     </button>
+
+   Then call mountCtas() once. React builds the same DOM in
+   site/components/tcg/cta.tsx — same classes, same tokens, same geometry.
+   ========================================================================== */
+
+/* ------------------------------------------------------------- sprout ---- */
+.sprout { position: relative; }
+.sprout > .stroke {
+  position: absolute;
+  top: calc(-1 * var(--outer-stroke)); left: calc(-1 * var(--outer-stroke));
+  width: calc(100% + 2 * var(--outer-stroke));
+  height: calc(100% + 2 * var(--outer-stroke));
+  overflow: visible; pointer-events: none;
+}
+.sprout > .stroke path { fill: none; stroke: var(--ink); transition: stroke .3s ease; }
+.sprout > .stroke .inner { stroke-width: var(--inner-stroke); }
+.sprout > .stroke .outer {
+  stroke-width: var(--outer-stroke);
+  stroke-dasharray: 0 1; stroke-dashoffset: calc(-1 * var(--seed));
+  transition: stroke-dasharray var(--cta-draw) var(--ease) var(--delay),
+              stroke-dashoffset var(--cta-draw) var(--ease) var(--delay),
+              stroke .3s ease;
+}
+.sprout.on > .stroke .outer {
+  stroke-dasharray: var(--len) var(--rest);
+  stroke-dashoffset: calc(-1 * var(--from));
+}
+/* The ring IS the focus indicator, so the browser's own is suppressed — but
+   only where the sprout is actually mounted and drawing. */
+.sprout:focus-visible { outline: none; }
+
+/* --------------------------------------------------- every CTA is a line -- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s1);
+  padding: var(--cta-pad);
+  margin: 0;
+  font: 500 16px/1 var(--body); color: var(--ink); white-space: nowrap;
+  border-radius: var(--r-btn); cursor: pointer; text-decoration: none;
+  border: var(--outer-stroke) solid transparent; background: transparent;
+}
+.btn.sm    { font-size: 14px; padding: var(--cta-pad-sm); }
+.btn.icon  { width: var(--icon-btn); height: var(--icon-btn); padding: 0; flex: none; }
+.btn.icon .label { clip-path: inset(0 -4px); }
+.btn.block { width: 100%; }
+
+/* Orange is what marks the operable, so the main CTA carries it at rest and
+   every sprouting control comes up orange when it draws. */
+.btn.primary    { --ink: var(--orange); color: var(--orange); }
+.sprout.on      { --ink: var(--orange); color: var(--orange); }
+.sprout.is-off  { --ink: var(--steel-35); color: var(--steel-35); cursor: not-allowed; }
+.sprout.is-off.on { --ink: var(--steel-35); color: var(--steel-35); }
+
+/* The success state. D04 asks for one (and for the icon to become a check);
+   nothing in the shipped build implements it, so — like .verifier — this is
+   NOT a port. It is written the only way that is consistent: green ink, and
+   the ring held drawn rather than faked with a CSS border. */
+.sprout.is-ok { --ink: var(--green); color: var(--green); }
+.sprout.is-ok > .stroke .outer {
+  stroke-dasharray: var(--len) var(--rest);
+  stroke-dashoffset: calc(-1 * var(--from));
+}
+
+.cta-row { display: flex; flex-wrap: wrap; gap: var(--cta-out); }
+
+/* The light CTA: the same outline-only control, drawn in the quiet end of the
+   palette so it sits on a card without competing with the headline. It is
+   operable, so it still comes up orange on hover, focus and press. */
+.cta--light { color: var(--steel-55); }
+.cta--light .stroke .inner { stroke: var(--steel-20); }
+.cta--light .stroke .outer { stroke: var(--steel-35); }
+.cta--light:hover, .cta--light:focus-visible { color: var(--orange); }
+.cta--light:hover .stroke .outer,
+.cta--light:focus-visible .stroke .outer { stroke: var(--orange); }
+
+/* The card CTA: plain small caps. No box, no rule, no tracking — the label is
+   the whole control. It is operable, so it still comes up orange on hover and
+   focus, which is the one signal left to it. */
+.card-cta {
+  font: 500 var(--t-caption)/1 var(--body);
+  text-transform: uppercase;
+  color: var(--steel-55); text-decoration: none;
+  transition: color .3s ease;
+}
+.card-cta:hover, .card-cta:focus-visible { color: var(--orange); }
+
+/* The underline variant. No box, so the label keeps only the air it needs to
+   clear the line, and the resting state draws nothing at all — an underline at
+   rest would read as a link, and nothing here is underlined until hovered.
+   Named .underlined, not .rule: .rule is the printed-hairline utility, and a
+   control carrying both got that hairline painted across its top. */
+.btn.underlined { padding-inline: 2px; }
+.btn.underlined.icon { width: auto; min-width: var(--icon-btn); }
+
+/* ------------------------------------------------------- label tumble ---- */
+.label {
+  position: relative; display: inline-block;
+  clip-path: inset(-.15em -1em); white-space: pre;
+}
+.label > span {
+  display: flex; align-items: center; gap: var(--s1); transform-origin: 50% 100%;
+  transition: transform var(--tumble) cubic-bezier(.5,0,.2,1), opacity var(--tumble) ease;
+}
+.label > span + span {
+  position: absolute; left: 0; top: 0; width: 100%;
+  transform: translateY(110%) rotate(6deg); opacity: 0;
+}
+.on .label > span:first-child { transform: translateY(-110%) rotate(-6deg); opacity: 0; }
+.on .label > span + span { transform: none; opacity: 1; }
+
+.btn.icon .label { clip-path: none; display: grid; place-items: center; }
+.btn.icon .label > span { justify-content: center; gap: 0; }
+
+/* The reason a disabled CTA gives when it is pressed (D04). Disabled uses
+   aria-disabled, never the native attribute, so the press still arrives. */
+.why {
+  font: 500 var(--t-caption)/1.4 var(--body); color: var(--orange);
+  display: flex; align-items: center; gap: 6px;
+}
+/* `display: flex` above out-specifies the UA sheet's [hidden] { display: none },
+   so a reason markup-hidden until the press would otherwise show at rest. */
+.why[hidden] { display: none; }
+
+/* --------------------------------------------------------- glyphs -------- */
+svg.glyph {
+  display: block; width: 18px; height: 18px; fill: none; stroke: currentColor;
+  stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none;
+}
+.glyph.sm { width: 15px; height: 15px; }
+
+/* The outline as a layer over a box that is not itself a CTA — a feature card,
+   the plus on it. The parent needs nothing but position: relative; whether it
+   is sprouted is driven by the PARENT's hover, so one pass of the pointer is
+   answered in one gesture. */
+.sprout-layer {
+  position: absolute; inset: 0; pointer-events: none;
+}
+.sprout-layer > .stroke {
+  position: absolute;
+  top: calc(-1 * var(--outer-stroke)); left: calc(-1 * var(--outer-stroke));
+  width: calc(100% + 2 * var(--outer-stroke));
+  height: calc(100% + 2 * var(--outer-stroke));
+  overflow: visible;
+}
+.sprout-layer > .stroke path { fill: none; stroke: var(--ink); }
+.sprout-layer > .stroke .inner { stroke-width: var(--inner-stroke); }
+.sprout-layer > .stroke .outer {
+  stroke-width: var(--outer-stroke);
+  stroke-dasharray: 0 1; stroke-dashoffset: calc(-1 * var(--seed));
+  transition: stroke-dasharray var(--cta-draw) var(--ease) var(--delay),
+              stroke-dashoffset var(--cta-draw) var(--ease) var(--delay);
+}
+
+/* Reduced motion: the line still answers, it just does not draw. */
+@media (prefers-reduced-motion: reduce) {
+  .sprout > .stroke .outer,
+  .sprout-layer > .stroke .outer,
+  .label > span { transition-duration: .01ms !important; }
+}

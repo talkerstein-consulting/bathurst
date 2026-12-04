@@ -1,0 +1,120 @@
+/* ============================================================================
+   TCG Bathurst — design tokens, plain CSS.
+   Drop-in for ANY build: Next, Vite, Astro, WordPress, a single HTML file,
+   an email-safe page, a Framer custom-code block. No preprocessor, no config,
+   no framework. Import it first, then write CSS against the variables.
+
+   Generated from tokens.json. Keep the two in step.
+   ========================================================================== */
+
+:root {
+  /* --- ink --------------------------------------------------------------- */
+  --sea:       #F3F7F3;   /* paper */
+  --steel:     #19254A;   /* ink */
+  --orange:    #B3530E;   /* OPERABLE ONLY */
+  --green:     #1E7A4C;   /* confirmation only */
+  --plate:     #E7EAEE;   /* plate under imagery */
+
+  --steel-70:  rgb(25 37 74 / .70);
+  --steel-55:  rgb(25 37 74 / .55);
+  --steel-35:  rgb(25 37 74 / .35);
+  --steel-20:  rgb(25 37 74 / .20);
+  --steel-12:  rgb(25 37 74 / .12);
+  --steel-06:  rgb(25 37 74 / .06);
+  --sea-70:    rgb(243 247 243 / .70);
+  --sea-45:    rgb(243 247 243 / .45);
+  --orange-35: rgb(179 83 14 / .35);
+  --orange-12: rgb(179 83 14 / .12);
+
+  --bg:  var(--sea);
+  --fg:  var(--steel);
+  --ink: var(--steel);
+
+  /* --- type -------------------------------------------------------------- */
+  --head:   "Cheltenham Cond", Georgia, "Times New Roman", serif;
+  --body:   "Jost", Futura, "Century Gothic", "Trebuchet MS", sans-serif;
+  --script: "Slowly Signature", "Brush Script MT", cursive;
+
+  --t-display: clamp(56px, 9.5vw, 116px);
+  --t-h1:      clamp(42px, 6.4vw,  82px);
+  --t-h2:      clamp(32px, 4.2vw,  56px);
+  --t-h3:      clamp(25px, 2.8vw,  38px);
+  --t-h4:      clamp(21px, 2.0vw,  27px);
+  --t-h5:      20px;
+  --t-script:  clamp(32px, 3.6vw,  46px);
+  --t-lede:    19px;
+  --t-body:    17px;
+  --t-small:   15px;
+  --t-caption: 13px;
+  --t-micro:   11px;
+  --t-pre:     13px;
+  --track-head: -1px;
+
+  /* --- line system -------------------------------------------------------- */
+  --outer-stroke: 1.5px;
+  --inner-stroke: .5px;
+  --hairline:     1px;
+  --rule-sec:     3px;   /* printed section rule */
+  --rule-mod:     2px;   /* printed module rule */
+  --gap:  4px;
+  --grain: .18;
+
+  /* --- radius: nothing in this system has a square corner ----------------- */
+  --r-frame: 18px;
+  --r-card:  16px;
+  --r-btn:   10px;
+  --r-art:   10px;
+  --r-inner:  6px;
+  --r-pill:  99px;
+
+  /* --- space -------------------------------------------------------------- */
+  --s1: 8px; --s2: 16px; --s3: 24px; --s4: 32px; --s5: 48px; --s6: 64px; --s7: 104px;
+  --gut: 28px;
+  --rule-x: 32px;
+  --rule-lead:  var(--s2);
+  --rule-trail: var(--s3);
+  --rule-y: calc(var(--rule-lead) + var(--rule-trail));
+  --col-gap: var(--s6);
+
+  /* --- layout ------------------------------------------------------------- */
+  --shell-max: 1460px;
+  --card-art-h: 260px;
+  --stage-h: 300px;
+  --art-inset: 16px;
+  --topbar-h: 62px;
+  --topbar-pages-h: 40px;
+  --rule-gap: 46px;
+  --fold-peek: 454px;
+
+  /* --- hero -----------------------------------------------------------------
+     The opening state and the settled state of the two things that shrink.
+     --hero-run is the scroll distance over which they travel, and it reuses
+     --fold-peek: that token already says how much of the window is NOT the
+     hero, which is exactly the distance the hero has to get out of the way in.
+     NEW, not ported: the build has a fixed masthead that swaps to a bar; this
+     is a continuous shrink. See RULES.md § 17. */
+  --mark-open:   clamp(96px, 16vw, 190px);   /* the roundel, hero size */
+  --mark-shut:   34px;                        /* the roundel in the bar */
+  --word-open:   min(620px, 74vw);            /* the wordmark, hero size */
+  --word-shut:   150px;                       /* the wordmark in the bar */
+  --hero-h-open: var(--t-display);
+  --hero-h-shut: var(--t-h2);
+  --hero-run:    var(--fold-peek);
+
+  /* --- CTA ---------------------------------------------------------------- */
+  --cta-pad:    16px;
+  --cta-pad-sm: 12px;
+  --cta-out:    16px;
+  --band:        9px;
+  --icon-btn:   48px;
+
+  /* --- motion -------------------------------------------------------------- */
+  --cta-draw: 450ms;
+  --tumble:   380ms;
+  --ease:     cubic-bezier(.65, 0, .35, 1);
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+}
+
+/* The build is paper. One scheme, said out loud, so a dark-set browser does
+   not apply its own auto-dark filter and repaint the page black. */
+html { color-scheme: light; }

@@ -1,0 +1,132 @@
+/* ============================================================================
+   TCG Bathurst — the colonnade, and article formatting.
+   Import after tokens.css and type.css.
+
+   THE COLONNADE is the page's one repeating structure: equal columns, NO gap,
+   and a hairline drawn in the gutter between them. It is the Monocle move, and
+   the build uses it at 4-up (cards, capabilities), 3-up and 2-up (selected
+   work) without changing a single rule — only the count.
+
+   Why gap: 0. The divider IS the gap. A grid gap plus a border would give two
+   different measures of air on one page; here the column's own --rule-x
+   padding (32px) is the air, and the line sits on the column edge. So the air
+   either side of a divider is always equal, by construction.
+
+   Why the outer columns bleed. The first column drops its left padding and the
+   last drops its right, so the row's content aligns with the heading above it
+   and with the page gutter. The exception is a FRAMED row, where each cell
+   draws its own box: there every edge has to agree, so the bleed is off.
+
+   The dividers run through filter: url(#grunge), like every other line.
+   Needs the #grunge defs in the document (cta.js / frame.js inject them).
+   ========================================================================== */
+
+.colonnade {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
+  gap: 0;
+  align-items: stretch;
+}
+.colonnade > * {
+  position: relative;
+  padding: 0 var(--rule-x);
+  min-width: 0;
+  display: grid;
+  align-content: start;
+}
+.colonnade > * + *::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0;
+  width: var(--hairline); background: var(--steel-20); filter: url(#grunge);
+}
+.colonnade:not(.colonnade--framed) > *:first-child { padding-left: 0; }
+.colonnade:not(.colonnade--framed) > *:last-child  { padding-right: 0; }
+
+.colonnade--2 { --cols: 2; }
+.colonnade--3 { --cols: 3; }
+.colonnade--4 { --cols: 4; }
+.colonnade--6 { --cols: 6; }
+
+/* A row that follows a lead block carries no rule above it: air does the
+   dividing there, not a line. */
+.colonnade--ruled { padding-top: var(--s4); }
+
+/* ---------------------------------------------------------- the stack ----
+   Two steps down, both from the shipped build:
+     ≤1080px  four columns become two, and a real gap appears, because at two
+              columns the divider no longer reads as a colonnade.
+     ≤760px   one column. Vertical dividers become horizontal, or go.
+   -------------------------------------------------------------------------- */
+@media (max-width: 1080px) {
+  .colonnade { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4) 0; }
+  .colonnade--2 { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .colonnade { grid-template-columns: minmax(0, 1fr); gap: var(--s5); }
+  .colonnade > * { padding-inline: 0; }
+  /* The line turns with the stack: a vertical divider between stacked blocks
+     is nonsense, so it lies down above each one. */
+  .colonnade > * + *::before {
+    left: 0; right: 0; top: 0; bottom: auto;
+    width: auto; height: var(--hairline);
+  }
+  .colonnade--flush > * + *::before { content: none; }
+}
+
+/* ============================================================================
+   ARTICLE
+   A column of prose on the page's own ground. No box, no fill — the measure
+   does the containing, not a border.
+   ========================================================================== */
+
+.article {
+  display: grid;
+  gap: var(--s3);
+  max-width: 36em;        /* the body measure from type.css */
+  min-width: 0;
+}
+.article > p { font: 400 var(--t-body)/1.6 var(--body); }
+.article > p + p { margin-top: calc(-1 * var(--s3) + var(--s2)); }
+
+/* Headings inside prose take the air, not a rule. A heading that follows a
+   paragraph opens on --s5; the paragraph under it closes to --s2, so the
+   heading belongs to what comes after it rather than floating between. */
+.article > :is(h2, h3, h4) { margin-top: var(--s5); }
+.article > :is(h2, h3, h4):first-child { margin-top: 0; }
+.article > :is(h2, h3, h4) + p { margin-top: calc(-1 * var(--s3) + var(--s2)); }
+
+.article > ul, .article > ol { display: grid; gap: var(--s1); padding-left: 18px; }
+.article > ul li { position: relative; font: 400 var(--t-small)/1.45 var(--body); }
+.article > ul li::before {
+  content: ""; position: absolute; left: -18px; top: .62em;
+  width: 6px; height: var(--hairline); background: var(--steel-35);
+}
+.article > ol { list-style: decimal; }
+.article > ol li { font: 400 var(--t-small)/1.45 var(--body); padding-left: 4px; }
+
+.article blockquote {
+  margin: 0; padding-left: var(--s3);
+  border-left: 0;                       /* not a border — a drawn band */
+  position: relative;
+  font: 400 var(--t-lede)/1.5 var(--head);
+  color: var(--steel);
+}
+.article blockquote::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0;
+  width: var(--rule-mod); background: var(--steel-20); filter: url(#grunge);
+}
+
+.article figure { margin: 0; display: grid; gap: var(--s1); }
+.article figcaption { font: 400 var(--t-caption)/1.45 var(--body); color: var(--steel-55); }
+
+/* An image in an article clears the measure — the prose is 36em, the picture
+   is the column. It never sits inside the text's width. */
+.article .article-bleed { max-width: none; width: 100%; }
+
+/* Body over four lines is truncated with a Read more that expands the
+   container (D10). The control is a .card-cta, not a box. */
+.article--clamped > p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+.article--clamped[data-open="true"] > p { display: block; overflow: visible; }
+
+@media (max-width: 760px) {
+  .article { max-width: none; }
+}
