@@ -975,9 +975,17 @@ main > .sec > :not(.sig) { position: relative; z-index: 1; }
    this band is the strip above the title. */
 .sig--map { --sig-x: 50%; --sig-y: var(--sig-map-y, 118px); --sig-rot: -4deg; }
 
-/* The postcard — under the ask, running out of the sheet so the airmail
-   border cuts it. .postcard-sheet clips for exactly this. */
-.sig--ask { --sig-x: 50%; --sig-y: 98%; --sig-rot: -5deg; }
+/* The postcard — under the ask, WHOLLY INSIDE the sheet. It ran out of the
+   sheet and was cut by the airmail border, which read as a mistake rather
+   than as a crop; the sheet's own foot padding is 64px, so the phrase comes
+   down in size to sit in that strip with the border clear of it.
+   .postcard-sheet still clips, which is what holds it to the sheet. */
+.sig--ask {
+  --sig-x: 50%;
+  --sig-y: 90%;
+  --sig-rot: -5deg;
+  --sig-size: clamp(22px, 2.4vw, 38px);
+}
 
 @media (max-width: 900px) {
   /* On a phone every band is one narrow column, so the phrases go back to
@@ -988,10 +996,11 @@ main > .sec > :not(.sig) { position: relative; z-index: 1; }
   .sig--map { --sig-y-m: 70px; }
   /* Short phrases need a tighter measure or they sit on one row. */
   .sig--projects { --sig-measure: 30vw; }
-  /* The postcard sheet CLIPS, and its heading starts 48px down — two rows
-     do not fit above it. It keeps the desktop placement on a phone: under
-     the ask, running out of the sheet so the airmail border cuts it. */
-  .sig--ask { --sig-y-m: calc(100% - 4px); }
+  /* The postcard keeps the desktop placement on a phone — under the ask,
+     inside the sheet — and it is the ONE phrase that stays on a single row
+     there: the strip between the button and the sheet's foot is 48px, and
+     two rows in it would be two rows the airmail border cuts through. */
+  .sig--ask { --sig-y-m: calc(100% - 24px); --sig-measure: 60vw; }
 }
 
 /* --------------------------------- orange in the diagrams --------------

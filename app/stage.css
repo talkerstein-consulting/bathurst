@@ -947,7 +947,17 @@
 .stage-hero > :not(.sig), .stage-stats > :not(.sig) { position: relative; z-index: 1; }
 .sig--claim { --sig-x: 50%; --sig-y: 152%; --sig-rot: -4deg; }
 @media (max-width: 900px) {
-  /* The phone stage has no paper under the stats — the pinned ask is there —
-     so on a phone it goes back across the head of its own heading. */
-  .sig--claim { --sig-y-m: -46px; }
+  /* THE PHONE CLAIM COLUMN HAS NOWHERE TO SIGN, so it is not signed.
+
+     The column is 308px at 375x812 and all of it is text: heading 0-64,
+     body 80-154, the two stats 170-308, with 16px between them. Above it
+     is the card; below it the strip the pinned ask reserves, which IS the
+     pinned ask — a phrase put there sits under the button. Every other
+     placement lands on the body copy, and the client's instruction is that
+     it must not.
+
+     The headings and stats say what these three beats are; the phrase is
+     decoration, and decoration is the thing that goes when a column is
+     full. The three desktop claims keep theirs. */
+  .sig--claim { display: none; }
 }
