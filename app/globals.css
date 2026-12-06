@@ -777,17 +777,30 @@ svg.glyph {
   opacity: var(--sig-o, 1);
 }
 
-/* On a phone it is a PREHEADER: the same line at a smaller size, centred
-   just above its heading rather than below the band's axis, because a phone
-   band is one narrow column with no paper under anything. The default -22px
-   sits it in the band's own top padding, above a heading whose box starts at
-   the top of .sec-in; a band whose heading starts lower sets its own
-   --sig-y-m in the phone block of its stylesheet. */
+/* On a phone it is a PREHEADER: centred just above its heading rather than
+   below the band's axis, because a phone band is one narrow column with no
+   paper under anything.
+
+   IT IS LARGER THERE AND IT BREAKS OVER TWO ROWS (client, 2026-12-06). A
+   phone has width for about half a phrase at a size worth reading, so the
+   desktop's nowrap is lifted, --sig-measure caps the line and the phrase
+   folds in two; `text-wrap: balance` is what keeps the two rows even rather
+   than leaving one word on the second.
+
+   The default -48px sits the two rows in the band's own top padding, above
+   a heading whose box starts at the top of .sec-in; a band whose heading
+   starts lower sets its own --sig-y-m in the phone block of its own
+   stylesheet. */
 @media (max-width: 900px) {
   .sig {
-    font-size: var(--sig-size-m, clamp(17px, 4.6vw, 26px));
+    font-size: var(--sig-size-m, clamp(26px, 7.4vw, 38px));
     left: var(--sig-x-m, 50%);
-    top: var(--sig-y-m, -22px);
+    top: var(--sig-y-m, -56px);
     rotate: var(--sig-rot-m, -3deg);
+    white-space: normal;
+    text-wrap: balance;
+    text-align: center;
+    width: var(--sig-measure, 46vw);
+    line-height: 1.06;
   }
 }

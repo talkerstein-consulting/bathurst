@@ -322,5 +322,9 @@
   --sig-rot: -5deg;
   --sig-size: clamp(20px, 2vw, 32px);
 }
+@media (max-width: 900px) {
+  /* Three short words — it needs a tighter measure to fall on two rows. */
+  .sig--trust { --sig-measure: 26vw; }
+}
 /* On a phone it takes the shared preheader position — its heading starts at
    the top of its own box, which is what the default is written for. */

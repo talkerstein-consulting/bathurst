@@ -985,8 +985,13 @@ main > .sec > :not(.sig) { position: relative; z-index: 1; }
   /* Both of these hang off a box whose heading does NOT start at its top —
      the map's off the whole band, the ask's off the postcard sheet — so
      each gives its own offset instead of the shared one. */
-  .sig--map { --sig-y-m: 96px; }
-  .sig--ask { --sig-y-m: 24px; }
+  .sig--map { --sig-y-m: 70px; }
+  /* Short phrases need a tighter measure or they sit on one row. */
+  .sig--projects { --sig-measure: 30vw; }
+  /* The postcard sheet CLIPS, and its heading starts 48px down — two rows
+     do not fit above it. It keeps the desktop placement on a phone: under
+     the ask, running out of the sheet so the airmail border cuts it. */
+  .sig--ask { --sig-y-m: calc(100% - 4px); }
 }
 
 /* --------------------------------- orange in the diagrams --------------

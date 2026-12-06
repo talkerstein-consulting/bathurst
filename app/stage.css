@@ -909,6 +909,40 @@
    The claim's phrase is inside the cross-faded .stage-stats block, so it
    arrives and leaves with the beat it belongs to without any clock of its
    own. */
+/* ---- the claim column: copy at the top, stats at the foot (client,
+   2026-12-06). The three claims each read as one page: heading, body and
+   ask at the top of the column, the two statistics pinned to its foot, and
+   the signature CENTRED IN THE SPACE BETWEEN THEM.
+
+   The stats row is the one that grows (1fr), so the space between the ask
+   and the stats is that row's own slack; the stats sit at its foot and the
+   phrase takes the middle of what is left. That makes the phrase a FLOW
+   item here, not an absolute one — the only place in the build where it is,
+   because it is the only place with a space whose height nothing knows in
+   advance.
+
+   Desktop and the PINNED stage only. The settled stage and the phone keep
+   the centred stack and the preheader. */
+@media (min-width: 901px) {
+  .stage:not(.stage--still) .stage-claim {
+    height: 100%;
+    align-content: start;
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+  }
+  .stage:not(.stage--still) .stage-claim > .stage-stats {
+    align-self: stretch;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .stage:not(.stage--still) .stage-claim > .stage-stats > .stats { grid-row: 2; }
+  .stage:not(.stage--still) .stage-claim > .stage-stats > .sig--claim {
+    position: static;
+    grid-row: 1;
+    place-self: center;
+    translate: none;
+  }
+}
+
 .stage-hero, .stage-stats { position: relative; }
 .stage-hero > :not(.sig), .stage-stats > :not(.sig) { position: relative; z-index: 1; }
 .sig--claim { --sig-x: 50%; --sig-y: 152%; --sig-rot: -4deg; }
