@@ -1,0 +1,166 @@
+/* ============================================================================
+   THE FOOTER — ported verbatim from the 309 build (its app/globals.css,
+   the 'footer' and 'foot accordion' blocks), with components/tcg/footer.tsx,
+   foot-tabs.tsx, foot-reveal.tsx, footer-lockup.tsx and lockup-art.ts.
+
+   The 'foot news' block is NOT here: this build already carries that card as
+   .postcard in app/stage.css, which is the same envelope under another name.
+   ========================================================================== */
+/* --------------------------------------------------------------- footer -- */
+.foot {
+  margin-top: var(--col-gap); padding-top: var(--s5);
+  position: relative; display: grid; gap: var(--s6);
+}
+.foot::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0;
+  height: var(--rule-sec); background: var(--steel); filter: url(#grunge);
+}
+.foot-in {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+  gap: var(--s6) var(--s5);
+}
+.foot-brand { display: grid; gap: var(--s3); align-content: start; justify-items: start; }
+/* The strapline and the footer CTAs were removed at the client's request. */
+.foot-cols {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s4) var(--s3);
+}
+.foot-col { display: grid; gap: 10px; align-content: start; min-width: 0; }
+.foot-col h2 {
+  font: 400 var(--t-pre)/1.2 var(--head); letter-spacing: .08em;
+  text-transform: uppercase; color: var(--steel);
+}
+.foot-col ul { display: grid; gap: 7px; }
+.foot-col a, .foot-soon {
+  font: 400 var(--t-small)/1.4 var(--body); text-decoration: none;
+}
+.foot-col a { color: var(--steel-70); transition: color .25s ease; }
+.foot-col a:hover, .foot-col a:focus-visible { color: var(--orange); outline: none; }
+/* No destination yet, so it is not a link and never looks like one. */
+.foot-soon { color: var(--steel-35); cursor: default; }
+.foot-rule { position: relative; padding-top: var(--s2); padding-bottom: var(--s2); }
+.foot-rule::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0;
+  height: var(--hairline); background: var(--steel-20); filter: url(#grunge);
+}
+.foot-rule span {
+  font: 500 var(--t-micro)/1 var(--body); letter-spacing: .14em;
+  text-transform: uppercase; color: var(--steel-55);
+}
+
+/* The footer, light and full bleed. It sits outside .shell (app/page.tsx), so
+   the ground runs the whole width of the window and the content holds its own
+   column inside, to the same 1460px and the same gutters as the page. */
+.foot--bleed {
+  background: var(--sea); color: var(--steel);
+  /* The top is the band rhythm: 208px of paper between the postcard's foot
+     and the footer's first line, as between every pair of bands above it
+     (104 under the postcard, 88 here, and the 16 the lockup carries over
+     itself). It was --s6, which left that seam 24px short. */
+  margin-top: 0; padding: calc(var(--s7) - var(--s2)) 0 var(--s3);
+  /* --s4 to the legal line (client, 2026-12-06: no spare room in the footer). */
+  display: grid; gap: var(--s4);
+}
+.foot--bleed > * {
+  max-width: var(--shell-max); width: 100%; margin-inline: auto;
+  padding-left:  max(var(--gut), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--gut), env(safe-area-inset-right, 0px));
+}
+
+/* The client asked for the header's rule above the footer. It is the same
+   3px --rule-sec in Steel Blue under the same grunge filter the masthead and
+   every section head use, so there is one thick rule on the page, not two that
+   merely look alike.
+
+   The footer's ground is full bleed but its content holds the page column, so
+   the rule holds that column too: edge to edge it would read as a band of its
+   own rather than as the line that closes the page. Restored on ::before
+   rather than as a child, which would take another --s6 of the footer's gap
+   and push the whole band down. */
+.foot--bleed::before {
+  display: block;
+  left: 50%; right: auto; transform: translateX(-50%);
+  width: calc(min(100%, 1460px) - 2 * var(--gut));
+}
+
+/* The brand column is given the room instead of the links: the lockup takes
+   the full width of its column rather than sitting small in a corner. */
+.foot--bleed .foot-in { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+.foot--bleed .foot-brand { justify-items: stretch; }
+.foot-lockup { display: block; width: 100%; max-width: 520px; height: auto; }
+
+/* The animated lockup (components/tcg/footer-lockup.tsx): the full horizontal
+   logo, whose globe turns as a wireframe before settling onto its own
+   graticule. The hairline is the endcard's 2.32 at r 377.6, held to the same
+   proportion at this logo's r 111.5, so it matches the graticule it becomes. */
+.fl-wire path { fill: none; stroke: var(--ink); stroke-width: 0.685; }
+
+/* ------------------------------------------------------- foot accordion -- */
+/* The phone footer: one titled row per section, one open at a time
+   (components/tcg/foot-tabs.tsx). Vertical, because the footer is the end of
+   the page and the whole list should be readable without a scroll of its own.
+   Only rendered below 560px, so there is no desktop state to undo here. */
+.foot-acc { display: grid; }
+.foot-fold { position: relative; }
+/* The hairline between folds, and under the last one, so the stack reads as a
+   list rather than as loose rows. The same rule the page bar uses. */
+.foot-fold::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0;
+  height: var(--hairline); background: var(--steel-20); filter: url(#grunge);
+}
+.foot-fold-h { margin: 0; }
+.foot-fold-btn {
+  width: 100%; border: 0; background: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: var(--s2); padding: var(--s3) 0; text-align: left;
+  font: 400 var(--t-pre)/1.2 var(--head); letter-spacing: .08em;
+  text-transform: uppercase; color: var(--steel);
+  transition: color .25s ease;
+}
+.foot-fold-btn:hover { color: var(--orange); }
+.foot-fold-btn:focus-visible {
+  outline: var(--hairline) solid var(--orange); outline-offset: 2px;
+}
+/* The chevron is the state: down closed, up open. One rotation, no second
+   icon, so there is nothing to keep in step. */
+.foot-fold-mark {
+  flex: none; width: 18px; height: 18px; color: var(--steel-55);
+  transition: transform .25s var(--ease-out), color .25s ease;
+}
+.foot-fold-btn:hover .foot-fold-mark { color: var(--orange); }
+.foot-fold[data-open="true"] .foot-fold-mark { transform: rotate(180deg); }
+.foot-fold-panel { padding: 0 0 var(--s3); }
+.foot-fold-panel ul { display: grid; gap: 7px; }
+.foot-fold-panel a, .foot-fold-panel .foot-soon {
+  font-size: var(--t-small); line-height: 1.6;
+}
+.foot-fold-panel a { color: var(--steel-70); transition: color .25s ease; }
+.foot-fold-panel a:hover,
+.foot-fold-panel a:focus-visible { color: var(--orange); outline: none; }
+
+
+/* On a phone the bands are --s6 apart, so the footer's top follows them. */
+@media (max-width: 900px) {
+  .foot--bleed { padding-top: var(--s4); }
+  /* ONE COLUMN on a phone (client, 2026-12-06): the lockup, then the folds
+     under it. Two columns put the logo in a corner and the folds in a strip
+     beside it. The lockup takes the column's whole width. */
+  .foot--bleed .foot-in { grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
+  .foot--bleed { gap: var(--s3); }
+  .foot-fold-btn { padding-block: var(--s2); }
+  .foot-fold-panel { padding-bottom: var(--s2); }
+  .foot-lockup { max-width: none; }
+  /* The last line clears the pinned ask, which steps aside here anyway. */
+  .foot--bleed { padding-bottom: var(--s3); }
+}
+
+/* The vertical logo (components/tcg/footer.tsx): centred in its column, as
+   big as the column comfortably holds — on a phone most of the width. */
+.foot-brand .foot-lockup--v {
+  justify-self: center;
+  width: min(100%, 380px);
+  max-width: none;
+}
+@media (max-width: 900px) {
+  .foot-brand .foot-lockup--v { width: min(78%, 340px); }
+}

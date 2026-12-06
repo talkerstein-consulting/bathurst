@@ -1,0 +1,892 @@
+/* ============================================================================
+   THE STAGE — hero and the two claims, played as one move.
+
+   Four numbers drive the whole thing, written once a frame by
+   components/tcg/stage.tsx onto .stage-stick and inherited from there:
+
+     --stage-p   0 → 1 across the track, the raw progress
+     --hero-out  the h1 leaving
+     --swap      film shrinking / phone growing
+     --claim     the h2 and its line arriving
+
+   They are registered, so they have a sane value before the first frame and
+   before JavaScript runs at all: the stage renders as its opening state, not
+   as a pile of unstyled blocks.
+   ========================================================================== */
+
+@property --stage-p  { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --hero-out { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --swap     { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --claim    { syntax: "<number>"; inherits: true; initial-value: 0; }
+
+/* The track is what is scrolled; the stage inside it is what is seen. Five
+   screens of run: one to read the hero, one to watch the swap, three to read
+   a claim each. Less than this and the move is a jump cut — and the thresholds
+   in CUE.beats (components/tcg/stage.tsx) are fractions of THIS height, so the
+   two are changed together or a claim loses its screen. */
+.stage-track { min-height: 500svh; }
+
+
+
+/* ---------------------------------------------------------- the clearance -
+   WHAT THE STAGE HAS TO CLEAR IS NOT A FIXED BAR. The bar is open at the top
+   of the page and compact once --hero-p has run, and the first thing in the
+   stage — the hero film — is on screen while it is still OPEN. Measured off
+   the compact bar, the film began under the open one and was cut by it.
+
+   So the clearance is the bar's OWN height, written the way the bar writes it
+   (app/globals.css, "the bar"): the open value interpolated to the shut one
+   by --hero-p, plus the titles row under it. One expression, one source — it
+   cannot drift from the bar, because it IS the bar's expression. By the time
+   the wave and the handset are up, --hero-p is 1 and this is the compact bar,
+   which is the one those want. */
+.stage {
+  --bar-clear: calc(
+    var(--bar-open) - (var(--bar-open) - var(--topbar-h)) * var(--hero-p)
+    + var(--topbar-pages-h)
+  );
+}
+
+.stage-stick {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+}
+
+.stage-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  height: 100%;
+  /* stretch, not center: the art column must be exactly the stage's height,
+     or the device anchored to its foot hangs below the fold. */
+  align-items: stretch;
+
+  /* THE STAGE IS IN THE PAGE'S COLUMN. It was full-bleed with only the gutter,
+     which put the copy hard against the window while the bar above it — and
+     every band below it — sat in the --shell-max column. The copy now starts on
+     the roundel and the card ends on Book appointment's right edge, because all
+     three read the same token (app/globals.css). The padding is HERE rather
+     than on the two cells, so the halves split the column itself. */
+  width: 100%;
+  max-width: var(--shell-max);
+  margin-inline: auto;
+  padding-inline:
+    max(var(--gut), env(safe-area-inset-left, 0px))
+    max(var(--gut), env(safe-area-inset-right, 0px));
+}
+
+/* ------------------------------------------------------------- the copy -- */
+/* Hero and claim are stacked in ONE cell, so the second rises into the place
+   the first left rather than into a space below it. */
+.stage-copy {
+  /* THE MEASURE. One line length for the heading, the body and the button in
+     both halves of the stack, so every line shares a left and a right edge.
+     Capping the heading and the lede separately (15ch and 44ch) gave each its
+     own width and, centred, four different edges.
+
+     It is the build's --measure-head (app/globals.css), in px: as `36ch` it
+     was read in this block's 18px body font, so the 56px headings inside it
+     were being squeezed into about 360px and broke over four lines. */
+  --measure: var(--measure-head);
+  display: grid;
+  min-width: 0;
+  /* No side gutter of its own any more: .stage-grid carries the column (above).
+     What is left is the clearance under the bar, the step off the foot, and
+     the gap to the art.
+
+     THE COMPACT BAR, not the open one. By the time this stage is pinned the
+     reader is screens past the fold and the bar has long since shrunk, so
+     measuring the clearance off --bar-open reserved a strip of nothing that
+     is not there any more. */
+  /* SYMMETRIC side padding, because the content inside is centred: with a
+     gutter on one side and a wider step on the other, the middle of the
+     content box is not the middle of the half, and a centred column read as
+     sitting off to one side. */
+  padding:
+    calc(var(--bar-clear) + var(--s4))
+    var(--s5)
+    var(--s5);
+}
+.stage-hero,
+.stage-claim {
+  grid-area: 1 / 1;
+  display: grid;
+  gap: var(--s3);
+  justify-items: start;
+  align-content: center;
+}
+
+/* BOTH halves are pinned to the middle of their own space, on both axes: the
+   copy by `align-content: center` above and `justify-items: center` here, the
+   device by `align-self: center` on .stage-dev. The claims used to read from
+   the left — a rule left over from when they were a morphing WebGL heading
+   whose canvas was sized to its own text — which put a left-aligned column
+   beside a centred one and read as two different layouts on one screen.
+
+   The column's padding is asymmetric (the gutter on the left, a wider step on
+   the right), so the centring is of the CONTENT BOX, not of the half. That is
+   the right reading: the copy sits centred in the space it was given. */
+.stage-hero,
+.stage-claim {
+  justify-items: center;
+  text-align: center;
+  /* ONE MEASURE for the whole block, and every child filling it. The heading
+     capped at 15ch and the lede at 44ch gave the two of them different widths;
+     centred, that put four different left edges on four lines and read as
+     nothing being aligned to anything. The block is the measure now, so the
+     heading, the body and the button are all centred on the same axis. */
+  max-width: var(--measure);
+  justify-self: center;
+  /* and the track cannot be widened by what is in it, or a long heading
+     pushes the column off its own centre */
+  grid-template-columns: minmax(0, 1fr);
+}
+.stage-hero {
+  opacity: calc(1 - var(--hero-out));
+  transform: translate3d(0, calc(var(--hero-out) * -64px), 0);
+}
+
+.stage-claim {
+  gap: var(--s2);
+  opacity: var(--claim);
+  transform: translate3d(0, calc((1 - var(--claim)) * 34px), 0);
+  pointer-events: none;
+}
+
+.stage h1 {
+  /* Sized so the longest line sits on two: at 60px the h1 wanted a third. */
+  font: 700 clamp(34px, 3.2vw, 56px)/1.05 var(--head);
+  letter-spacing: var(--track-head);
+  max-width: var(--measure);
+}
+.stage-lede {
+  font-size: var(--t-lede);
+  line-height: 1.55;
+  color: var(--steel-70);
+  max-width: var(--measure);
+}
+
+/* The two bodies are stacked too, and cross-fade with the heading's turn. */
+.stage-claim { position: relative; }
+.stage-body {
+  grid-area: 2 / 1;
+  opacity: 0;
+  transform: translate3d(0, 10px, 0);
+  transition: opacity var(--tumble) var(--ease), transform var(--tumble) var(--ease);
+}
+.stage-body.on { opacity: 1; transform: none; }
+
+/* The ask sits under the body, the same on all three claims; the stat
+   pairs come after it, stacked and cross-faded with the bodies. */
+.stage-claim > .stage-ask { grid-area: 3 / 1; }
+.stage-stats {
+  grid-area: 4 / 1;
+  width: 100%;
+  max-width: var(--measure);
+  opacity: 0;
+  transform: translate3d(0, 10px, 0);
+  transition: opacity var(--tumble) var(--ease), transform var(--tumble) var(--ease);
+}
+.stage-stats.on { opacity: 1; transform: none; }
+
+/* ---------------------------------------------------------- the stats -- */
+/* components/tcg/stat-cards.tsx. Two teasers side by side after the New
+   Yorker's: a hairline over each, the source as a small kicker, the claim as
+   a serif headline, and the figure on the RIGHT in a square tile on the
+   dither ground. Figures, not controls: no orange, nothing moves on hover. */
+.stats {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: var(--s4);
+  row-gap: var(--s2);
+  width: 100%;
+  max-width: var(--measure);
+  position: relative;
+  margin: var(--s2) 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+/* The column rule between the pair, as in the credentials: a hairline in the
+   middle of the gap, starting under the items' top rules so the two never
+   cross. */
+.stats::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: var(--s2);
+  bottom: 0;
+  border-left: var(--hairline) solid var(--steel-20);
+}
+.stat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--s2);
+  align-items: start;
+  padding-top: var(--s2);
+  border-top: var(--hairline) solid var(--steel-20);
+}
+.stat-text { display: grid; gap: var(--s1); min-width: 0; }
+.stat-by {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--t-micro);
+  font-weight: 600;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--steel-70);
+}
+.stat-mark { width: 14px; height: 14px; flex: none; }
+.stat-label--short { display: none; }
+@media (max-width: 900px) {
+  .stat-label--long { display: none; }
+  .stat-label--short { display: block; }
+}
+.stat-label {
+  font: 400 var(--t-body)/1.35 var(--head);
+  color: var(--steel);
+}
+/* The tile: the BRANDED dither (components/tcg/dither-ground.tsx, the wave
+   behind the phone), Steel Blue over Sea Breeze, with the figure in steel on
+   top. Before the canvas mounts it is the wave's own paper (.dither-wait). */
+.stat-fig {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 76px;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--r-art);
+  background: var(--steel);
+}
+.stat-fig .dither-wait { background: transparent; }
+/* Each tile's own patch of the wave (./stat-cards.tsx sets the offsets). */
+.stat-crop {
+  position: absolute;
+  left: var(--gx, 0);
+  top: var(--gy, 0);
+  width: 250%;
+  height: 250%;
+  transform: scale(var(--fx, 1), var(--fy, 1));
+}
+.stat-fig > b {
+  position: relative;
+  z-index: 1;
+  font: 700 24px/1 var(--head);
+  letter-spacing: var(--track-head);
+  color: #fff;
+}
+
+/* The heading. TEXT, stacked in one cell and cross-faded, exactly as the
+   bodies under it are: same measure, same alignment, same motion. It was a
+   WebGL canvas (components/text-morph.tsx) that sized itself to its own
+   glyphs and so could never share an edge with the column it stood in. */
+.stage-head {
+  grid-area: 1 / 1;
+  /* THE build's h2 (--t-h2), the same size as every section heading under
+     the stage. It had its own clamp; the token took that slope instead. */
+  font: 700 var(--t-h2)/1.06 var(--head);
+  letter-spacing: var(--track-head);
+  color: var(--steel);
+  max-width: var(--measure);
+  opacity: 0;
+  transform: translate3d(0, 10px, 0);
+  transition: opacity var(--tumble) var(--ease), transform var(--tumble) var(--ease);
+}
+.stage-head.on { opacity: 1; transform: none; }
+
+/* ------------------------------------------------------ the credentials -- */
+/* Under Get Started, two columns after the NYT front page: a rule over the
+   top, a hairline standing between the columns, a hairline between the items
+   stacked in each. All of it is the build's own strokes, type and space —
+   --rule-mod over the top, --hairline everywhere else, ink at --steel-20.
+   The block takes the stage's one measure, like everything else in the
+   column, so its edges are the heading's edges. Markup and data:
+   components/tcg/credentials.tsx. */
+.creds {
+  /* One 2x2 grid: the two lists (.creds-row) are each a ROW of it. The
+     columns are separated by a GAP, not a border, and the column rule is
+     drawn in the middle of that gap (::before) — so the hairline between the
+     rows stops short of the rule on both sides instead of crossing it, as the
+     paper sets it. The rule itself starts a step below the top rule and ends
+     a step above the foot, touching neither. */
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: var(--s4);
+  width: 100%;
+  max-width: var(--measure);
+  margin-top: var(--s2);
+  border-top: var(--rule-mod) solid var(--steel);
+  text-align: left;
+}
+.creds::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  /* level with the type: starts where the first row's ink starts, ends
+     where the last row's ends */
+  top: var(--s2);
+  bottom: var(--s2);
+  border-left: var(--hairline) solid var(--steel-20);
+  pointer-events: none;
+}
+.creds-row {
+  display: contents;
+  list-style: none;
+}
+/* margin only: the cell's padding belongs to .cred-link / .cred below, and
+   a `padding: 0` here out-ranked it and left the second row touching the
+   hairline above it. */
+.creds-row > .cred { min-width: 0; margin: 0; }
+/* the hairline between the rows: on each cell of the second row, so it runs
+   the cell's width and stops at the gap */
+.creds-row + .creds-row > .cred { border-top: var(--hairline) solid var(--steel-20); }
+
+.cred-link,
+.cred:not(:has(a)) {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  /* ONE padding for every cell, the same above and below, so the space
+     under the top rule, either side of the row hairline and under the last
+     row are all --s2. Type is flush to both edges of its column: the column
+     gap is the air either side of the rule. */
+  padding: var(--s2) 0;
+}
+.cred:not(:has(a)) { align-content: start; }
+.cred-link { color: var(--steel); text-decoration: none; border-radius: var(--r-inner); }
+/* Outside the cell: the type is flush to the column's edges, so an inset ring
+   would sit on the letters. */
+.cred-link:focus-visible { outline: var(--outer-stroke) solid var(--orange); outline-offset: 3px; }
+/* Orange marks what is operable: the caption turns when the cell is a link. */
+.cred-link:is(:hover, :focus-visible) small { color: var(--orange); }
+
+/* One height for every mark, so four different logotypes read as one row of
+   type. Shopify's lockup carries a second word and is set a step smaller. */
+.cred-logo { display: block; height: 20px; width: auto; max-width: 100%; }
+.cred-logo--shopify { height: 18px; }
+/* Clutch's mark fills its box edge to edge, Google's wordmark leaves room for
+   its descender: at the same 20px Clutch read a size larger. 16px sets the two
+   wordmarks at the same visual height. */
+.cred-logo--clutch { height: 16px; }
+
+.cred-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--s1); }
+.cred-line b { font: 700 var(--t-h5)/1 var(--head); letter-spacing: var(--track-head); }
+.cred-line small { font-size: var(--t-caption); line-height: 1.3; color: var(--steel-70); }
+
+/* Stars filled to the real rating: a full steel row clipped over a faint one. */
+.cred-stars { position: relative; display: inline-flex; line-height: 0; }
+.cred-stars > span { display: inline-flex; gap: 1px; }
+.cred-stars svg { width: 13px; height: 13px; fill: currentColor; }
+.cred-stars-off { color: var(--steel-20); }
+.cred-stars-on {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--pct, 100%);
+  overflow: hidden;
+  color: var(--steel);
+}
+
+/* -------------------------------------------------------------- the art -- */
+/* Film and phone share one centred cell. The shrink and the growth are about
+   the SAME point, which is the whole reason the move reads as one thing
+   becoming another rather than two things swapping. */
+.stage-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  /* One row, exactly the column's height. Left to size itself, the row takes
+     the device's full height and the overflow is split top and bottom, which
+     is how a bottom-anchored phone ends up hanging off the fold. */
+  grid-template-rows: minmax(0, 1fr);
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+/* The card. It carries the box the film used to pad for itself, so the wave
+   that replaces the film and the phone that stands on it are the SAME size and
+   in the SAME place as the video was — right edge on Book appointment's right
+   edge, clear of the bar at the head, a step off the foot. It clips, so the
+   phone is cut by the card's foot rather than by the raw column's. */
+.stage-card {
+  grid-area: 1 / 1;
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  /* .stage-art centres its one cell, which sizes the card to its contents and
+     leaves the margins below with nothing to push against. The card is the
+     cell: it stretches, and the margins are what inset it. */
+  place-self: stretch;
+  /* No side margin either: .stage-grid's own padding is Book appointment's
+     right edge now. Only the clearance under the bar and the step off the
+     foot — and the bar it clears is whichever bar is actually there, open at
+     the top of the page and compact by the time the wave is up (--bar-clear,
+     at the head of this file). */
+  margin:
+    calc(var(--bar-clear) + var(--s3))
+    0
+    var(--s3)
+    0;
+  justify-items: center;
+  border-radius: var(--r-frame);
+  overflow: hidden;
+  /* A size container, so the phone inside can be measured against the CARD
+     rather than against the viewport. The card is already a stretched grid
+     cell, so it has a definite size to be one. */
+  container-type: size;
+}
+
+.stage-wave,
+.stage-film,
+.stage-dev { grid-area: 1 / 1; }
+
+/* The wave fills the half and comes up as the film leaves. */
+.stage-wave {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  opacity: var(--swap);
+}
+
+/* The film is a card, not a bleed. Its right edge stops where the bar's own
+   controls stop — the right edge of Book appointment, which sits at --gut —
+   and it clears the bar at the head rather than running under it, so the
+   rounded corner is never cut by the bar standing on it. The left edge is the
+   column's own, which already meets the copy's left and the roundel's. */
+.stage-film {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform: scale(calc(1 - .82 * var(--swap)));
+  /* It goes before it has finished shrinking, so the phone is never seen
+     growing out of a postage stamp of video. */
+  opacity: calc(1 - clamp(0, (var(--swap) - .45) * 2.4, 1));
+}
+
+/* The clip and its poster are the same box and take the same crop, so the two
+   states of the band are interchangeable rather than merely similar. The
+   radius is the build's frame radius: every box has one. */
+.stage-film .hero-film {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* The clip is 3:4 and the card is wider than it is tall, so a crop is
+     unavoidable. It was anchored to the FOOT (100%) because the interface
+     cards were baked into the footage there — which cut the faces off at the
+     top. The cards are now drawn over the plate in the page
+     (components/tcg/hero-overlay.tsx), pinned to the frame's foot on their
+     own, so the plate is framed for the PEOPLE: moved down, faces in shot.
+     75%, not higher: the kitchen shot has her face LOW in the frame, and at
+     30% the Bubby's card sat on it. At 75% both her face and his clear the
+     cards. Checked at 1280x800 against t = 2.4s and 7.5s. */
+  object-position: 50% 75%;
+  border-radius: var(--r-frame);
+}
+
+/* The device stands ON the foot of the stage and grows UP from it: the
+   origin is its own bottom edge, so at every size its foot is in the same
+   place and it never reads as a phone sliding off the bottom. The width is
+   capped against the viewport's HEIGHT, because the phone is about twice as
+   tall as it is wide and a cap in pixels alone lets it run off a short
+   screen. The cap is generous because the handset is DESIGNED to be cut by
+   the foot of the stage — there is no bottom radius on it — so height it
+   cannot fit costs nothing, while a device too small to read the interface
+   inside it costs the whole point of the band. */
+.stage-dev {
+  /* Capped four ways, and the one that must always bind is the last: the
+     handset is 9/19.5 plus its own bezel — about 2.2x as tall as it is wide —
+     so 44cqh (44% of the CARD's height) is the widest phone whose WHOLE length
+     still fits the card with a margin at each end. It was 52cqh while the
+     screen was 9/17 and stood on the card's foot; centred and full height, that
+     drew a 914px phone in a 902px card and cut both ends off it. */
+  width: min(460px, 46svh, 62%, 44cqh);
+  /* Centred in the card, not stood on its foot. Both halves of the stage are
+     now pinned to the middle of the space they are given — the copy by
+     `align-content: center` on .stage-hero/.stage-claim, the device by this —
+     so the two read as one line across the screen. The growth is about the
+     card's centre with it, which is also where the film shrinks to. */
+  align-self: center;
+  transform-origin: 50% 50%;
+  transform: scale(calc(.14 + .86 * var(--swap)));
+  opacity: clamp(0, (var(--swap) - .3) * 2.2, 1);
+}
+/* The two device faces are stacked; one is shown. */
+.stage-dev { display: grid; }
+.stage-face {
+  grid-area: 1 / 1;
+  opacity: 0;
+  transition: opacity var(--tumble) var(--ease);
+}
+.stage-face.on { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-head, .stage-body, .stage-face { transition: none; }
+}
+
+/* ===========================================================================
+   SETTLED — reduced motion, and the no-JavaScript case. Three ordinary
+   blocks, nothing pinned, nothing scaled.
+   ========================================================================= */
+.stage--still .stage-grid { min-height: 80svh; height: auto; gap: var(--s5); }
+.stage--still .stage-copy { padding-block: var(--s6); }
+.stage--still .stage-grid:first-child .stage-copy {
+  padding-top: calc(var(--bar-open) + var(--topbar-pages-h) + var(--s4));
+}
+.stage--still .stage-art { height: auto; padding-block: var(--s4); }
+/* 3:4 — the clip is shot upright. The bar is cleared by the margin-top on the
+   phone rule below, so the card's own top step goes back to nothing here. */
+.stage--still .stage-film { aspect-ratio: 3 / 4; height: auto; padding-top: 0; }
+.stage--still .stage-dev { width: min(380px, 78%); transform: none; opacity: 1; }
+/* Picture first on a phone, as the hero does — placed by grid, not reordered
+   in the markup, so the reading order is untouched. */
+@media (max-width: 900px) {
+  .stage--still .stage-grid:first-child .stage-art { grid-row: 1; }
+  .stage--still .stage-grid:first-child .stage-copy {
+    padding-top: var(--s5);
+  }
+  .stage--still .stage-film {
+    margin-top: calc(var(--bar-open) + var(--topbar-pages-h));
+  }
+  .stage--still .stage-grid:not(:first-child) .stage-film { margin-top: 0; }
+}
+
+.stage--still h2 {
+  font: 700 var(--t-h2)/1.06 var(--head);
+  letter-spacing: var(--track-head);
+  max-width: 18ch;
+}
+
+/* ===========================================================================
+   PHONES. The same pinned move as the desktop, in ONE column of TWO rows: the
+   picture ON TOP — the card under the bar, film then phone in it — and the
+   copy under it, sized by what is in it. The phone hangs from the card's top
+   and is cut by the card's foot. The button is not in the copy on a phone:
+   the page's one pinned "Get Started" (components/tcg/pinned-cta.tsx) stands
+   at the foot of the screen, so the copy keeps --pin-h clear under it.
+   Reduced motion still gets the settled blocks (.stage--still above).
+   ========================================================================= */
+@media (max-width: 900px) {
+  /* The bar shows only on the way up on a phone (app/sections.css, "the bar
+     on a phone"): its clearance is scaled by how much of it is showing, so
+     the card rises into the strip it gives up. */
+  .stage:not(.stage--still) {
+    --bar-clear: calc((
+      var(--bar-open) - (var(--bar-open) - var(--topbar-h)) * var(--hero-p)
+      + var(--topbar-pages-h)
+    ) * var(--bar-vis, 1));
+  }
+  .stage:not(.stage--still) .stage-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 0;
+  }
+  .stage:not(.stage--still) .stage-art { grid-row: 1; }
+  .stage:not(.stage--still) .stage-copy {
+    grid-row: 2;
+    /* ANCHORED ON THE PINNED ASK: the copy ends exactly where the floating
+       button's clearance begins (--pin-h, one --s2 above the button), so the
+       copy sits on the button and the card above takes all the rest. */
+    padding: var(--s2) 0 var(--pin-h);
+  }
+  /* The card keeps the gutter and its full radius: it is a card, not a
+     bleed. It takes whatever height the copy under it leaves. */
+  .stage:not(.stage--still) .stage-card {
+    margin: calc(var(--bar-clear) + var(--s1)) 0 0;
+    border-radius: var(--r-frame);
+  }
+  /* The phone hangs from the top of the card. ZOOMED OUT so its whole screen
+     fits the card — the builder face keeps its options at the foot of the
+     screen, and cut off there it showed nothing (client, 2026-12-06). The
+     handset is ~1.78x as tall as it is wide, so its width is the card's
+     height (cqh — the card is a size container) over 1.78, less the step
+     above it; never under 170px, below which the interface cannot be read,
+     so with the bar showing the foot of it is still cut. */
+  .stage:not(.stage--still) .stage-dev {
+    width: min(260px, 66%, max(170px, calc((100cqh - var(--s2) * 2) / 1.78)));
+    align-self: start;
+    margin-top: var(--s2);
+    transform-origin: 50% 0;
+  }
+  .stage:not(.stage--still) .stage-copy .stage-lede { font-size: var(--t-body); }
+  .stage:not(.stage--still) .stage-hero { gap: var(--s2); }
+  /* The credentials, tighter: every pixel the hero's copy gives up goes to
+     the picture above it. Same rules, half the air. */
+  .stage:not(.stage--still) .creds { margin-top: 0; }
+  .stage:not(.stage--still) .creds::before { top: var(--s1); bottom: var(--s1); }
+  .stage:not(.stage--still) :is(.cred-link, .cred:not(:has(a))) {
+    gap: 4px;
+    padding-block: var(--s1);
+  }
+  .stage:not(.stage--still) .stage-claim { gap: var(--s2); align-content: start; }
+  /* MORE PHONE. Hero and claims share one cell, so the copy row was always
+     the HERO's height — 393px with the credentials — long after the hero had
+     gone, and every pixel of it came out of the card. The hero now folds its
+     height away as it leaves (--hero-out 0 -> 1), so once the claims are up
+     the row is only as tall as the claim and the card takes the rest. */
+  .stage:not(.stage--still) .stage-hero {
+    align-content: start;
+    max-height: calc((1 - var(--hero-out)) * 720px);
+    overflow: hidden;
+  }
+  /* Both sit on the FOOT of the copy cell, so whatever is up rests on the
+     pinned ask; and the claim, which shares the cell, folds its height in as
+     on the SAME number the hero folds out on (--hero-out), so one opens as
+     the other closes and the card does not pump in between — otherwise
+     the invisible claim, taller than the hero, set the row's height at the
+     top of the page and left a gap between the credentials and the ask. */
+  .stage:not(.stage--still) :is(.stage-hero, .stage-claim) { align-self: end; }
+  .stage:not(.stage--still) .stage-claim {
+    max-height: calc(var(--hero-out) * 720px);
+    overflow: hidden;
+  }
+  /* the ask's row is empty on a phone (the pinned ask stands in for it) */
+  .stage:not(.stage--still) .stage-stats { grid-area: 3 / 1; }
+  /* THE STATS, COMPACT: one row each, stacked — kicker and line on the left,
+     a small tile on the right — instead of two narrow columns whose kickers
+     and lines wrapped to four lines apiece. */
+  .stage:not(.stage--still) .stats {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+    margin-top: var(--s1);
+  }
+  .stage:not(.stage--still) .stats::before { display: none; }
+  .stage:not(.stage--still) .stat {
+    align-items: center;
+    padding-block: var(--s1);
+  }
+  .stage:not(.stage--still) .stat-text { gap: 2px; }
+  .stage:not(.stage--still) .stat-label { font-size: var(--t-small); line-height: 1.3; }
+  .stage:not(.stage--still) .stat-fig { width: 48px; }
+  /* THE FIGURE FIRST on a phone, so the line reads as one sentence: the
+     `short` lines in data.ts are written to follow the figure ("75%" "of
+     people judge a business by its website"). Grid placement, not markup
+     order, so the desktop keeps its figure on the right. */
+  .stage:not(.stage--still) .stat { grid-template-columns: auto minmax(0, 1fr); }
+  .stage:not(.stage--still) .stat-fig { grid-column: 1; grid-row: 1; }
+  .stage:not(.stage--still) .stat-text { grid-column: 2; grid-row: 1; }
+  .stage:not(.stage--still) .stat-fig > b { font-size: 17px; }
+
+  /* Reduced motion on a phone: the settled blocks, one column. */
+  .stage--still .stage-grid { grid-template-columns: minmax(0, 1fr); }
+  .stage--still .stage-copy { padding-inline: 0; }
+}
+
+@media (max-width: 560px) {
+  /* D04: a single CTA in its container is full width on a phone. */
+  .stage .btn { width: 100%; }
+  .stage h1 { font-size: 34px; line-height: 1.08; max-width: 100%; }
+  /* D10: headings go left on a phone whatever the desktop does. A centred
+     sentence that wraps to four lines rags on both edges, and a left heading
+     over centred body reads as a mistake rather than a decision — so the whole
+     block goes left together. */
+  .stage-hero,
+  .stage-claim { justify-items: start; text-align: left; }
+  /* EXCEPT THE H1 AND THE LINE UNDER IT, centred at the client's call
+     (2026-12-06). The credentials under them stay left. */
+  .stage-hero h1,
+  .stage-hero > .stage-lede { justify-self: stretch; text-align: center; }
+}
+
+/* ===========================================================================
+   THE SITE FACES — the device's second and third states, both of which are a
+   real screenshot of www.bubbysbagels.com rather than a drawing of one.
+
+   Like .phone-* in app/solution.css, NOTHING below is this build's system: it
+   is somebody else's website, and none of our rules reach inside it. The whole
+   face is aria-hidden; nothing in it is operable.
+
+   The page that used to be DRAWN here — .site-body, .site-bar, .site-hero,
+   .site-h, .site-sub, .site-ctas, .site-btn, .site-grid, .site-tile — is gone
+   with the markup that needed it, and so is .ord-*, the invented pickup order.
+   What remains is the browser around the screenshot, which the screenshot does
+   not contain: the address field, and the shot's own box.
+   ========================================================================= */
+
+/* These two faces are a browser, not the assistant: status bar, address
+   field, page. The base shell (.phone-glass, app/solution.css) is laid out for
+   the assistant's thread AND its composer, so the rows are restated here. The
+   type is in `em` off the shell's own cqi size for the same reason the
+   assistant's is: a screenshot phone drawn at fixed pixels is a mobile UI at
+   whatever scale the stage happens to give it. */
+.phone-glass--site { grid-template-rows: auto auto minmax(0, 1fr); }
+
+/* The browser. Not the site — the site is the photograph below. */
+.site-chrome {
+  display: grid;
+  place-items: center;
+  padding: .3em .6em .42em;
+  background: #f2f2f4;
+  border-bottom: 1px solid #e2e2e6;
+}
+.site-url {
+  font-size: .62em;
+  color: #6a6a70;
+  background: #fff;
+  border-radius: .44em;
+  padding: .18em .72em;
+  width: 100%;
+  text-align: center;
+}
+
+
+/* ===========================================================================
+   THE POSTCARD — ported verbatim from 319 (.foot-news-card / .foot-news-sheet
+   in its app/globals.css). An airmail border: the stripe runs at 45° with a
+   34px period, and the sheet inside is OPAQUE, because a translucent one lets
+   the stripes show through and turns the card into a plaid.
+   ========================================================================= */
+.postcard {
+  width: min(100%, 760px);
+  margin-inline: auto;
+  border-radius: var(--r-card);
+  padding: var(--band);
+  background-color: var(--steel);
+  background-image: repeating-linear-gradient(45deg,
+    var(--steel)    0    10px,
+    var(--sea)      10px 17px,
+    var(--orange)   17px 27px,     /* airmail: navy and orange in turn, at the */
+    var(--sea)      27px 34px);    /* client's call 2026-12-06 — a deliberate
+                                      exception to "orange marks operable" */
+}
+.postcard-sheet {
+  display: grid;
+  gap: var(--s3);
+  justify-items: center;
+  text-align: center;
+  padding: var(--s6) var(--s4);
+  background: var(--plate);
+  border-radius: calc(var(--r-card) - var(--band));
+}
+.postcard-sheet h2 { max-width: 20ch; }
+.postcard-sheet .sec-lede { max-width: 44ch; }
+
+@media (max-width: 560px) {
+  /* D10: headings left-aligned on a phone whatever the desktop does. */
+  .postcard-sheet { justify-items: stretch; text-align: left; padding: var(--s5) var(--s3); }
+  .postcard-sheet .btn { width: 100%; }
+}
+
+/* .sec-in starts its children; the postcard is a full-width object. */
+.sec--ask .sec-in { justify-items: stretch; }
+
+/* ----------------------------------------------------------- the shot --- */
+/* The real screenshot, for both site faces. It fills the glass's width and
+   keeps its own ratio, so what the foot of the device cuts is the bottom of
+   the page — which is what a cut phone should cut. `min-height: 0` because the
+   glass is a grid and this is its last row: without it the row takes the
+   image's full height and the device grows instead of cropping. */
+.site-shot {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  background: #fff;
+  /* Its own size container, so `100cqh` on the page below is THIS box's height
+     — the visible screen — and not the whole handset's. */
+  container-type: size;
+}
+/* The frames are stacked in the screen and ONE is shown. Moving between them
+   slides the old one up and the new one in behind it, which is what a page
+   does when it is scrolled — and each frame is a real capture, so what travels
+   is the client's own page. components/tcg/shot-play.tsx drives it. One motion
+   style across the build (D11): the curve is the assistant's answer's. */
+.site-frame {
+  position: absolute; inset: 0;
+  overflow: hidden;
+  transform: translate3d(0, 100%, 0);
+  will-change: transform;
+  transition: transform .78s cubic-bezier(.33, .78, .3, 1);
+}
+.site-frame.on   { transform: translate3d(0, 0, 0); }
+.site-frame.gone { transform: translate3d(0, -100%, 0); }
+
+/* The page inside a frame. A capture taller than the screen is run on to its
+   foot once it has landed — the same gesture continued. */
+.site-page {
+  display: block;
+  width: 100%;
+  height: auto;
+  transform: translate3d(0, 0, 0);
+  transition: transform 1.1s cubic-bezier(.33, .78, .3, 1);
+}
+.site-page.foot { transform: translate3d(0, calc(-100% + 100cqh), 0); }
+
+/* The touch. A ring that closes on the control, which is the only thing on
+   these two faces that is OURS rather than the client's page. */
+.site-tap {
+  position: absolute; z-index: 3;
+  width: 2.6em; height: 2.6em;
+  margin: -1.3em 0 0 -1.3em;
+  border-radius: 99px;
+  border: .12em solid rgb(25 37 74 / .55);
+  background: rgb(25 37 74 / .14);
+  pointer-events: none;
+  animation: site-press .52s cubic-bezier(.3, .8, .3, 1) both;
+}
+@keyframes site-press {
+  0%   { opacity: 0; transform: scale(1.5); }
+  45%  { opacity: 1; transform: scale(.88); }
+  100% { opacity: 0; transform: scale(1.05); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-frame, .site-page { transition: none; }
+  .site-tap { display: none; }
+}
+
+/* -------------------------------------------- the site, scrolled by you -- */
+/* components/tcg/site-strip.tsx. One tall capture of the client's home page,
+   slid by the stage's own progress through this beat. The reader's scroll IS
+   the site's scroll — no second clock, no decoder, and it scrubs both ways.
+
+   It is its own size container so that 100cqh below is THIS box's height, the
+   visible screen, and not the handset's. */
+.site-strip {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  background: #fff;
+  container-type: size;
+}
+.site-strip-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* 100% is the IMAGE's own height and 100cqh the screen's, so at --face-p 0
+     the top of the page sits at the top of the screen and at 1 its foot sits
+     at the foot. With no script and no stage the property is absent, the
+     fallback is 0, and what is left is the top of the home page — the right
+     still to be left with. */
+  transform: translate3d(0, calc((100cqh - 100%) * var(--face-p, 0)), 0);
+  will-change: transform;
+}
+
+/* ------------------------------------------------------ the site, filmed -- */
+/* components/tcg/site-clip.tsx. A recording of the client's own page being
+   used (scripts/record-site.mjs), autoplaying and looping inside the device's
+   screen. It fills the screen the way the page filled the phone it was shot
+   on: same aspect, no letterbox.
+
+   CENTRED, not top-anchored. The handset's screen is a slightly wider shape
+   than the 390x844 the clip was shot at, so `cover` has about 70px of the
+   clip's height to give up. Anchored at 0 it took all of that off the BOTTOM,
+   which is where the shop keeps the options — the one thing this face exists
+   to show. At 50% the loss is split, and scripts/record-site.mjs frames the
+   shot on the subject (bagel art down to the dock) so what is lost either way
+   is margin. The two have to agree: change the framing there and this with
+   it. */
+.site-clip {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 50%;
+  background: #fff;
+  pointer-events: none;
+}

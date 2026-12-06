@@ -1,0 +1,275 @@
+/* ============================================================================
+   THE CLIENTS — their logo, their words, their video.
+
+   Ported verbatim from the 319 campaign build (the clients and collectible
+   blocks of its app/globals.css), together with
+   components/tcg/clients.tsx, collectible.tsx and rail-chevrons.tsx and the
+   files under public/testimonials.
+
+   NOTHING in here is this build's own invention, and nothing in it should be
+   rewritten to taste: the cards carry named businesses and the words those
+   businesses gave. See lib/testimonials.ts.
+   ========================================================================== */
+
+/* --------------------------------------------------------------- clients -- */
+/* Their logo, their words, their video (components/tcg/clients.tsx). The row
+   scrolls sideways — D06, and D01's one allowed exception — driven by a pair
+   of chevrons at the right of the heading. */
+/* The heading SPANS, and the chevrons sit under its right end rather than
+   beside it (D10: a heading takes the width when nothing has to share the
+   line with it). Set side by side, this one was held to .sec h2's 18ch and
+   broke over two lines with a pair of 40px buttons in the gap it left. */
+.cl-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--s2) var(--s4);
+  width: 100%;
+}
+.cl-head h2 { grid-column: 1 / -1; min-width: 0; max-width: none; }
+.cl-head .cl-ask { grid-column: 1; justify-self: start; }
+.cl-head .rail-nav--head { grid-column: 2; justify-self: end; }
+@media (max-width: 560px) {
+  /* D04: the one CTA in its container spans the width on a phone. */
+  .cl-head .cl-ask { grid-column: 1 / -1; width: 100%; }
+}
+.cl-nav { display: flex; gap: var(--s1); flex: none; padding-bottom: 6px; }
+/* Phones: no chevrons. The heading takes the full width, and the row shows
+   the next card peeking in at the edge (below), which is the cue to swipe. */
+/* min-width 0: as a grid item it would otherwise size to the row's whole
+   scrolling width and push the page wide */
+.rail-wrap { position: relative; min-width: 0; }
+@media (max-width: 560px) {
+  .rail-nav--head { display: none; }
+}
+/* The buttons themselves are the build's icon CTA (components/tcg/cta.tsx),
+   styled where every CTA is. 319's round `.cl-chev` circles are gone. */
+
+/* Each client is a collectible card (.tc, below) with the Bathurst
+   interview cards' slots filled in (.tc-full). Larger than the guide's
+   252px, because these cards carry a logo, a quote and a foot as well. */
+/* Uncropped, like the feature rail: the row runs out to both screen edges, so
+   a card leaving it is cut by the screen, never by the content column, and
+   its inline padding puts the first card on the column's left edge (html
+   clips the overflow, so the bleed never scrolls the page). The block
+   padding holds the whole hover shadow (22px down, a 40px blur, -16px
+   spread: 46px under the card, about 24px to either side) and the tilt, and
+   the negative margins hand that room back, so the layout does not move. */
+.tc-row.cl-row {
+  /* From the column edge to the screen edge, in lengths only: the gutter,
+     plus half of whatever the page is wider than .shell's 1460px. Page width
+     is 100cqi (body is the `page` container), not 100vw, which counts the
+     scrollbar; and no %, which scroll-padding would take of the row itself. */
+  --bleed: calc(var(--gut) + (100cqi - min(100cqi, 1460px)) / 2);
+  scroll-snap-type: x mandatory;
+  margin: calc(var(--s4) - 28px) calc(-1 * var(--bleed)) -60px;
+  /* ASYMMETRIC, and deliberately. The LEFT pads back the whole bleed, so the
+     first card starts on the heading's own margin. The RIGHT pads back only a
+     gutter: padding the bleed back there parked the last card a third of a
+     screen short of the edge, which reads as the row having ended early. A
+     card cut by the screen edge is what says there are more. */
+  padding: 28px var(--gut) 60px var(--bleed);
+  scroll-padding-inline: var(--bleed) var(--gut);
+}
+.tc-row.cl-row > li { flex-basis: clamp(300px, 30vw, 360px); scroll-snap-align: start; }
+@media (max-width: 560px) { .tc-row.cl-row > li { flex-basis: min(82vw, 320px); } }
+.cl-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 25%; display: block; }
+/* The client's own mark in white (components/tcg/clients.tsx, WHITE), at the
+   far right of the name. Sized by its shape, so the seven carry the same
+   weight: the height falls as the logo widens (58px over the root of its
+   ratio), between 22px for a long wordmark and 50px for a square badge. */
+.cl-mark {
+  display: block; width: auto; max-width: 104px;
+  height: clamp(22px, calc(58px / sqrt(var(--r, 3))), 50px);
+  object-fit: contain; object-position: right center;
+}
+/* The play mark, as on the Bathurst cards: a Sea Breeze disc with an orange
+   glyph, because the card opens a video. */
+.cl-play {
+  position: absolute; left: 50%; top: 50%; translate: -50% -50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 52px; height: 52px; border-radius: 999px;
+  background: var(--sea); color: var(--orange);
+  box-shadow: 0 6px 16px -6px rgb(25 37 74 / .5);
+  transition: transform .25s var(--ease-out);
+}
+.cl-play .glyph { width: 20px; height: 20px; margin-left: 2px; fill: currentColor; }
+.tc:hover .cl-play { transform: scale(1.06); }
+@media (prefers-reduced-motion: reduce) { .cl-play { transition: none; } }
+/* The logo identifies the client in the modal, so it is given a consistent
+   height and left alignment rather than a box. */
+.cl-logo {
+  width: auto; height: 28px; max-width: 160px;
+  object-fit: contain; object-position: left center;
+}
+.cl-who {
+  font: 400 var(--t-h5)/1.1 var(--head); letter-spacing: var(--track-head);
+  color: var(--steel);
+}
+.cl-role {
+  font: 500 var(--t-micro)/1.4 var(--body); letter-spacing: .14em;
+  text-transform: uppercase; color: var(--steel-55);
+}
+
+/* ---------------------------------------------------------- client modal -- */
+.cl-modal {
+  position: fixed; inset: 0; z-index: 80;
+  display: grid; place-items: center; padding: var(--s4);
+  background: rgb(25 37 74 / .55);
+  overscroll-behavior: contain;
+}
+.cl-panel {
+  position: relative; width: min(760px, 100%); max-height: 100%;
+  overflow-y: auto; display: grid; gap: var(--s3);
+  padding: var(--s3); border-radius: var(--r-frame);
+  background: var(--sea);
+  box-shadow: 0 40px 80px -32px rgb(25 37 74 / .5);
+}
+.cl-panel:focus { outline: none; }
+.cl-panel-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
+.cl-video {
+  width: 100%; display: block; border-radius: var(--r-art);
+  background: var(--steel); aspect-ratio: 16 / 9; object-fit: contain;
+  /* The panel must fit the window with its bar and the quote still in it. A
+     portrait clip in a 460px panel is over 800px tall on its own, which pushed
+     the words off the bottom of a laptop screen; the cap letterboxes against
+     the panel's own Steel Blue instead. */
+  max-height: 58svh;
+}
+/* The three portrait clips, flagged `tall` in the data, get a portrait box
+   instead of letterboxing inside a landscape one. */
+.cl-panel.is-tall { width: min(460px, 100%); }
+.cl-panel.is-tall .cl-video { aspect-ratio: 9 / 16; }
+.cl-said { margin: 0; display: grid; gap: var(--s2); }
+.cl-said blockquote {
+  margin: 0; font-size: var(--t-small); line-height: 1.6; color: var(--steel-70);
+}
+.cl-said figcaption { display: grid; gap: 2px; }
+
+/* ---------------------------------------------------------- collectible -- */
+/* Ported from the guide: the one card in the system with a fill. */
+.tc-row {
+  display: flex; gap: var(--s3); overflow-x: auto; scrollbar-width: none;
+  padding-block: 18px 34px; margin-block: -10px -22px;
+}
+.tc-row::-webkit-scrollbar { display: none; }
+.tc-row > li {
+  flex: 0 0 clamp(216px, 19vw, 252px); perspective: 900px; position: relative;
+}
+.tc-row > li + li::before {
+  content: ""; position: absolute; left: calc(var(--s3) / -2); top: 0; bottom: 0;
+  width: var(--hairline); background: var(--steel-35); filter: url(#grunge);
+}
+.tc {
+  position: relative; display: block; width: 100%; aspect-ratio: 63 / 88;
+  padding: 9px; border: 0; border-radius: var(--r-card); cursor: pointer;
+  text-align: left; color: var(--sea);
+  background: linear-gradient(145deg, var(--steel) 0%, #2a3a6a 48%, var(--steel) 100%);
+  box-shadow: 0 1px 0 rgb(255 255 255 / .4) inset, 0 10px 24px -12px rgb(25 37 74 / .55);
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transform-style: preserve-3d;
+  transition: transform .35s var(--ease-out), box-shadow .35s ease;
+}
+.tc:hover {
+  box-shadow: 0 1px 0 rgb(255 255 255 / .4) inset, 0 22px 40px -16px rgb(25 37 74 / .6);
+  transition: transform .08s linear, box-shadow .35s ease;
+}
+.tc:focus-visible { outline: 2px solid var(--orange); outline-offset: 4px; }
+.tc-in {
+  position: relative; height: 100%; display: grid;
+  grid-template-rows: auto auto 1fr; gap: 0;
+  padding: 13px; border-radius: var(--r-card); overflow: hidden;
+}
+.tc-top { display: flex; align-items: center; gap: 7px; padding-bottom: 9px; position: relative; }
+.tc-top::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0;
+  height: var(--hairline); background: var(--sea-45); filter: url(#grunge);
+}
+.tc-series { font: 400 var(--t-pre)/1 var(--head); letter-spacing: 0; text-transform: uppercase; }
+.tc-mark { flex: none; width: 17px; height: 17px; border-radius: 50%; }
+.tc-title { padding: 10px 0 12px; display: grid; gap: 3px; }
+.tc-title b { font: 700 19px/1.05 var(--head); letter-spacing: var(--track-head); }
+.tc-title small { font: 400 12px/1.3 var(--body); color: var(--sea-70); }
+.tc-art { position: relative; min-height: 0; border-radius: var(--r-inner); overflow: hidden; background: var(--sea); }
+/* The optional slots (components/tcg/collectible.tsx), from the Bathurst
+   interview cards: the set number at the end of the series line, a logo over
+   the title, a caption under the art, and a foot line under a rule. */
+.tc-n { margin-left: auto; font: 400 var(--t-pre)/1 var(--head); font-variant-numeric: tabular-nums; color: var(--sea-70); }
+/* with a logo, the name and role hold the left column and the logo stands at
+   the far right, centred on the pair */
+.tc-title--logo { grid-template-columns: minmax(0, 1fr) auto; column-gap: 14px; align-items: center;
+  /* room for a name and a role on two lines each, so a long one ("Mendel,
+     Cayman Islands") does not shorten its poster against the rest of the row */
+  min-height: calc(2 * 1.05 * 22px + 2 * 1.3 * 12px + 3px); align-content: start; box-sizing: content-box; }
+.tc-title--logo b, .tc-title--logo small { grid-column: 1; }
+.tc-logo { grid-column: 2; grid-row: 1 / span 2; display: flex; justify-content: flex-end; }
+/* no series line: the title leads, so it drops the gap the rule left above it */
+.tc-in > .tc-title:first-child { padding-top: 2px; }
+/* A column, so the art takes what is left whichever slots are filled. */
+.tc-full .tc-in { display: flex; flex-direction: column; }
+.tc-full .tc-art { flex: 1 1 0; }
+.tc-full .tc-title b { font-size: 22px; }
+.tc-cap {
+  margin-top: 12px; font: 400 13px/1.5 var(--body); color: var(--sea-70);
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+}
+.tc-foot {
+  position: relative; display: flex; align-items: center; gap: 6px;
+  margin-top: 12px; padding-top: 10px;
+  font: 400 var(--t-pre)/1 var(--head); text-transform: uppercase; color: var(--sea-70);
+}
+.tc-foot::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0;
+  height: var(--hairline); background: var(--sea-45); filter: url(#grunge);
+}
+.tc-foot .glyph { width: 13px; height: 13px; }
+.tc-foil {
+  position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  mix-blend-mode: soft-light; opacity: 0; transition: opacity .3s ease;
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / .8), transparent 45%),
+              linear-gradient(115deg, transparent 20%, rgb(179 83 14 / .35) 38%, rgb(120 200 220 / .35) 52%, rgb(255 255 255 / .3) 62%, transparent 80%);
+  background-size: 100% 100%, 220% 220%;
+  background-position: center, var(--mx, 50%) var(--my, 50%);
+}
+.tc:hover .tc-foil, .tc:focus-visible .tc-foil { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .tc, .tc:hover { transform: none; transition: none; }
+  .tc-foil { transition: none; }
+}
+
+/* ---------------------------------------------------- fitting it in here -- */
+/* clients.tsx brings its own <section class="sec">, and in this build that
+   lands inside the band's .sec-in, which is a GRID. A grid item's min-width is
+   `auto`, so the section sized itself to the row's whole scrolling width —
+   2664px — and the row never became scrollable: the chevrons had nothing to
+   move and the page was clipped rather than fitted. min-width: 0 is what lets
+   a scrolling child size to its track instead of the other way round.
+
+   The band outside already carries the section's vertical air, so the inner
+   one gives its own back rather than paying it twice. */
+.sec-in > .sec {
+  /* justify-self is the one that actually matters. .sec-in sets
+     `justify-items: start`, and a grid item that is not stretched sizes to
+     MAX-CONTENT — so the section measured the row's whole 2664px of cards
+     instead of the 1369px track, the row never became scrollable, and the
+     chevrons had nothing to move. min-width: 0 is the usual companion: it is
+     what lets a scrolling child size to its track rather than the other way
+     round. */
+  justify-self: stretch;
+  min-width: 0;
+  /* The band outside already carries the section's vertical air; the inner
+     one gives its own back rather than paying it twice. */
+  padding-block: 0;
+}
+
+
+/* ------------------------------------------------- the map in this band -- */
+/* Section 06 opens on the map (components/bathurst/GoogleFootprint.tsx) and
+   then runs the slider. Both are full-column items in a `justify-items: start`
+   grid, so both have to be told to stretch — see the note above. */
+#clients .sec-in > .sec-copy { justify-self: stretch; }
+#clients .sec-in > .bmap { justify-self: stretch; min-width: 0; margin-bottom: var(--s6); }
+/* ...except full screen, where the map is the window and a step off the foot
+   is 64px of the window it does not cover. */
+#clients .sec-in > .bmap.is-full { margin-bottom: 0; }
+.sec-in > #testimonials { justify-self: stretch; min-width: 0; }

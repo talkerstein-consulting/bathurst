@@ -1,0 +1,830 @@
+/* ============================================================================
+   WIREFRAME — sections 03 to 07.
+
+   One band rhythm, two surfaces (paper and --plate, never two recessed bands
+   adjacent), one card, one row. No new token: every colour, space, radius and
+   type size below is the build's own.
+   ========================================================================== */
+
+.sec { padding-block: var(--s7); }
+
+/* ------------------------------------------------- one screen per band --
+   Every band is AT LEAST one screen tall, desktop and phone (client,
+   2026-12-06), its content centred in the part of the screen the compact bar
+   does not cover. min-height, not height: a band whose content is taller than
+   a phone screen grows rather than clips. The bar is fixed over the band, so
+   the top padding is the bar plus the same step as the foot.
+
+   The two that could not fit were split or sized: the map and the
+   testimonials are two bands now (components/tcg/sections.tsx), the map is
+   sized to fill its band, and the project reel takes whatever its band has
+   left under its heading. */
+main > .sec {
+  --bar: calc(var(--topbar-h) + var(--topbar-pages-h));
+  --step: var(--s5);
+  min-height: 100svh;
+  display: grid;
+  align-content: center;
+  padding-block: calc(var(--bar) + var(--step)) calc(var(--step) + var(--pin-h));
+}
+
+/* ------------------------------------------------------- the pinned ask --
+   Phones only (components/tcg/pinned-cta.tsx): ONE "Get Started" fixed to the
+   foot of the screen for the whole page, in place of one per band. --pin-h is
+   the strip's height, and every band and the stage keep that much clear at
+   their foot so nothing ends under it. Under the bar (140) and under the
+   full-screen map (120), so neither is covered by it. */
+/* ---------------------------------------------------- the bar on a phone --
+   Shown only on the way up (components/tcg/bar-on-scroll.tsx sets
+   data-bar="hidden" on <html> on the way down). --bar-vis runs 1 -> 0 as it
+   goes, registered so it can be TRANSITIONED, and the bar slides up by its
+   own height times what is missing. The pinned stage reads the same number
+   (app/stage.css, PHONES), so its card takes the strip the bar gives up
+   instead of leaving it as paper. The bands do not: their content is centred
+   and would jump while being read. */
+@property --bar-vis { syntax: "<number>"; inherits: true; initial-value: 1; }
+
+/* COMPACT FROM THE TOP on a phone (client, 2026-12-06): the open masthead
+   cost the video 48px at the top of the page. The bar's open sizes are set to
+   its shut ones, so --hero-p can run and there is nothing left for it to
+   grow; every clearance that reads --bar-open follows. */
+@media (max-width: 900px) {
+  :root {
+    --mark-open: var(--mark-shut);
+    --word-open: var(--word-shut);
+    --bar-open: var(--topbar-h);
+  }
+}
+@media (max-width: 900px) {
+  :root { --bar-vis: 1; transition: --bar-vis var(--tumble) var(--ease); }
+  :root[data-bar="hidden"] { --bar-vis: 0; }
+  .topbar { transform: translate3d(0, calc((var(--bar-vis) - 1) * 100%), 0); }
+  @media (prefers-reduced-motion: reduce) { :root { transition: none; } }
+}
+
+:root { --pin-h: 0px; }
+.pin-cta { display: none; }
+@media (max-width: 900px) {
+  :root { --pin-h: calc(48px + 2 * var(--s2) + env(safe-area-inset-bottom, 0px)); }
+  .cta-inline { display: none !important; }
+  /* FLOATING (client, 2026-12-06): no strip — the button alone, inset from
+     the screen's edges and foot. It keeps the CTA's own double stroke
+     (outer + inner, components/tcg/cta.tsx), on an opaque paper fill so the
+     page sliding under it cannot read through, and a soft steel shadow to lift
+     it off the page. --pin-h is still the room every band keeps clear. */
+  .pin-cta {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 110;
+    display: grid;
+    padding:
+      0
+      max(var(--gut), env(safe-area-inset-right, 0px))
+      calc(var(--s2) + env(safe-area-inset-bottom, 0px))
+      max(var(--gut), env(safe-area-inset-left, 0px));
+    pointer-events: none;
+    transition: transform var(--tumble) var(--ease), opacity var(--tumble) var(--ease);
+  }
+  .pin-cta .btn {
+    width: 100%;
+    height: 48px;
+    pointer-events: auto;
+    background: var(--sea);
+    border-radius: var(--r-btn);
+    box-shadow: 0 6px 18px -8px rgb(25 37 74 / .35), 0 1px 3px rgb(25 37 74 / .12);
+  }
+  /* The postcard's own ask, or the footer, is on screen: one ask at a time. */
+  .pin-cta.is-away { transform: translateY(calc(100% + var(--s2))); opacity: 0; }
+  @media (prefers-reduced-motion: reduce) { .pin-cta { transition: none; } }
+}
+@media (max-width: 900px) {
+  /* A phone screen has no air to spare: the step under the bar and off the
+     foot is --s3. */
+  main > .sec { --step: var(--s3); }
+  /* The postcard is NOT one screen on a phone (client, 2026-12-06): centred
+     in 812px it left most of a screen of bare paper above it. It takes its
+     own height and a normal band step each side; the pinned ask needs no
+     room here, because it steps aside while the postcard is on screen. */
+  main > .sec--ask {
+    min-height: 0;
+    padding-block: var(--s6);
+  }
+  /* Nor are the testimonials: their cards are shorter than a phone screen,
+     and the slack sat as bare paper above the postcard. Natural height: a
+     band step over the heading, and none under the row, because the
+     postcard's own step is the gap between them. */
+  main > .sec--testimonials {
+    min-height: 0;
+    padding-block: var(--s6) 0;
+  }
+}
+/* Section 05's art plate is 4:3, not square, so its heading and row fit one
+   screen at 1280x800 and on a phone. */
+.sec .card--inc .card-art { aspect-ratio: 4 / 3; }
+@media (max-width: 900px) {
+  /* TALLER on a phone (client, 2026-12-06): 5:4. The band pays for it with
+     the step under its dots — its foot is the pinned ask's clearance alone,
+     which already keeps --s2 between the dots and the button. */
+  .sec .card--inc .card-art { aspect-ratio: 5 / 4; }
+  main > #included { padding-bottom: var(--pin-h); }
+  /* and with a tighter stack: --s2 between heading, row and dots, not --s3 */
+  #included > .sec-in { gap: var(--s2); }
+  #included .row-dots { margin-top: 0; }
+}
+
+/* THE TESTIMONIAL CARDS are capped by the screen's HEIGHT in their band: a
+   63:88 card as tall as what is left under the heading (about 190px with its
+   gaps and the row's own shadow room), and no wider than that makes it. */
+.sec--testimonials .tc-row > li {
+  max-width: calc((100svh - var(--bar) - 2 * var(--step) - var(--pin-h) - 190px) * 63 / 88);
+}
+
+/* THE MAP fills its band: the screen less the bar, the band's two steps, the
+   frame's padding with the legend's half line box, and the legend's own half
+   line box over the frame. */
+.sec--map .map-block {
+  margin-bottom: 0;
+  --gf-h: max(260px, calc(100svh - var(--bar) - 2 * var(--step) - var(--pin-h) - var(--t-h2) * 1.2 - 2 * var(--s2)));
+}
+@media (max-width: 900px) {
+  /* The legend stands above the frame on a phone, up to three lines of it. */
+  .sec--map .map-block {
+    --gf-h: max(260px, calc(100svh - var(--bar) - 2 * var(--step) - var(--pin-h) - var(--t-h2) * 3.4 - 2 * var(--s2)));
+  }
+}
+
+/* THE REEL takes what its band has left: the band is exactly one screen, the
+   heading block takes its own height and the reel the rest. */
+.sec--projects {
+  height: 100svh;
+  grid-template-rows: auto minmax(0, 1fr);
+  align-content: stretch;
+}
+
+/* Only the BANDS clip, never a .sec nested inside one. The testimonial rail is
+   itself a section.sec inside the clients band, and clipping at its own box
+   cut the bleeding row off at the rail's edge instead of the window's — the
+   very thing the bleed exists to avoid.
+
+   clip, not hidden: it kills a row's bleed past the viewport (50vw counts the
+   scrollbar, so the box can run a few px wide) without making the section a
+   scroll container, which `hidden` would, and which would break the pinned
+   stage and every in-page anchor. */
+main > .sec { overflow-x: clip; }
+.sec--plate { background: var(--plate); }
+
+.sec-in {
+  max-width: 1460px;
+  margin: 0 auto;
+  padding-inline:
+    max(var(--gut), env(safe-area-inset-left, 0px))
+    max(var(--gut), env(safe-area-inset-right, 0px));
+  display: grid;
+  gap: var(--s3);
+  justify-items: start;
+}
+.sec-copy { display: grid; gap: var(--s3); justify-items: start; }
+
+.sec h2 {
+  font: 700 var(--t-h2)/1.06 var(--head);
+  letter-spacing: var(--track-head);
+  /* The build's one heading measure, in px. 18ch here was 18 characters of the
+     HEADING's own font and put "Our Work Across Bathurst, Toronto & Beyond"
+     on three lines. */
+  max-width: var(--measure-head);
+}
+/* A heading set across the whole column, centred, with a hairline running out
+   of each end to the margin. For the one band whose content below it is full
+   bleed — a rule that stops where the text stops would draw a second, shorter
+   column inside the first. */
+.sec h2.h-rule {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  width: 100%;
+  /* the measure is for a heading in a column; this one IS the column */
+  max-width: none;
+  text-align: center;
+}
+.sec h2.h-rule::before,
+.sec h2.h-rule::after {
+  content: "";
+  flex: 1 1 0;
+  /* min-width 0 so a long heading takes the room and the rules shorten,
+     rather than the heading wrapping while two rules sit at full length */
+  min-width: 0;
+  height: var(--hairline);
+  background: var(--steel-20);
+}
+@media (max-width: 560px) {
+  /* D10: the heading is read from the left on a phone, and a rule on each side
+     of a three-line heading is two hairlines floating beside a block. */
+  .sec h2.h-rule { display: block; text-align: left; }
+  .sec h2.h-rule::before, .sec h2.h-rule::after { content: none; }
+}
+
+/* ======================================================================
+   THE MAP, FRAMED, WITH ITS HEADING ON THE LINE.
+
+   The band's content is full bleed and a heading that stopped where its text
+   stopped drew a second, shorter column inside the first. So the heading is
+   set as a LEGEND: the build's double border (components/tcg/frame.tsx) runs
+   round the map, and the title sits astride its top line with the paper
+   behind it masking the stroke. The line that leaves the title on the left is
+   the same line that comes back to it on the right.
+
+   The block's top padding is a little over half the heading's own line box —
+   --t-h2 is the heading's size and the line height is 1.06 of it — so the
+   frame's top edge lands on the heading's middle without anything having to
+   be measured at runtime.
+   ====================================================================== */
+.map-block {
+  position: relative;
+  width: 100%;
+  justify-self: stretch;
+  padding-top: calc(var(--t-h2) * 0.53);
+  /* The framed map is a drawn object; what follows it needs a step off its
+     foot, or the next heading reads as a caption for the map. */
+  margin-bottom: var(--s6);
+}
+.sec h2.map-legend {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  /* the paper that hides the stroke behind the words; the band is the page's
+     own sheet, not a plate */
+  background: var(--sea);
+  padding-inline: var(--s3);
+  text-align: center;
+  max-width: calc(100% - 2 * var(--s6));
+  /* the measure is for a heading in a column; this one is a label on a line */
+  width: max-content;
+  /* .frame puts its contents on z-index 1, so without this the title is behind
+     the map it is the title of. */
+  z-index: 2;
+}
+/* The chips sit at the top of the MAP, which is now well below the title — so
+   they stay where the map puts them. */
+/* THE MAP SITS INSIDE THE FRAME, not against it. Without padding the map's own
+   ground ran up under both strokes and the inner hairline was printed over the
+   map — which is not the double border: that border is two lines with PAPER
+   between them, the way every card in the build draws it.
+
+   The top padding is the heading's half line box (--t-h2 * 0.6) on top of that
+   inset, so the title straddles the top stroke with its lower half over paper
+   and the map starts clear below it. */
+.map-frame {
+  border-radius: var(--r-frame);
+  padding: var(--s2);
+  padding-top: calc(var(--t-h2) * 0.6 + var(--s2));
+}
+.map-frame > :not(.lines) {
+  border-radius: var(--r-art);
+  overflow: hidden;
+}
+
+@media (max-width: 900px) {
+  /* D10, and sense: a three-line heading straddling a border is a heading with
+     a line through it. On a phone it goes back above the frame, from the left. */
+  .map-block { padding-top: 0; }
+  .sec h2.map-legend {
+    position: static;
+    transform: none;
+    background: none;
+    padding-inline: 0;
+    text-align: left;
+    width: auto;
+    max-width: var(--measure-head);
+    margin-bottom: var(--s3);
+  }
+  /* no title on the line here, so the frame is an even box again */
+  .map-frame { padding-top: var(--s2); }
+}
+
+.sec-lede {
+  font-size: var(--t-lede);
+  line-height: 1.55;
+  color: var(--steel-70);
+  max-width: 54ch;
+}
+
+/* The project reel (components/tcg/projects.tsx). The reel draws its own
+   canvas and sizes its cards off the box it is given, so all this does is give
+   it the rail's whole width (.sec-in starts its children) and a height. The
+   caption is the reel's own; it inherits the body face and takes the ink. */
+/* FULL BLEED: the reel is the section's own child, not .sec-in's, so it takes
+   the window's width (.sec has no inline padding) and the cards are sized off
+   that (components/tcg/projects-reel.tsx sets the shape: 16:9 here, 2:3 on a
+   phone).
+
+   A 16:9 card is capped at 58% of the box's WIDTH by the reel itself, so it
+   is 0.58 x 9/16 = ~33% of the window tall at most. The box gives it that
+   (the card takes 0.9 of the box, less the caption's ~64px) and nothing more:
+   a taller box only adds empty paper round a card that cannot grow. Capped by
+   the window too, so a whole card and its caption are on screen at once. */
+.sec--projects .reel {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  margin-top: var(--s4);
+  color: var(--ink);
+}
+/* The project names under the cards: the heading face at --t-h4 (the reel
+   reads --reel-title in components/vertical-reel.tsx), one step up on a phone
+   where --t-h4 is barely over body size. */
+.sec--projects .reel { --reel-title: var(--t-h4); }
+@media (max-width: 767px) {
+  /* Upright, fitted to this box (components/tcg/projects-reel.tsx), so every
+     pixel of height the heading leaves goes to the card. */
+  .sec--projects .reel { margin-top: var(--s2); --reel-title: var(--t-h3); }
+}
+
+/* 03 — the one band that sets its picture beside the copy. Five stacked bands
+   that all run heading-over-prose read as one long column; one that breaks the
+   pattern is what stops that. */
+.sec-in--split {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--s6);
+  align-items: center;
+  width: 100%;
+}
+
+/* 07 */
+.sec-in--centre { justify-items: center; text-align: center; }
+.sec-in--centre h2 { max-width: 20ch; }
+.sec-in--centre .sec-lede { max-width: 46ch; }
+
+/* =========================================================================
+   The wireframe boxes.
+
+   Everything the page is waiting on a picture for is drawn as an empty box
+   with a label in it, at the size and shape the real thing will be. Dashed,
+   because a hairline box is a CARD in this build and these are not cards —
+   nobody should have to ask which of the two they are looking at.
+   ========================================================================= */
+.wf {
+  display: grid;
+  place-items: center;
+  border: var(--hairline) dashed var(--steel-35);
+  border-radius: var(--r-card);
+  background: var(--steel-06);
+  color: var(--steel-55);
+  font: 400 var(--t-caption)/1.3 var(--body);
+  text-align: center;
+  padding: var(--s2);
+}
+.wf--art { aspect-ratio: 4 / 3; width: 100%; }
+.wf--shot { aspect-ratio: 4 / 3; width: 100%; border-radius: var(--r-art); }
+/* The card's diagram slot. No ratio: the plate it fills already has a fixed
+   height (--card-art-h), and a ratio here would fight it. */
+.wf--diagram { height: 100%; width: 100%; border-radius: var(--r-art); }
+.wf--mark {
+  width: 40px; height: 40px; flex: none;
+  border-radius: var(--r-pill);
+  padding: 0;
+}
+
+/* =========================================================================
+   The sideways row. Ported from 319 (components/tcg/row.tsx says from where).
+   ========================================================================= */
+
+/* A ROW'S HEADING SPANS ITS ROW. The measure is for a heading over a column of
+   prose; a heading over a rail that runs to the edge of the screen is a label
+   on the whole width, and capping it at the measure broke it over two lines
+   with the chevrons stranded out to the right of a half-empty line. */
+.sec .row-head h2,
+.sec .row-head .sec-lede { max-width: none; }
+
+/* The heading and the ‹ › pair share a line, the arrows hard right. */
+.row-head {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--s4);
+  width: 100%;
+}
+.row-head > :first-child { min-width: 0; }
+
+.row {
+  display: flex;
+  gap: var(--s3);
+  /* No width:100% — that pinned the row to the rail's own width and the
+     negative right margin below had nothing to pull against. The margins are
+     the width now. */
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  /* Hidden, not styled: the row says where it is with its dots, and a second
+     indicator that only some platforms draw is not a second indicator. */
+  scrollbar-width: none;
+  /* THE ROW IS NOT BOUND BY THE RAIL ON ITS RIGHT. The heading column stops at
+     1460px, and a row that stopped there too ended flush with nothing after
+     it: four cards, then paper, and no way to tell the other three existed.
+     So it bleeds to the EDGE OF THE SCREEN, and whatever card the screen lands
+     in the middle of is cut by it. That cut is the signal.
+
+     min(), not max(): both values are negative and min takes the more negative
+     one, so a narrow screen — where the rail already reaches the edges and
+     `50% - 50vw` is zero — keeps the gutter bleed it had.
+
+     The left is untouched: the first card still starts on the heading's own
+     left margin, which is the line everything on the page is read against. */
+  margin-left: calc(-1 * var(--gut));
+  margin-right: min(calc(-1 * var(--gut)), calc(50% - 50vw));
+  /* .sec-in starts its children, which sizes this one to its content and
+     leaves the negative margin with nothing to pull. The row is the full
+     width of what the margins give it. */
+  justify-self: stretch;
+  padding: 4px var(--gut);
+  scroll-padding-inline: var(--gut);
+}
+.row::-webkit-scrollbar { display: none; }
+@media (prefers-reduced-motion: reduce) { .row { scroll-behavior: auto; } }
+
+.slot {
+  flex: 0 0 var(--slot-w, 320px);
+  scroll-snap-align: start;
+}
+
+/* ------------------------------------------- the inclusions run BIG ----- */
+/* Section 05's cards are the page's advertisement for itself — seven things
+   you get, one per card — and at the row's default 320px they read as a list
+   of features in small print. These are sized the way a feed ad is sized
+   instead: a card you cannot scroll past without having looked at it, with a
+   SQUARE art plate, the title at heading size and the line under it at body
+   size rather than small.
+
+   The square is the point. Every other card in the build takes --card-art-h,
+   a fixed height, because its rows mix card widths and a ratio would fight
+   that; this row is one width throughout, so the plate can be a ratio and
+   hold its shape at every size the row is shown at.
+
+   Scoped to .card--inc, which is already the variant class on these cards
+   (components/tcg/sections.tsx). The shared .card is untouched — D00: the
+   variation here is the design, not a page-specific override of it. */
+.slot.card--inc { --slot-w: 320px; }   /* was 440: shrunk at the client's call, 2026-12-06 */
+.card--inc {
+  padding: var(--s3);
+  gap: var(--s3);
+}
+.card--inc .card-art {
+  height: auto;
+  aspect-ratio: 1 / 1;
+}
+.card--inc .card-title { font-size: var(--t-h5); }
+
+.row-arrows { display: flex; gap: var(--s1); flex: none; }
+
+/* The dots are the phone's read-out. On desktop the ‹ › pair says the same
+   thing and says it better, so only one of the two is ever shown. */
+.row-dots { display: none; }
+
+/* ------------------------------------------------------------- the card -- */
+/* 309's card, ported whole (its components/tcg/card.tsx + the .card--drag block
+   in its app/globals.css): the DOUBLE STROKE rather than a single hairline,
+   art plate on top at a fixed height, then the serif title and the dek, with
+   the body taking the slack so every card in a row ends on the same line.
+
+   The stroke is drawn by components/tcg/frame.tsx, not bordered, so it prints
+   through the grunge filter like every other line here. Nothing on the card may
+   clip: the outer line sits --outer-stroke outside the padding box.
+
+   What is NOT ported is 309's drag behaviour — its cards are pieces you hand to
+   an assistant, and there is no assistant on this page. These are read. */
+.card {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: var(--s3);
+  align-content: start;
+  height: 100%;
+  min-width: 0;
+  padding: var(--s3);
+  border-radius: var(--r-frame);
+  overflow: visible;
+}
+/* The art plate. A fixed height, not a ratio: the cards are not all the same
+   width once a row is swiped at 78vw, and a ratio turns the extra width into
+   extra height and leaves the row ragged. */
+.card-art {
+  height: var(--card-art-h);
+  min-width: 0;
+}
+.card-art > * { height: 100%; width: 100%; }
+/* The copy. One grid so the dek sits a fixed step under the title whatever the
+   title runs to. */
+.card-body {
+  display: grid;
+  gap: var(--s1);
+  align-content: start;
+  min-width: 0;
+}
+.card-title {
+  font: 700 var(--t-h5)/1.2 var(--head);
+  letter-spacing: 0;
+  text-wrap: balance;
+}
+.card-dek {
+  color: var(--steel-70);
+  font-size: var(--t-small);
+  line-height: 1.55;
+}
+/* The outline numbers the three capabilities, so the number is set as the
+   thing it is — a figure, at heading size, over the title. */
+.card-n {
+  font: 700 var(--t-h4)/1 var(--head);
+  letter-spacing: var(--track-head);
+  color: var(--steel-35);
+}
+
+.card--client .card-id { display: flex; align-items: center; gap: var(--s2); }
+.card-who { display: grid; gap: 1px; min-width: 0; }
+.card-who b { font: 500 var(--t-body)/1.2 var(--body); }
+.card-who small { font-size: var(--t-caption); color: var(--steel-55); }
+
+/* =========================================================================
+   Responsive.
+   ========================================================================= */
+@media (max-width: 900px) {
+  .sec { padding-block: var(--s6); }
+  .sec-in--split { grid-template-columns: minmax(0, 1fr); gap: var(--s4); }
+
+  /* The row is swiped now. Cards at 78vw so the next one always peeks in at
+     the right edge — on a touch screen that peek IS the affordance, and it is
+     the whole reason the cards are not full width. */
+  .slot { flex: 0 0 78vw; max-width: 320px; }
+  /* The big cards keep the peek — that sliver of the next card is the only
+     thing on a touch screen that says the row moves — but they take more of
+     the screen to do it, because at 78vw the square plate plus a heading and
+     two lines of body is a tall card on a narrow one. */
+  .slot.card--inc { flex: 0 0 78vw; max-width: 320px; }
+  .row { gap: var(--s2); }
+
+  /* The ‹ › pair goes; the dots arrive. */
+  .row-arrows { display: none; }
+  .row-dots {
+    display: flex;
+    gap: var(--s1);
+    align-items: center;
+    align-self: center;
+    /* centred under the row: .sec-in starts its children, so the grid item
+       needs its own justify-self */
+    justify-self: center;
+    margin-top: var(--s1);
+  }
+  .row-dot {
+    appearance: none;
+    border: 0;
+    padding: 0;
+    width: 7px; height: 7px;
+    border-radius: var(--r-pill);
+    background: var(--steel-20);
+    transition: width var(--tumble) var(--ease), background var(--tumble) var(--ease);
+  }
+  /* The one you are on is a BAR, not a bigger dot: a size difference between
+     two dots is a thing to compare, a bar is a thing to read. */
+  .row-dot.on { width: 20px; background: var(--steel); }
+  @media (prefers-reduced-motion: reduce) { .row-dot { transition: none; } }
+
+  .row-head { display: block; }
+}
+
+@media (max-width: 560px) {
+  /* D04: a single CTA in its container is full width on a phone. */
+  .sec--ask .btn,
+  .sec-copy .btn,
+  .sec-in--centre .btn { width: 100%; }
+  .sec-in--centre { justify-items: stretch; }
+  /* D10: headings are left-aligned on a phone whatever the desktop does. */
+  .sec-in--centre h2,
+  .sec-in--centre .sec-lede { text-align: left; justify-self: start; }
+}
+
+
+/* ------------------------------------------------- the diagram ground --- */
+/* Ported with components/tcg/ground.tsx from 309 (its app/figures.css): the
+   canvas is rendered half as large again as the slot and slid to a different
+   corner per card, so one field gives every card a different crop. */
+.card-art--fig { position: relative; overflow: hidden; border-radius: var(--r-art); }
+.card-art--fig .scene-crop {
+  position: absolute;
+  left: var(--gx, 0);
+  top: var(--gy, 0);
+  width: 155%;
+  height: 155%;
+}
+.card-art--fig .scene-ground { position: absolute; inset: 0; }
+
+
+/* ----------------------------------------- the inclusions' interfaces --- */
+/* components/tcg/inc-ui.tsx: one main window and one smaller panel over each
+   card's dither ground. Paper on blue, hairline edges, one lift. Everything is
+   in the build's own tokens; the only new value is the lift itself, because
+   the build had no shadow until something had to float (flagged). Nothing is
+   orange: these are pictures of controls, not controls. */
+.inc-ui {
+  --iu-lift: 0 1px 2px rgb(25 37 74 / .10), 0 10px 24px -8px rgb(25 37 74 / .35);
+  position: absolute;
+  inset: 0;
+  padding: var(--s2);
+  display: grid;
+  align-items: center;
+  font: 500 var(--t-micro)/1.3 var(--body);
+  color: var(--steel);
+}
+.inc-ui :where(p, small, b, em) { margin: 0; font-style: normal; }
+.inc-ui small { font-size: 10px; color: var(--steel-55); font-weight: 500; }
+.inc-ui svg { flex: none; }
+
+/* the window */
+.iu-win {
+  position: relative;
+  min-width: 0;
+  background: var(--sea);
+  border: 1px solid var(--steel-12);
+  border-radius: var(--r-art);
+  box-shadow: var(--iu-lift);
+  overflow: hidden;
+}
+.iu-win--main { width: 86%; justify-self: start; }
+.iu-win--pad { padding: 12px; display: grid; gap: 8px; }
+.iu-chrome {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 8px;
+  background: var(--plate);
+  border-bottom: 1px solid var(--steel-12);
+}
+.iu-dots { display: flex; gap: 3px; }
+.iu-dots i { width: 6px; height: 6px; border-radius: var(--r-pill); background: var(--steel-20); }
+.iu-url {
+  flex: 1; display: flex; align-items: center; gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: var(--sea);
+  font-size: 10px; color: var(--steel-70);
+}
+.iu-pane { padding: 10px; display: grid; gap: 10px; }
+
+/* the floating panel, overlapping a corner of the window */
+.iu-float {
+  position: absolute;
+  z-index: 1;
+  background: var(--sea);
+  border: 1px solid var(--steel-12);
+  border-radius: var(--r-inner);
+  box-shadow: var(--iu-lift);
+}
+.iu-float--tr { top: 10%; right: var(--s2); }
+.iu-float--br { bottom: 8%; right: var(--s2); }
+.iu-float--bl { bottom: 8%; left: 28%; }
+.iu-col { display: grid; gap: 6px; background: none; border: 0; box-shadow: none; justify-items: end; }
+
+.iu-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 10px;
+  white-space: nowrap;
+  background: var(--sea);
+  border: 1px solid var(--steel-12);
+  border-radius: var(--r-pill);
+  box-shadow: var(--iu-lift);
+}
+.iu-float.iu-chip { border-radius: var(--r-pill); }
+.iu-toast { display: flex; align-items: center; gap: 8px; padding: 8px 10px; }
+.iu-toast > svg { padding: 5px; box-sizing: content-box; border-radius: var(--r-inner); background: var(--steel); color: var(--sea); }
+.iu-toast span { display: grid; gap: 1px; }
+.iu-ok { color: var(--green); }
+
+/* placeholder text lines */
+.iu-bar { display: block; height: 5px; border-radius: var(--r-pill); background: var(--steel-12); }
+.iu-bar--ink { height: 7px; background: var(--steel-70); }
+
+/* website design */
+.iu-nav { display: flex; align-items: center; gap: 6px; }
+.iu-nav .iu-logo { width: 14px; height: 14px; border-radius: var(--r-pill); background: var(--steel); margin-right: auto; }
+.iu-hero { display: grid; grid-template-columns: 1.1fr 1fr; gap: 10px; align-items: center; }
+.iu-stack { display: grid; gap: 5px; justify-items: start; }
+.iu-img { aspect-ratio: 1; border-radius: var(--r-inner); background: linear-gradient(150deg, #9DB2C9, #4C6C94); }
+.iu-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.iu-tiles i { height: 22px; border-radius: var(--r-inner); background: var(--steel-06); border: 1px solid var(--steel-12); }
+.iu-btn {
+  display: inline-flex; justify-content: center;
+  margin-top: 3px;
+  padding: 4px 9px;
+  border: 1px solid var(--steel);
+  border-radius: var(--r-pill);
+  font-size: 9px; font-weight: 600;
+}
+.iu-btn--wide { padding: 7px; font-size: var(--t-micro); }
+.iu-swatches { display: flex; align-items: center; gap: 8px; padding: 6px 10px 6px 8px; }
+.iu-aa { font: 700 16px/1 var(--head); }
+.iu-swatches span { display: flex; }
+.iu-swatches span i { width: 14px; height: 14px; border-radius: var(--r-pill); border: 1.5px solid var(--sea); margin-left: -3px; box-shadow: 0 0 0 1px var(--steel-12); }
+
+/* inputs and rows */
+.iu-field, .iu-input {
+  display: flex; align-items: center; gap: 6px;
+  padding: 7px 9px;
+  border: 1px solid var(--steel-20);
+  border-radius: var(--r-inner);
+  background: transparent;
+}
+.iu-field--lg { font-size: var(--t-caption); border-color: var(--steel); }
+.iu-field--lg b { font-weight: 600; }
+.iu-input--area { align-items: flex-start; min-height: 32px; }
+.iu-label { font-size: 10px; color: var(--steel-55); margin-bottom: -4px !important; }
+.iu-caret { width: 1px; height: 12px; background: var(--steel); margin-left: -4px; }
+.iu-rows { display: grid; gap: 5px; }
+.iu-row { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 6px; }
+.iu-row small { font-weight: 600; letter-spacing: .04em; }
+.iu-meter { height: 5px; border-radius: var(--r-pill); background: var(--steel-12); overflow: hidden; }
+.iu-meter i { display: block; height: 100%; background: #4C6C94; border-radius: inherit; }
+.iu-head { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.iu-head small { margin-left: auto; }
+.iu-live { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-size: 10px; color: var(--green); }
+.iu-live i { width: 6px; height: 6px; border-radius: var(--r-pill); background: var(--green); box-shadow: 0 0 0 3px rgb(30 122 76 / .18); }
+
+/* hosting */
+.iu-uptime { display: grid; grid-template-columns: repeat(24, 1fr); gap: 2px; height: 26px; }
+.iu-uptime i { border-radius: 2px; background: var(--green); opacity: .8; }
+.iu-axis { display: flex; justify-content: space-between; margin-top: -4px; }
+
+/* search */
+.iu-result { display: grid; gap: 4px; padding-top: 2px; }
+
+.iu-site { display: flex; align-items: center; gap: 6px; }
+.iu-site span { display: grid; line-height: 1.15; }
+.iu-fav { width: 16px; height: 16px; border-radius: var(--r-pill); background: var(--steel); }
+.iu-link { font: 700 var(--t-caption)/1.2 var(--head); color: #2F4A72; }
+.iu-stars { display: flex; gap: 1px; color: var(--steel); }
+
+/* forms */
+.iu-input { font-size: var(--t-micro); }
+
+/* analytics */
+.iu-kpi { font: 700 26px/1 var(--head); }
+.iu-chart { display: block; width: 100%; height: 56px; }
+.iu-list { display: grid; gap: 5px; padding: 8px 10px; width: 46%; }
+.iu-list .iu-row { grid-template-columns: 1fr 1fr; }
+
+/* support */
+.iu-chat { display: grid; gap: 6px; }
+.iu-msg {
+  max-width: 82%;
+  padding: 6px 9px;
+  border-radius: 10px 10px 10px 3px;
+  background: var(--plate);
+}
+.iu-msg--you { justify-self: end; border-radius: 10px 10px 3px 10px; background: var(--steel); color: var(--sea); }
+.iu-typing { display: inline-flex; gap: 3px; padding: 7px 9px; border-radius: 10px; background: var(--plate); justify-self: start; }
+.iu-typing i { width: 4px; height: 4px; border-radius: var(--r-pill); background: var(--steel-35); }
+
+/* Two faces whose floating panel would sit on the thing the window is about:
+   the form drops a step so the toast lands above its first field, and the
+   search window shifts up so the chips sit under its snippet, not over it. */
+.inc-ui--forms .iu-win--main { margin-top: var(--s3); }
+.inc-ui--forms .iu-float--tr { top: 6%; }
+.inc-ui--search .iu-win--main { margin-bottom: var(--s4); }
+.inc-ui--search .iu-float--br { bottom: 6%; }
+
+/* On a phone the plate goes 16:10 (above) and is barely 150px tall, so the
+   whole interface is drawn smaller rather than re-laid: zoom scales the
+   type, the strokes and the lift together, so it is the same picture. */
+@media (max-width: 900px) {
+  .inc-ui { zoom: .72; }
+  /* and the two tallest windows lose a line to fit the shorter plate */
+  .iu-tiles { display: none; }
+  .inc-ui--forms .iu-win--main { margin-top: var(--s2); }
+  .inc-ui--forms .iu-btn--wide { display: none; }
+}
+
+/* ===========================================================================
+   SECTION TITLES ARE CENTRED, at every width (client, 2026-12-06). This
+   overrides D10's left-aligned phone heading for the section h2s, at the
+   client's call; the bodies under them keep their own alignment. One rule,
+   last in the file, plus the three places an earlier rule out-ranks it.
+   ========================================================================= */
+main > .sec h2 {
+  text-align: center;
+  justify-self: center;
+  margin-inline: auto;
+  text-wrap: balance;
+}
+/* The included row: the heading block takes the line, and its title reaches
+   across the chevrons' width (the pair, 2 x --icon-btn + --s1, and the row's
+   --s4 gap) so it centres on the BAND, not on what the chevrons leave. The
+   chevrons sit at the foot of the block, the title at its head: no overlap. */
+.row-head > :first-child { flex: 1 1 auto; display: grid; }
+@media (min-width: 901px) {
+  main > .sec .row-head h2 {
+    justify-self: stretch;
+    margin-inline: 0 calc(-1 * (2 * var(--icon-btn) + var(--s1) + var(--s4)));
+  }
+}
+@media (max-width: 900px) {
+  main > .sec h2.map-legend { text-align: center; margin-inline: auto; }
+}
+@media (max-width: 560px) {
+  main > .sec .sec-in--centre h2,
+  main > .sec h2.h-rule { text-align: center; justify-self: center; }
+}

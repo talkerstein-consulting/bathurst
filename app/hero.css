@@ -1,0 +1,147 @@
+/* ============================================================================
+   The hero, after The New Yorker's front page.
+
+   Two halves of the screen and nothing between them: paper on the left with
+   the copy centred in it — centred in the half AND centred as type — and a
+   photograph filling the right half edge to edge. No frame, no radius, no
+   gutter: the picture runs to the screen's edge and to the top of the band,
+   and the bar stands on it.
+
+   It adds no design values. The measures below are this band's own geometry
+   (how wide the column of reading is, how tall the band stands), which no
+   token could stand in for; every colour, space and type size is the build's.
+   ========================================================================== */
+
+.hero {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  /* svh, not vh: on a phone vh is the tallest the window ever gets, so the
+     picture would be cut by the browser's own chrome on first paint. */
+  min-height: 100svh;
+}
+
+/* ------------------------------------------------------------ the copy --- */
+/* Centred both ways in its half. The band is taller than the copy, so the air
+   above and below is what centres it — not padding, which would pin it. */
+.hero-copy {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+  gap: var(--s3);
+  /* The bar is fixed and this band starts under it, so the copy steps over it
+     by hand: the bar's OPEN height (it is open while the hero is being read)
+     plus its titles row.
+
+     The foot takes a plain step and NOT the same calc. Padding both ends with
+     the bar's height makes the band taller than the screen — 284px of padding
+     either side of the copy came to 845px against an 800px window — and the
+     hero stopped being one screen. `align-content: center` then centres the
+     copy in what is left under the bar, which is where it belongs. */
+  padding:
+    calc(var(--bar-open) + var(--topbar-pages-h) + var(--s5))
+    max(var(--gut), env(safe-area-inset-left, 0px))
+    var(--s5);
+  min-width: 0;
+}
+
+/* The reference sets the headline to a little under half its column and the
+   sentence under it wider. Both are measures in characters, so they hold
+   their shape as the type scale changes down the viewport. */
+.hero h1 {
+  font: 700 clamp(34px, 3.4vw, 60px)/1.04 var(--head);
+  letter-spacing: var(--track-head);
+  max-width: 15ch;
+  text-wrap: balance;
+}
+.hero-lede {
+  font-size: var(--t-lede);
+  line-height: 1.55;
+  color: var(--steel-70);
+  max-width: 42ch;
+  text-wrap: pretty;
+}
+
+/* ----------------------------------------------------------- the picture -- */
+/* Its own half, full bleed. `position: relative` is the box next/image's
+   `fill` measures itself against. */
+.hero-art { position: relative; min-width: 0; overflow: hidden; }
+/* The film and its poster are the same box and take the same crop, so the two
+   states of the band are interchangeable rather than merely similar. It is no
+   longer a next/image `fill`, so the box is laid in by hand. */
+.hero-film {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  /* The render is a wide view down the strip and the shopfront this band is
+     about sits in its RIGHT third. Cropped to a half-screen column from the
+     centre it would show kerb and a tree; anchored right, the shop, its sign
+     and the people at its window are what the column holds. */
+  object-position: 92% 62%;
+}
+/* The two files are not the same shape. The poster is the 16:9 plate, whose
+   shopfront sits in its right third — hence the crop above. The clip is shot
+   upright and is already nothing but the shopfront, so it takes its own
+   centre; given the plate's crop it would be pushed off its subject. */
+video.hero-film { object-position: 50% 50%; }
+
+/* =========================================================================
+   Responsive.
+   ========================================================================= */
+@media (max-width: 900px) {
+  /* Stacked, picture first: it is the thing that opens the page, and keeping
+     it at the top is what lets the bar go on standing on it rather than on a
+     band of empty paper. The band stops being a screen tall — a full screen of
+     picture and then a full screen of copy is two screens before the first
+     word is read. */
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    min-height: 0;
+  }
+  /* Placed, not reordered in the markup: the heading stays the first thing in
+     the document, which is what a screen reader and the page outline want,
+     while the picture takes the first row on screen. Without this the copy sat
+     in row one, under the fixed bar, and the picture's row collapsed to
+     nothing — a `fill` image has no height of its own to give a row. */
+  .hero-art  { grid-row: 1; }
+  .hero-copy {
+    grid-row: 2;
+    padding: var(--s5) max(var(--gut), env(safe-area-inset-left, 0px)) var(--s6);
+  }
+  /* On a phone the picture is shown WHOLE, in its own 16:9, and it begins below
+     the bar rather than under it. The desktop column is a tall slice of the
+     frame, where there is width to spare and a crop costs nothing; across a
+     375px screen there is none — cropping to a band either buries the shop's
+     sign behind the bar or zooms in until the photograph is a sign and no
+     shopfront. A whole frame under the bar is the honest reading of it.
+
+     The space is held by the picture itself (`aspect-ratio`, not a `svh` band),
+     so no row can collapse and nothing reflows once the file loads. */
+  .hero-art {
+    aspect-ratio: 16 / 9;
+    margin-top: calc(var(--bar-open) + var(--topbar-pages-h));
+  }
+  .hero-film { object-fit: cover; object-position: 50% 50%; }
+}
+
+@media (max-width: 560px) {
+  /* D10: headings are left-aligned on a phone whatever the desktop does, and
+     a centred sentence that wraps to four lines rags on both edges. The whole
+     block goes left together — a left heading over centred body reads as a
+     mistake rather than as a decision. */
+  .hero-copy { justify-items: start; text-align: left; }
+  .hero h1 {
+    font-size: 34px;
+    /* The build's phone block drops the display leading because it closes up
+       badly once a heading wraps to three lines. This one wraps to three. */
+    line-height: 1.08;
+    max-width: 100%;
+  }
+  .hero-lede { max-width: 100%; }
+  /* D04: a single CTA in its container is full width on a phone. */
+  .hero-copy .btn { width: 100%; }
+}

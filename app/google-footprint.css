@@ -1,0 +1,724 @@
+/*
+  02 · Client Map (components/bathurst/GoogleFootprint.tsx).
+
+  The chrome of the latest Bathurst map build (components/tcg/map-stage.tsx, app/map/map-only.css),
+  rebuilt against Google's tiles. The rules those two files established, and this one keeps:
+
+  · the map is a PLAN, so nothing on it is lifted off the paper — no drop shadow on a pin, and
+    the rings stay the same weight in every state;
+  · the pins carry the only full-strength marks; every other annotation is low-contrast ink;
+  · the controls are Sea Breeze on a steel hairline, and ORANGE ONLY ON HOVER — orange marks the
+    operable, and the controls are the only operable things in the chrome;
+  · the industry rail is solid, never a tint of the map behind it: these are the map's only
+    controls that carry text;
+  · the sheet exists only while something is open. Close it and the map is bare.
+
+  Tokens are redeclared on .bmap rather than imported from app/bathurst-map.css: that sheet is
+  3,016 lines written around the engine's own layout, and much of it (`.foot`, `.panel`, `.chip`)
+  collides with the site's own classes. This section owns its chrome.
+*/
+
+/* The section sits in the page column (.shell / .col in app/globals.css), so the gutter is
+   the page's and the map simply fills what the column gives it.
+
+   This is an OVERRIDE, not the default. The default lives in the `height` fallback on .bmap
+   below, so the map box is correct on its own — the hero renders it with no .gf around it
+   (app/hero.css) and sets its own --gf-h for the column it sits in. */
+.gf { --gf-h: clamp(460px, 76svh, 760px); }
+
+/* ===========================================================================
+   The map box
+   ========================================================================= */
+
+.bmap {
+  --paper: #EDE5CB;          /* the plan's own ground, so the box is right before tiles arrive */
+  --ink: #19254A;
+  --ink-70: rgb(25 37 74 / .70);
+  --ink-50: rgb(25 37 74 / .50);
+  --ink-20: rgb(25 37 74 / .20);
+  --ink-12: rgb(25 37 74 / .12);
+  --sea: #F3F7F3;
+  --flame: #B3530E;
+  --flame-35: rgb(179 83 14 / .35);
+
+  --inset: 12px;             /* the chrome's margin inside the map, as in map-only.css */
+  --btn: 40px;               /* the operating buttons; 44 on phones, the touch target */
+  --hair: 1.5px;
+  --r-btn: 10px;
+  /* The docked sheet. The percentage already resolves against the map's own box; the floor
+     is what had to come down — 260px of sheet on a 700px map in the hero column is the sheet
+     eating the map. Mirrored by dockW() in GoogleFootprint.tsx, which does the pan maths. */
+  --dock-w: clamp(200px, 34%, 400px);
+
+  /* THE MAP MEASURES ITSELF, NOT THE WINDOW.
+
+     Every narrow-mode rule in this sheet used to be @media (max-width: 760px) — a question
+     about the WINDOW — while the component asked `box.clientWidth <= 760`, a question about
+     the ELEMENT. The two agree only while the map is the width of the page, which it was
+     until the hero put it in 3/5 of the shell: there the window said desktop and the
+     component said phone, and the chrome split down the middle.
+
+     container-type: inline-size makes the box queryable, so the @container blocks below ask
+     the same question the JS does. 760px in one place is 760px in the other; see NARROW in
+     GoogleFootprint.tsx. */
+  container-type: inline-size;
+  container-name: bmap;
+
+  position: relative;
+  height: var(--gf-h, clamp(460px, 76svh, 760px));
+  width: 100%;
+  background: var(--paper);
+  border: var(--hair) solid var(--ink-20);
+  /* Every box in this build has a radius (the project's own rule), and the map
+     is a box: it was the one square-cornered thing on the page. `overflow:
+     hidden` is already here, so Google's own tiles are clipped to it. */
+  border-radius: var(--r-frame);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.bmap-canvas { position: absolute; inset: 0; }
+
+.bglyph {
+  width: 20px; height: 20px; flex: none;
+  fill: none; stroke: currentColor; stroke-width: 1.8;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+
+/* ===========================================================================
+   The pins (lib/bathurst/client-pin.ts)
+
+   A round icon chip on the plan: the glyph in the industry colour, knocked out of the paper by a
+   Sea Breeze ring, then a hairline in the industry colour. Flat in every state — the reference
+   dropped the shadow on purpose, because on a flat plan it reads as a smudge under every logo.
+   ========================================================================= */
+
+.bpin {
+  position: absolute; top: 0; left: 0;
+  width: 0; height: 0;
+  padding: 0; border: 0; background: none;
+  cursor: pointer;
+  z-index: 1;
+}
+.bpin.is-off { display: none; }
+.bpin.is-feat { z-index: 3; }
+
+.bpin-ic {
+  position: absolute; left: -17px; top: -17px;
+  width: 34px; height: 34px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: var(--sea);
+  color: var(--ind, var(--ink));
+  box-shadow: 0 0 0 2px var(--sea), 0 0 0 3.5px var(--ind, var(--ink));
+  transition: color .2s ease, box-shadow .2s ease;
+}
+.bpin-glyph {
+  width: 19px; height: 19px;
+  fill: none; stroke: currentColor; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+
+/* THE LOGO PIN (lib/bathurst/client-pin.ts): the client's own logo, as big
+   as the disc. A square logo fills it edge to edge (`cover`, cut round by the
+   disc); a wide wordmark sits whole inside the circle's inscribed square
+   (`contain`, inset ~15% so its corners clear the curve). The rings outside
+   are unchanged: paper, then the industry's colour, orange when open. */
+.bpin-ic--logo { overflow: hidden; background: #fff; }
+.bpin-logo { display: block; width: 100%; height: 100%; object-fit: cover; user-select: none; }
+.bpin-ic--contain .bpin-logo { object-fit: contain; padding: 15%; }
+
+/* the open pin, and hover: the rings go orange. Nothing moves and nothing lifts. */
+.bpin:hover .bpin-ic,
+.bpin:focus-visible .bpin-ic,
+.bpin.is-on .bpin-ic {
+  color: var(--flame);
+  box-shadow: 0 0 0 2px var(--sea), 0 0 0 3.5px var(--flame);
+}
+.bpin:focus-visible { outline: none; }
+.bpin:focus-visible .bpin-ic { outline: 2px solid var(--flame); outline-offset: 4px; }
+
+/* the name: a tooltip, opening toward the middle of the map */
+.bpin-nm {
+  position: absolute; left: 24px; top: -11px;
+  padding: 2px 8px; border-radius: 6px; white-space: nowrap;
+  background: var(--sea); color: var(--ink);
+  font: 600 12px/18px var(--body);
+  box-shadow: 0 0 0 1px var(--ink-12);
+  opacity: 0; pointer-events: none;
+  transition: opacity .18s ease;
+}
+.bpin:hover .bpin-nm,
+.bpin:focus-visible .bpin-nm { opacity: 1; z-index: 2; }
+
+/* The clients TCG leads with (`feat` in data.ts): half again the size, above the rest, and
+   pulsing an orange ring so the eye finds them in a bunch. The pulse rides on the icon's own
+   box-shadow, which draws outside the circle; the stagger stops the group beating as one. */
+.bpin.is-feat .bpin-ic { left: -26px; top: -26px; width: 52px; height: 52px; }
+.bpin.is-feat .bpin-glyph { width: 29px; height: 29px; }
+.bpin.is-feat .bpin-nm { left: 34px; }
+
+@keyframes bpin-pulse {
+  0%   { box-shadow: 0 0 0 2px var(--sea), 0 0 0 3.5px var(--ind, var(--ink)), 0 0 0 0 rgb(179 83 14 / .5); }
+  70%  { box-shadow: 0 0 0 2px var(--sea), 0 0 0 3.5px var(--ind, var(--ink)), 0 0 0 16px rgb(179 83 14 / 0); }
+  100% { box-shadow: 0 0 0 2px var(--sea), 0 0 0 3.5px var(--ind, var(--ink)), 0 0 0 0 rgb(179 83 14 / 0); }
+}
+.bpin.is-feat .bpin-ic { animation: bpin-pulse 2.4s cubic-bezier(.22, 1, .36, 1) infinite; }
+.bpin.is-feat:nth-of-type(3n+1) .bpin-ic { animation-delay: .8s; }
+.bpin.is-feat:nth-of-type(3n+2) .bpin-ic { animation-delay: 1.6s; }
+/* the pin in focus has its own orange ring; it does not also beat */
+.bpin.is-feat.is-on .bpin-ic,
+.bpin.is-feat:hover .bpin-ic,
+.bpin.is-feat:focus-visible .bpin-ic { animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bpin.is-feat .bpin-ic { animation: none; }
+  .bpin-ic, .bpin-nm { transition: none; }
+}
+
+/* ===========================================================================
+   The operating buttons — Sea Breeze, steel hairline, orange on hover
+   ========================================================================= */
+
+.bbtn, .bzoom {
+  display: grid; place-items: center;
+  width: var(--btn); height: var(--btn);
+  padding: 0;
+  background: var(--sea);
+  border: var(--hair) solid var(--ink-20);
+  border-radius: var(--r-btn);
+  color: var(--ink);
+  cursor: pointer;
+  transition: color .25s ease, border-color .25s ease;
+}
+.bbtn:hover, .bbtn:focus-visible,
+.bzoom button:hover, .bzoom button:focus-visible {
+  color: var(--flame); border-color: var(--flame-35); outline: none;
+}
+.bbtn:focus-visible { outline: 2px solid var(--flame); outline-offset: 2px; }
+.bbtn.is-on { color: var(--flame); border-color: var(--flame-35); }
+
+.bzoom { height: auto; grid-auto-flow: row; }
+.bzoom button {
+  width: 100%; height: var(--btn);
+  display: grid; place-items: center;
+  border: 0; background: none; color: inherit; cursor: pointer;
+  transition: color .25s ease;
+}
+.bzoom:hover { border-color: var(--flame-35); }
+.bzoom i { width: 100%; height: var(--hair); background: var(--ink-20); }
+
+/* ===========================================================================
+   The industry rail, across the top of the map
+   ========================================================================= */
+
+.bmap-rail {
+  position: absolute; z-index: 5;
+  left: var(--inset); right: var(--inset); top: var(--inset);
+  display: flex; align-items: center; gap: var(--s1);
+  justify-content: center;
+  pointer-events: none;           /* the rail itself; its chips take the clicks */
+}
+.bmap-rail > * { pointer-events: auto; }
+
+/* The rail spans the map. It used to be a huddle of chips centred in the middle
+   of the plan with empty rail either side, which read as a floating widget
+   rather than as the map's own filter bar; now the chips share the full width
+   and the row is the width of the box. It still scrolls sideways when it runs
+   longer than the map (D01's one allowed exception). */
+.bmap-chips {
+  flex: 1 1 auto;
+  display: flex; gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  justify-content: space-between;
+  scroll-padding-inline: var(--s1);
+}
+.bmap-chips::-webkit-scrollbar { display: none; }
+
+.bchip {
+  flex: none;
+  display: inline-flex; align-items: center; gap: 7px;
+  height: var(--btn); padding: 0 14px;
+  border: var(--hair) solid var(--ink-20);
+  border-radius: 999px;
+  background: var(--sea);          /* solid, never a tint of the map behind it */
+  font: 500 14px/1 var(--body);
+  color: var(--ink-70);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color .22s ease, border-color .22s ease, background .22s ease;
+}
+.bchip-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ind, var(--ink)); }
+.bchip:hover { color: var(--ink); border-color: var(--ink); }
+.bchip:focus-visible { outline: 2px solid var(--flame); outline-offset: 2px; }
+.bchip.is-on {
+  background: var(--ind, var(--ink));
+  border-color: var(--ind, var(--ink));
+  color: var(--sea);
+}
+.bchip.is-on .bchip-dot { background: var(--sea); }
+
+/* The paddles are two dead controls only while the whole row fits, which it does from about
+   1100px of MAP (nine chips at ~115px plus the gaps and the two paddles' room). Below that the
+   row is left-aligned and scrolls, and the chevrons are the only advertised way to reach the
+   chips past the edge — a swipe on an unmarked row is not one.
+
+   This used to be the phone rule alone, so in the hero's boxed map — 3/5 of the shell, around
+   840px — the row ran off the right edge with nothing to say so and four of the nine
+   categories were simply unreachable. It is the map's own width, as every rule here is. */
+.bbtn-paddle { display: none; }
+
+@container bmap (max-width: 1100px) {
+  .bmap-rail { justify-content: flex-start; }
+  .bmap-chips { justify-content: flex-start; }
+  .bbtn-paddle { display: grid; }
+}
+
+/* ===========================================================================
+   The control column, and the foot readout
+   ========================================================================= */
+
+.bmap-ctrls {
+  position: absolute; z-index: 5;
+  right: var(--inset); bottom: var(--inset);
+  display: grid; gap: var(--s1); justify-items: end;
+}
+
+
+/* ===========================================================================
+   The docked sheet
+   ========================================================================= */
+
+.bmap-panel {
+  position: absolute; z-index: 6;
+  left: var(--inset);
+  /* it starts below the industry rail, so the rail reads as its own band */
+  top: calc(var(--inset) + var(--btn) + var(--s2));
+  bottom: calc(var(--inset) + var(--btn) + var(--s2));
+  width: var(--dock-w);
+}
+
+.bsheet {
+  height: 100%;
+  display: flex; flex-direction: column; min-height: 0;
+  background: var(--sea);
+  border: var(--hair) solid var(--ink-20);
+  border-radius: var(--r-btn);
+  overflow: hidden;
+}
+
+.bsheet-h { flex: none; padding: var(--s3) var(--s3) var(--s2); border-bottom: var(--hair) solid var(--ink-12); }
+.bsheet-eyebrow { margin: 0; font: 600 11px/1 var(--body); letter-spacing: .13em; text-transform: uppercase; color: var(--ink-50); }
+.bsheet-t { margin: 9px 0 0; font: 400 25px/1.1 var(--head); color: var(--ink); }
+.bsheet-addr { margin: 6px 0 0; font-size: 14px; line-height: 1.4; color: var(--ink-70); }
+
+.bsheet-body { flex: 1; min-height: 0; overflow: auto; padding: var(--s3); }
+.bsheet-srv { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--ink-70); }
+.bsheet-res { margin: 8px 0 0; font: 500 15px/1.3 var(--body); color: var(--flame); }
+
+.bsheet-links { display: grid; gap: 6px; margin: var(--s3) 0 0; }
+.bsheet-links a { font: 500 14px/1.4 var(--body); color: var(--ink); text-underline-offset: 3px; }
+.bsheet-links a:hover { color: var(--flame); }
+
+.bsheet-back {
+  display: inline-flex; align-items: center; gap: 4px;
+  margin-top: var(--s3); padding: 0;
+  border: 0; background: none;
+  font: 500 13px/1 var(--body); color: var(--ink-70);
+  cursor: pointer;
+}
+.bsheet-back:hover { color: var(--flame); }
+.bsheet-back .bglyph { width: 16px; height: 16px; }
+
+.bsheet-list { flex: 1; min-height: 0; overflow: auto; list-style: none; margin: 0; padding: 0; }
+
+.brow {
+  width: 100%;
+  display: flex; align-items: center; gap: 10px;
+  min-height: 44px; padding: 10px var(--s3);
+  border: 0; border-bottom: var(--hair) solid var(--ink-12);
+  background: none; text-align: left; cursor: pointer;
+  transition: background .18s ease;
+}
+.brow:hover { background: rgb(25 37 74 / .05); }
+.brow:focus-visible { outline: 2px solid var(--flame); outline-offset: -2px; }
+.brow-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+.brow-txt { display: grid; gap: 2px; min-width: 0; }
+.brow-txt b { font: 500 15px/1.25 var(--body); color: var(--ink); }
+.brow-txt small { font-size: 12.5px; line-height: 1.3; color: var(--ink-70); }
+
+/* the edge tab: the one control that closes the sheet, riding its right edge */
+.bmap-edgetab {
+  position: absolute; z-index: 1;
+  left: calc(100% - 1px); top: 50%; translate: 0 -50%;
+  display: grid; place-items: center;
+  width: 22px; height: 56px;
+  padding: 0;
+  border: var(--hair) solid var(--ink-20); border-left: 0;
+  border-radius: 0 var(--r-btn) var(--r-btn) 0;
+  background: var(--sea); color: var(--ink);
+  cursor: pointer;
+  transition: color .25s ease, border-color .25s ease;
+}
+.bmap-edgetab:hover { color: var(--flame); border-color: var(--flame-35); }
+.bmap-edgetab:focus-visible { outline: 2px solid var(--flame); outline-offset: 2px; }
+.bmap-edgetab .bglyph { width: 16px; height: 16px; }
+
+/* ===========================================================================
+   Loading, and the map that never came
+   ========================================================================= */
+
+.bmap-state {
+  position: absolute; inset: 0; z-index: 7;
+  display: grid; align-content: center;
+  gap: var(--s2); margin: 0; padding: var(--s4);
+  overflow: auto;
+  background: var(--paper);
+  font: 500 15px/1.5 var(--body); color: var(--ink-70);
+  text-align: center;
+}
+/* A failure is not a dead end: every client is still a link into Google Maps. */
+.bmap-state--bad { text-align: left; }
+.bmap-state--bad p { margin: 0; color: var(--flame); }
+.bmap-state--bad ul { columns: 2; gap: var(--s4); margin: 0; padding-left: 1.2em; font-size: 13.5px; }
+.bmap-state--bad a { color: var(--ink); }
+
+/* ===========================================================================
+   A NARROW MAP
+
+   Not "phones" — a narrow BOX. These rules fire whenever the map itself is 760px or less,
+   whether that is a 375px phone or the hero's 3/5 column on a desktop. The container cannot
+   reach back out to .gf, so the height is set on the box.
+   ========================================================================= */
+
+@container bmap (max-width: 760px) {
+  /* Tall enough to be a map, never taller than most of the window. 160cqw is the box's own
+     width and a half, which on a phone lands where the old 82svh did and in a column gives a
+     portrait map rather than a letterbox. */
+  .bmap { height: max(420px, min(78svh, 160cqw)); }
+  .bmap { --btn: 44px; --inset: 8px; }
+
+  /* NO PADDLES on a phone (client, 2026-12-06): the row runs to the map's
+     right edge and the chip there is CUT by it — no fade, a clean cut. A half
+     chip is the cue that the row goes on, and a swipe is how a phone moves a
+     row. The first chip still starts at the inset. */
+  .bmap-rail { justify-content: flex-start; left: 0; right: 0; }
+  .bmap-chips {
+    justify-content: flex-start;
+    padding-inline: var(--inset);
+    scroll-padding-inline: var(--inset);
+  }
+  .bbtn-paddle { display: none; }
+  .bchip { height: 44px; padding: 0 12px; font-size: 13px; }
+
+  /* the featured pins come down a size, as the reference's do: 52px fills a 375px map */
+  .bpin.is-feat .bpin-ic { left: -21px; top: -21px; width: 42px; height: 42px; }
+  .bpin.is-feat .bpin-glyph { width: 24px; height: 24px; }
+  .bpin.is-feat .bpin-nm { left: 29px; }
+
+  /* The sheet is the width of the map, at its foot: a frame has no "below the fold" to hang the
+     rest of a tall sheet in, so the state is a height and the body scrolls inside it. */
+  .bmap-panel {
+    left: var(--inset); right: var(--inset); width: auto;
+    top: auto; bottom: var(--inset);
+    height: 56%;
+  }
+  /* The sheet owns the bottom of the map on a phone, so the controls move to the top right,
+     under the rail, and go altogether while the sheet is open: on a 375px screen there is no
+     room for chrome on three edges at once. */
+  .bmap-ctrls { bottom: auto; top: calc(var(--inset) + var(--btn) + var(--s2)); }
+  .bmap.is-open .bmap-ctrls { display: none; }
+
+  /* the tab moves to the top edge of the sheet, where the thumb is */
+  .bmap-edgetab {
+    left: 50%; top: -1px; translate: -50% -100%;
+    width: 56px; height: 22px;
+    border: var(--hair) solid var(--ink-20); border-bottom: 0;
+    border-radius: var(--r-btn) var(--r-btn) 0 0;
+  }
+  .bmap-edgetab .bglyph { rotate: -90deg; }
+
+  .bmap-state--bad ul { columns: 1; }
+}
+
+/* ===========================================================================
+   The client's own sidebar (components/bathurst/ClientSheet.tsx)
+
+   The reference's place sheet: a Google-Maps-shaped business panel, with the client's real
+   assets in it — the site scrolling, the lifestyle banner, the captures, the Google rating,
+   the published overview, the reviews.
+   ========================================================================= */
+
+.bplace { display: grid; gap: var(--s3); }
+
+/* ---- the gallery: the hero across the full width, four tiles under it ---- */
+
+.bgal { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+
+.bban {
+  grid-column: 1 / -1;
+  position: relative;
+  aspect-ratio: 16 / 9;
+  padding: 0; border: var(--hair) solid var(--ink-12); border-radius: 8px;
+  background: var(--paper); overflow: hidden; cursor: pointer;
+}
+.bban.is-port { aspect-ratio: 10 / 13; }
+.bban.byt { aspect-ratio: 16 / 9; cursor: default; }
+.bban.byt.is-port { aspect-ratio: 9 / 16; }
+.bban > img, .bban > video, .bban > iframe {
+  display: block; width: 100%; height: 100%; object-fit: cover; border: 0;
+}
+
+/* the host name, bottom left of the scrolling clip */
+.bvid {
+  position: absolute; left: 8px; bottom: 8px;
+  padding: 3px 8px; border-radius: 6px;
+  background: var(--sea); color: var(--ink-70);
+  font: 600 11px/1.4 var(--body);
+}
+
+.bplay, .bexp {
+  position: absolute;
+  display: grid; place-items: center;
+  border: var(--hair) solid var(--ink-20); border-radius: 8px;
+  background: var(--sea); color: var(--ink);
+  cursor: pointer;
+}
+.bplay {
+  left: 50%; top: 50%; translate: -50% -50%;
+  width: 48px; height: 48px;
+  border-color: var(--flame); color: var(--flame);
+}
+.bplay svg { width: 22px; height: 22px; fill: currentColor; stroke: none; }
+.bexp { right: 8px; top: 8px; width: 30px; height: 30px; }
+.bexp svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.bplay:hover, .bexp:hover { border-color: var(--flame); color: var(--flame); }
+
+.btile {
+  position: relative;
+  aspect-ratio: 1; padding: 0;
+  border: var(--hair) solid var(--ink-12); border-radius: 6px;
+  background: var(--paper); overflow: hidden; cursor: pointer;
+}
+.btile img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.btile:hover, .bban:hover { border-color: var(--flame-35); }
+.btile:focus-visible, .bban:focus-visible { outline: 2px solid var(--flame); outline-offset: 2px; }
+
+.bmore {
+  position: absolute; inset: 0;
+  display: grid; place-items: center;
+  background: rgb(25 37 74 / .62); color: var(--sea);
+  font: 600 15px/1 var(--body);
+}
+
+/* ---- the head: name, Google rating, Google category ---- */
+
+.bhd-t { margin: 0; font: 400 26px/1.08 var(--head); color: var(--ink); }
+.bhd-meta {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;
+  margin-top: 6px; font: 500 13px/1.3 var(--body); color: var(--ink-70);
+}
+.brate { display: inline-flex; align-items: center; gap: 4px; }
+.brate b { font-weight: 600; color: var(--ink); }
+
+.bstars { position: relative; display: inline-block; color: var(--ink-20); letter-spacing: 1px; }
+.bstars-on {
+  position: absolute; left: 0; top: 0;
+  overflow: hidden; white-space: nowrap;
+  color: #C8891F;        /* the rating gold, the one warm mark in the panel */
+}
+
+.bgcat { color: var(--ink-50); }
+
+/* ---- the tabs ---- */
+
+.btabs { display: flex; gap: var(--s3); border-bottom: var(--hair) solid var(--ink-12); }
+.btab {
+  padding: 0 0 10px; border: 0; background: none;
+  font: 500 14px/1 var(--body); color: var(--ink-50);
+  border-bottom: 2px solid transparent; margin-bottom: -1.5px;
+  cursor: pointer; transition: color .2s ease, border-color .2s ease;
+}
+.btab:hover { color: var(--ink); }
+.btab.is-on { color: var(--ink); border-bottom-color: var(--flame); }
+.btab:focus-visible { outline: 2px solid var(--flame); outline-offset: 2px; }
+
+.bpanel { display: grid; gap: var(--s2); }
+.bseo, .babout { margin: 0; font-size: 14px; line-height: 1.6; color: var(--ink-70); }
+.bnote { margin: 0; font-size: 13px; line-height: 1.5; color: var(--ink-50); }
+.bnote a, .bkv a { color: var(--ink); text-underline-offset: 3px; }
+.bnote a:hover, .bkv a:hover { color: var(--flame); }
+
+.bresult {
+  display: grid; gap: 2px;
+  padding: var(--s2);
+  border: var(--hair) solid var(--ink-12); border-radius: 8px;
+}
+.bresult b { font: 500 15px/1.3 var(--body); color: var(--flame); }
+.bresult small { font-size: 12px; color: var(--ink-50); }
+
+/* the key/value rows: a glyph in the gutter, the value beside it */
+.bkv { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px var(--s1); margin: 0; }
+.bkv dt { display: grid; place-items: center; color: var(--ink-50); }
+.bkv dd { margin: 0; font-size: 14px; line-height: 1.45; color: var(--ink-70); }
+.btags { display: flex; flex-wrap: wrap; gap: 5px; }
+.btags span {
+  padding: 3px 9px; border: var(--hair) solid var(--ink-20); border-radius: 999px;
+  font-size: 12.5px; color: var(--ink-70);
+}
+
+/* ---- reviews ---- */
+
+.brsum { display: flex; align-items: center; gap: var(--s2); }
+.brsum > b { font: 400 34px/1 var(--head); color: var(--ink); }
+.brsum span { display: grid; gap: 2px; }
+.brsum small { font-size: 12.5px; color: var(--ink-50); }
+
+.brevs { list-style: none; display: grid; gap: var(--s3); margin: 0; padding: 0; }
+.brev-h { display: flex; align-items: center; gap: 9px; margin-bottom: 7px; }
+.brev-h b { display: block; font: 500 14px/1.2 var(--body); color: var(--ink); }
+.brev-h small { font-size: 12px; color: var(--ink-50); }
+.bav {
+  flex: none; width: 32px; height: 32px;
+  display: grid; place-items: center; border-radius: 50%;
+  background: var(--ink); color: var(--sea);
+  font: 600 14px/1 var(--body);
+}
+.brevs p { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--ink-70); }
+
+.bquote {
+  margin: 0; padding-left: var(--s2);
+  border-left: 2px solid var(--flame);
+  font-size: 14px; line-height: 1.6; color: var(--ink-70);
+}
+.bquote cite { display: block; margin-top: 8px; font-style: normal; font-weight: 500; color: var(--ink); }
+
+/* ---- previous / next ---- */
+
+.bpnav { display: flex; gap: var(--s1); align-items: stretch; }
+.bprev, .bnext {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 44px; padding: 0 12px;
+  border: var(--hair) solid var(--ink-20); border-radius: var(--r-btn);
+  background: var(--sea); color: var(--ink);
+  font: 500 13px/1 var(--body); cursor: pointer;
+  transition: color .22s ease, border-color .22s ease;
+}
+.bnext { flex: 1; justify-content: space-between; border-color: var(--flame-35); }
+.bnext-t { display: grid; gap: 2px; text-align: left; min-width: 0; }
+.bnext-t small { font-size: 11px; color: var(--ink-50); }
+.bnext-t b { font-weight: 500; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bprev:hover, .bnext:hover { border-color: var(--flame); color: var(--flame); }
+.bprev:focus-visible, .bnext:focus-visible { outline: 2px solid var(--flame); outline-offset: 2px; }
+
+/* ---- the photo viewer, over the whole page ---- */
+
+.bview {
+  position: fixed; inset: 0; z-index: 60;
+  display: grid; place-items: center;
+  padding: var(--s3);
+  background: rgb(25 37 74 / .74);
+}
+.bview-in {
+  position: relative;
+  width: min(960px, 100%); max-height: 100%;
+  display: grid; grid-template-rows: auto minmax(0, 1fr);
+  background: var(--sea);
+  border-radius: var(--r-btn); overflow: hidden;
+}
+.bview-top {
+  display: flex; align-items: center; gap: var(--s2);
+  padding: 10px var(--s2);
+  border-bottom: var(--hair) solid var(--ink-12);
+  font: 500 14px/1 var(--body); color: var(--ink);
+}
+.bview-top span { margin-left: auto; font-size: 12.5px; color: var(--ink-50); font-variant-numeric: tabular-nums; }
+.bview-top button {
+  display: grid; place-items: center; width: 36px; height: 36px;
+  border: 0; background: none; color: var(--ink-70); cursor: pointer;
+}
+.bview-top button:hover { color: var(--flame); }
+.bview-stage { display: grid; place-items: center; min-height: 0; background: var(--paper); }
+.bview-stage img, .bview-stage video { max-width: 100%; max-height: 72svh; object-fit: contain; }
+
+.bview-go {
+  position: absolute; top: 50%; translate: 0 -50%;
+  display: grid; place-items: center; width: 40px; height: 40px;
+  border: var(--hair) solid var(--ink-20); border-radius: 50%;
+  background: var(--sea); color: var(--ink); cursor: pointer;
+}
+.bview-go:hover { color: var(--flame); border-color: var(--flame-35); }
+.bview-prev { left: var(--s2); }
+.bview-next { right: var(--s2); }
+
+@container bmap (max-width: 760px) {
+  /* a narrow sheet: two tiles a row */
+  .bgal { grid-template-columns: repeat(2, 1fr); }
+  .bview-go { width: 36px; height: 36px; }
+  .bview-stage img, .bview-stage video { max-height: 60svh; }
+}
+.bdir { display: block; margin-top: 4px; font-weight: 500; }
+
+/* The place header is one row — the way back on the left, the industry on the right — because
+   on a phone the sheet is a fixed height and every line it costs is a line of the panel lost. */
+.bsheet-h--place {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s2);
+  padding-block: var(--s2);
+}
+.bsheet-h--place .bsheet-back { margin-top: 0; }
+.bsheet-h--place .bsheet-eyebrow { text-align: right; }
+
+@container bmap (max-width: 760px) {
+  /* An open client has a panel's worth of content — gallery, head, tabs, reviews — so it takes
+     more of the map than the index does, and the map keeps a band to show the pin in. */
+  .bmap-panel--place { height: 72%; }
+  .bsheet-h--place { padding-block: 10px; }
+}
+
+
+/* ===========================================================================
+   NARROW ONLY: the map taken full screen
+
+   The cover is the affordance and the guard in one. In a phone column the map is
+   a window with nine categories, an index and a place sheet trying to live inside
+   it; the cover says the whole screen is available and, until it is taken, keeps
+   a one-finger drag meant for the PAGE from being read as a pan on the map.
+   ========================================================================= */
+
+.bmap-cover {
+  position: absolute; inset: 0; z-index: 6;
+  display: grid; align-items: end; justify-items: center;
+  padding-bottom: calc(var(--inset) + 28px);
+  border: 0; background: none; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.bmap-cover-tag {
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 40px; padding: 0 16px;
+  border: var(--hair) solid var(--ink-20);
+  border-radius: 999px;
+  background: var(--sea);
+  font: 500 14px/1 var(--body);
+  color: var(--ink);
+}
+.bmap-cover-tag svg { width: 18px; height: 18px; }
+.bmap-cover:focus-visible { outline: 2px solid var(--flame); outline-offset: -4px; }
+
+/* Full screen. Fixed, so it is the window rather than the column -- but UNDER
+   the site's own bar and starting below it: the bar is how you get out of this
+   section, and a map that swallows it strands the reader in a map. So the map
+   takes the whole window MINUS the bar, and sits a layer below it (the bar is
+   z-index 140, app/globals.css). */
+.bmap.is-full {
+  position: fixed;
+  inset: calc(var(--topbar-h) + var(--topbar-pages-h)) 0 0 0;
+  z-index: 120;
+  height: auto; width: 100%;
+  border: 0; border-radius: 0;
+  /* Nothing is between the map and the hardware now, so the chrome has to clear
+     the home indicator itself -- boxed, the page's gutter did it. The top is
+     the bar's business. */
+  --inset: 8px;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
