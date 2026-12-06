@@ -315,6 +315,8 @@
    behind the rail's first card, where the only thing over it is a card. */
 .sig--trust { --sig-x: 17%; --sig-y: 19%; --sig-rot: -7deg; --sig-size: clamp(90px, 11vw, 200px); }
 @media (max-width: 900px) {
-  /* Right of the left-aligned heading, off the edge. */
-  .sig--trust { --sig-x: 86%; --sig-y: 11%; }
+  /* This band is the one that does NOT start under the bar's clearance: on a
+     phone it takes its own --s6 top padding (app/sections.css), so its
+     heading starts at 64px, not 120. */
+  .sig--trust { --sig-x-m: 40%; --sig-y-m: calc(var(--s6) - var(--s2)); --sig-rot-m: -5deg; }
 }

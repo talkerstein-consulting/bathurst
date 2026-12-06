@@ -950,21 +950,15 @@ main > .sec > :not(.sig) { position: relative; z-index: 1; }
 .sig--ask { --sig-x: 86%; --sig-y: 22%; --sig-rot: -7deg; --sig-size: clamp(85px, 10vw, 195px); }
 
 @media (max-width: 900px) {
-  /* A phone band is ONE NARROW COLUMN with the heading across the top of it,
-     so there is no "behind the copy" to sit in: a word anywhere near the top
-     middle lands on the headline. Each goes where that band actually has
-     paper, and is allowed to run off the side.
-
-     · 05 — under the card row, past its dots, at the foot of the band.
-     · Projects and the map — their content fills the band from under the
-       heading down, so the only paper is BESIDE the heading, which is
-       left-aligned on a phone (D10): the word goes right of it and off the
-       edge.
-     · The postcard — in from the right, above the card. */
-  .sig--inc { --sig-x: 26%; --sig-y: 97%; }
-  .sig--projects { --sig-x: 84%; --sig-y: 10%; --sig-rot: -6deg; }
-  .sig--map { --sig-x: 86%; --sig-y: 7%; }
-  .sig--ask { --sig-x: 82%; --sig-y: 9%; }
+  /* Each word sits on its own band's heading, nudged off dead centre so it
+     is not a halo round the title: the section titles are centred on a phone
+     and the map's legend is left. --sig-y-m is left at its default (the bar's
+     clearance and a step, where every heading starts) except where the band
+     puts something else first. */
+  .sig--inc { --sig-x-m: 42%; --sig-rot-m: -4deg; }
+  .sig--projects { --sig-x-m: 58%; --sig-rot-m: -5deg; }
+  .sig--map { --sig-x-m: 34%; --sig-rot-m: -3deg; }
+  .sig--ask { --sig-x-m: 56%; }
 }
 
 /* --------------------------------- orange in the diagrams --------------

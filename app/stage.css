@@ -911,10 +911,8 @@
    at the same size. */
 .stage-head:nth-of-type(3) .sig--claim { --sig-size: clamp(70px, 7vw, 125px); --sig-x: 22%; }
 @media (max-width: 900px) {
-  /* The claim's word is inside its h2, so in the flow it becomes that
-     claim's preheader and still fades with the beat it belongs to. Left,
-     with the claim headings, which are left-aligned on a phone (D10) while
-     the section titles are centred. No gutter: it is inside the copy column,
-     which already has one. */
-  .sig--claim { text-align: left; padding-inline: 0; }
+  /* The claim's word is inside its own h2, so it is placed on that heading
+     and fades with the beat it belongs to. Over the first line, left of
+     centre: the claim headings are left-aligned on a phone (D10). */
+  .sig--claim { --sig-x-m: 38%; --sig-y-m: 28%; --sig-rot-m: -5deg; }
 }

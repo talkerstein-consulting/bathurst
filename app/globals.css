@@ -766,32 +766,31 @@ svg.glyph {
      not a tint. */
   opacity: var(--sig-o, 1);
 }
-/* ON A PHONE IT IS A PREHEADER, not a watermark (client, 2026-12-06).
+/* ON A PHONE it keeps the PREHEADER'S SIZE but goes back BEHIND the headline
+   (client, 2026-12-06). It was a watermark at desktop scale first, which on a
+   375px band could only land on top of the heading at a size that swamped it;
+   then a preheader in the flow, which took a line of its own. This is the
+   two together: the small size, and the word back under the headline where it
+   began — overlapping it, on a lower layer, the way it does on a desktop.
 
-   A phone band is one narrow column with the heading across the top of it,
-   so there is no paper for a word to sit behind: anywhere it fitted it was
-   either ON the headline or hidden behind the card or map that fills the
-   band. In the flow, above the heading, it has a line of its own.
+   Still absolutely positioned, so it takes no space and moves nothing; still
+   aria-hidden, so the heading over it is the only thing read out.
 
-   It comes IN THE FLOW because every .sig is already the first thing in its
-   band (or, for a claim, the first thing in its heading) — so turning the
-   positioning off is the whole change; nothing moves in the markup.
-
-   This is the build's ONE preheader, against the standing "no eyebrows"
-   rule, at the client's call and on phones only. Nothing else may bring one
-   back. It stays aria-hidden: it is the band's word, not its heading. */
+   The band-level words are placed in PIXELS from the top of their band — the
+   bar's clearance, which is where every band's heading starts — not in
+   per cent: the bands take their content's height on a phone now, so a
+   percentage means a different place in each one. The claims' word is inside
+   its own h2 and stays on a percentage of that. */
 @media (max-width: 900px) {
   .sig {
-    position: static;
-    display: block;
-    translate: none;
-    rotate: none;
     font-size: var(--sig-size-m, clamp(30px, 9.5vw, 44px));
-    line-height: 1.05;
-    margin-bottom: var(--s1);
-    /* A band's own children are unpadded — .sec-in carries the gutter — so a
-       preheader that is a child of the BAND has to take it itself. */
-    padding-inline: var(--gut);
-    text-align: center;
+    left: var(--sig-x-m, 50%);
+    /* ON TOP OF the headline, not through it: the word is centred on the
+       heading's own TOP EDGE — the bar's clearance and a hair — so it reads
+       as something written across the head of the title rather than a line
+       struck through its middle. Measured at 375x812: every band's h2 starts
+       at 120px from the band's top, and this lands the word at 110. */
+    top: var(--sig-y-m, calc(var(--bar) + var(--s1)));
+    rotate: var(--sig-rot-m, -4deg);
   }
 }
