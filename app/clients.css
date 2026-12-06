@@ -310,13 +310,17 @@
 #clients .sec-in > .bmap.is-full { margin-bottom: 0; }
 .sec-in > #testimonials { justify-self: stretch; min-width: 0; }
 
-/* The testimonials' signature word (components/tcg/sig.tsx). The band is a
-   heading over a bleeding rail of dark cards, so the word goes LOW AND LEFT,
-   behind the rail's first card, where the only thing over it is a card. */
-.sig--trust { --sig-x: 17%; --sig-y: 19%; --sig-rot: -7deg; --sig-size: clamp(90px, 11vw, 200px); }
-@media (max-width: 900px) {
-  /* This band is the one that does NOT start under the bar's clearance: on a
-     phone it takes its own --s6 top padding (app/sections.css), so its
-     heading starts at 64px, not 120. */
-  .sig--trust { --sig-x-m: 40%; --sig-y-m: calc(var(--s6) - var(--s2)); --sig-rot-m: -5deg; }
+/* The testimonials' phrase. It was asked for BELOW THE CARDS and cannot go
+   there: the rail of cards is sized off the screen and already runs past
+   the band's own foot (264 → 855 in a 843-tall band at 1440x900), so there
+   is no paper under it — only the next band. It takes the map's treatment
+   instead, ON TOP OF THE HEADING, in the strip between the compact bar and
+   the title, and comes down in size to fit that strip. */
+.sig--trust {
+  --sig-x: 50%;
+  --sig-y: -24px;
+  --sig-rot: -5deg;
+  --sig-size: clamp(20px, 2vw, 32px);
 }
+/* On a phone it takes the shared preheader position — its heading starts at
+   the top of its own box, which is what the default is written for. */

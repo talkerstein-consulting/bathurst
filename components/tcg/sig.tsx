@@ -1,20 +1,23 @@
 /**
- * THE SIGNATURE WORD behind a headline (client, 2026-12-06).
+ * THE SIGNATURE PHRASE under a section's heading (client, 2026-12-06).
  *
- * One oversized word per section, written in the brand's signature face
- * (--script, Slowly Signature) in brand orange, sitting BEHIND everything
- * else in its band. It is the one word the section is about — "Beyond",
- * "Discover", "Craft" — not a second heading and not a label: it is read
- * the way a watermark is read, after the words that carry the meaning.
+ * A short phrase per section in the brand's signature face (--script, Slowly
+ * Signature) in brand orange, set on ONE line, centred on the band and sitting
+ * BELOW ITS MIDDLE AXIS, tilted so it rises to the right — the shape of
+ * something signed across the page rather than typeset into it.
+ *
+ * It began as one oversized word per band, which read as a watermark; then as
+ * a phrase broken over two indented lines, which read as a pull quote. One
+ * centred line is the brand book's own treatment, and it is what the client
+ * asked for. The hero carries none: its column is full to the fold.
  *
  * It is DECORATION, so:
  *   · aria-hidden, and never the accessible name of anything. The heading it
- *     sits behind already says what the section is.
+ *     belongs to already says what the section is.
  *   · absolutely positioned and pointer-events: none, so it cannot move,
  *     cover or catch anything. Adding one to a band changes no measurement.
- *   · placed by the host, not by itself — every host sets its own --sig-x,
- *     --sig-y, --sig-rot and --sig-size, which is what makes the placement
- *     look hand-done rather than nine words parked in nine identical spots.
+ *   · placed by the host — every host sets its own --sig-x, --sig-y, --sig-rot
+ *     and --sig-size, which is what keeps nine of them from looking stamped.
  *
  * It is also the build's ONE decorative use of orange, against the standing
  * rule that orange marks operable elements only — at the client's call, with
@@ -23,10 +26,17 @@
  * The host needs `position: relative` and, where it has its own background or
  * siblings that must stay on top, a `z-index` on those: `.sig` sits on 0.
  */
-export function Sig({ word, className }: { word: string; className?: string }) {
+export function Sig({
+  text,
+  className,
+}: {
+  /** The phrase, on one line. */
+  text: string;
+  className?: string;
+}) {
   return (
     <span className={className ? `sig ${className}` : "sig"} aria-hidden="true">
-      {word}
+      {text}
     </span>
   );
 }

@@ -730,67 +730,64 @@ svg.glyph {
 }
 
 /* ======================================================================
-   THE SIGNATURE WORD (components/tcg/sig.tsx)
+   THE SIGNATURE PHRASE (components/tcg/sig.tsx)
 
-   One oversized word per section in the signature face and brand orange,
-   behind the headline it belongs to. Global, because it is used in five
-   stylesheets — hero, stage, sections, clients and the postcard — and D00
-   allows exactly one source for a style.
+   A short phrase per section in the signature face and brand orange, set on
+   ONE LINE, CENTRED on its band and sitting BELOW THE BAND'S MIDDLE AXIS,
+   tilted so it rises to the right. Global, because it is used in four
+   stylesheets — stage, sections, clients and the postcard — and D00 allows
+   one source per style.
 
-   Every number here is a DEFAULT the host overrides: --sig-x / --sig-y place
-   it, --sig-rot tilts it, --sig-size sets it, --sig-o says how far back it
-   sits. The placement is per-section on purpose; nine words dropped at one
-   offset read as a template, not as a hand.
+   It took three passes to get here: one oversized word per band read as a
+   watermark, the phrase broken over two indented lines read as a pull quote,
+   and the client's own brand book settles it — one centred line, signed
+   across the page under what it belongs to.
 
-   line-height 0 and a nowrap: the word must never take part in a layout or
-   wrap to a second line. It is painted, not set.
+   SKEW AND ROTATE ARE BOTH IN PLAY and they are not the same move: the
+   rotate tilts the whole line off the horizontal, the skew leans the letters
+   forward within it. CSS applies translate, then rotate, then transform, so
+   the two compose without fighting — keep the skew in `transform` and the
+   tilt in `rotate`, never both in one.
+
+   IT NEVER WRAPS. `white-space: nowrap` is load-bearing: a signature that
+   breaks is two lines of script with a ragged edge, which is the shape this
+   pass was asked to get rid of. Where a band is too narrow for the phrase,
+   bring --sig-size down, never let it fold.
+
+   Every number is a DEFAULT the host overrides: --sig-x / --sig-y place it,
+   --sig-rot tilts it, --sig-skew leans it, --sig-size sets it.
    ====================================================================== */
 .sig {
   position: absolute;
   z-index: 0;
   pointer-events: none;
   user-select: none;
+  display: block;
+  white-space: nowrap;
   left: var(--sig-x, 50%);
-  top: var(--sig-y, 50%);
+  top: var(--sig-y, 66%);
   translate: -50% -50%;
-  rotate: var(--sig-rot, -5deg);
+  rotate: var(--sig-rot, -4deg);
+  transform: skewX(var(--sig-skew, -8deg));
   font-family: var(--script);
   font-weight: 400;
-  font-size: var(--sig-size, clamp(90px, 13vw, 220px));
-  line-height: 0;
-  white-space: nowrap;
+  font-size: var(--sig-size, clamp(30px, 3vw, 52px));
+  line-height: 1.02;
   color: var(--orange);
-  /* FULL STRENGTH (client, 2026-12-06). It was a .16 watermark; the client
-     wants the word itself, in the brand's orange, and the heading reads over
-     it because it is in front of it — the separation is the stacking order,
-     not a tint. */
   opacity: var(--sig-o, 1);
 }
-/* ON A PHONE it keeps the PREHEADER'S SIZE but goes back BEHIND the headline
-   (client, 2026-12-06). It was a watermark at desktop scale first, which on a
-   375px band could only land on top of the heading at a size that swamped it;
-   then a preheader in the flow, which took a line of its own. This is the
-   two together: the small size, and the word back under the headline where it
-   began — overlapping it, on a lower layer, the way it does on a desktop.
 
-   Still absolutely positioned, so it takes no space and moves nothing; still
-   aria-hidden, so the heading over it is the only thing read out.
-
-   The band-level words are placed in PIXELS from the top of their band — the
-   bar's clearance, which is where every band's heading starts — not in
-   per cent: the bands take their content's height on a phone now, so a
-   percentage means a different place in each one. The claims' word is inside
-   its own h2 and stays on a percentage of that. */
+/* On a phone it is a PREHEADER: the same line at a smaller size, centred
+   just above its heading rather than below the band's axis, because a phone
+   band is one narrow column with no paper under anything. The default -22px
+   sits it in the band's own top padding, above a heading whose box starts at
+   the top of .sec-in; a band whose heading starts lower sets its own
+   --sig-y-m in the phone block of its stylesheet. */
 @media (max-width: 900px) {
   .sig {
-    font-size: var(--sig-size-m, clamp(30px, 9.5vw, 44px));
+    font-size: var(--sig-size-m, clamp(17px, 4.6vw, 26px));
     left: var(--sig-x-m, 50%);
-    /* ON TOP OF the headline, not through it: the word is centred on the
-       heading's own TOP EDGE — the bar's clearance and a hair — so it reads
-       as something written across the head of the title rather than a line
-       struck through its middle. Measured at 375x812: every band's h2 starts
-       at 120px from the band's top, and this lands the word at 110. */
-    top: var(--sig-y-m, calc(var(--bar) + var(--s1)));
-    rotate: var(--sig-rot-m, -4deg);
+    top: var(--sig-y-m, -22px);
+    rotate: var(--sig-rot-m, -3deg);
   }
 }

@@ -159,7 +159,6 @@ export function Clients({ embedded = false }: { embedded?: boolean } = {}) {
       className={embedded ? "cl-embed" : "sec"}
       {...(embedded ? { "aria-label": "Client testimonials" } : { id: "testimonials", "aria-labelledby": "testimonials-h" })}
     >
-      {!embedded && <Sig word="Trust" className="sig--trust" />}
       {!embedded && (
       <div className="sec-head cl-head">
         <h2 id="testimonials-h">
@@ -180,6 +179,9 @@ export function Clients({ embedded = false }: { embedded?: boolean } = {}) {
           client's logo at the far right, the poster with its play mark, the
           opening of the quote and a foot line. The card is the control; it
           opens the video. */}
+      {/* BELOW THE TESTIMONIAL CARDS (client, 2026-12-06): a child of the
+          rail's wrapper, placed under the row it belongs to. */}
+      {!embedded && <Sig text="Built On Trust" className="sig--trust" />}
       <div className="rail-wrap" ref={stage}>
       {/* The chevrons sit over the row at each edge, level with the play
           marks — embedded in the map's sheet and standing on their own band

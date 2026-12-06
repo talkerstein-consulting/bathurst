@@ -58,7 +58,6 @@ export function Sections() {
 
       {/* ========================================= 05 · what's included === */}
       <section className="sec" id="included" aria-labelledby="inc-h">
-        <Sig word="Essentials" className="sig--inc" />
         <div className="sec-in">
           <Row
             label="inclusions"
@@ -92,6 +91,9 @@ export function Sections() {
               </Frame>
             ))}
           </Row>
+          {/* BELOW THE CARDS (client, 2026-12-06), so it reads after the row
+              rather than against the heading. */}
+          <Sig text="Everything Starts Somewhere" className="sig--inc" />
         </div>
       </section>
 
@@ -111,7 +113,7 @@ export function Sections() {
           dark collectibles and a second ground behind them put a box inside a
           box. */}
       <section className="sec sec--map" id="clients" aria-labelledby="footprint-h">
-        <Sig word="Community" className="sig--map" />
+        <Sig text="Rooted. Growing. Connected." className="sig--map" />
         <div className="sec-in">
           {/* The map opens the band: 319's Google Maps client map
               (components/bathurst/GoogleFootprint.tsx — BathurstMap, its section
@@ -160,7 +162,6 @@ export function Sections() {
           drawn object rather than a stretch of paper, which is what makes it
           read as the end. */}
       <section className="sec sec--ask" aria-labelledby="ask-h">
-        <Sig word="Tomorrow" className="sig--ask" />
         <div className="sec-in">
           <div className="postcard">
             <div className="postcard-sheet">
@@ -169,6 +170,11 @@ export function Sections() {
                 Build your digital storefront and make it easier for customers to find and choose you.
               </p>
               <BookCta />
+              {/* BELOW THE CTA and CROPPED BY THE ENVELOPE (client,
+                  2026-12-06): it lives inside the postcard's sheet, which
+                  clips, so the phrase runs out under the airmail border and
+                  is cut by it. */}
+              <Sig text="Make Your Next Move" className="sig--ask" />
             </div>
           </div>
         </div>

@@ -765,6 +765,12 @@
 }
 .postcard-sheet h2 { max-width: 20ch; }
 .postcard-sheet .sec-lede { max-width: 44ch; }
+/* THE ENVELOPE CROPS THE PHRASE (client, 2026-12-06): the sheet clips, so
+   the signature under the ask runs out of the card and is cut by the airmail
+   border instead of floating free of it. The sheet is the positioned host
+   and everything else in it is lifted over the phrase. */
+.postcard-sheet { position: relative; overflow: hidden; }
+.postcard-sheet > :not(.sig) { position: relative; z-index: 1; }
 
 @media (max-width: 560px) {
   /* D10: headings left-aligned on a phone whatever the desktop does. */
@@ -891,28 +897,23 @@
   pointer-events: none;
 }
 
-/* ------------------------------------------- the signature words --------
-   One per claim (components/tcg/sig.tsx).
+/* ------------------------------------------- the signature phrases ------
+   One per claim, CENTRED UNDER THE STATS (client, 2026-12-06) — under the
+   copy column's middle axis, not on the heading, where they sat before and
+   had to be hung off the line to keep clear of it.
 
-   The hero has NONE: its h1 already says "Expand Beyond Your Storefront",
-   so "Beyond" behind it repeated the heading rather than adding to it.
+   THE HERO HAS NONE. Its column runs h1 → lede → ask → credentials and the
+   credentials already clear the fold by a few pixels, so there is no paper
+   under its axis to sign.
 
-   The claims' words cannot leave their headings: there are three of them in
-   one band and each belongs to the beat that is up, so each has to fade with
-   its own claim. They are hung OUT of the heading's box instead — up and to
-   the left of the line, over the column's own margin — which gets them off
-   the text while keeping them tied to it. .stage-head-t carries the heading's
-   text above the word; the h2 itself is only the box they share. */
-.stage { position: relative; }
-.stage-head { position: relative; }
-.stage-head-t { position: relative; z-index: 1; display: block; }
-.sig--claim { --sig-x: 16%; --sig-y: -42%; --sig-rot: -6deg; --sig-size: clamp(90px, 9.5vw, 170px); }
-/* "Possibilities" is twice the length of "Discover" and runs out of the band
-   at the same size. */
-.stage-head:nth-of-type(3) .sig--claim { --sig-size: clamp(70px, 7vw, 125px); --sig-x: 22%; }
+   The claim's phrase is inside the cross-faded .stage-stats block, so it
+   arrives and leaves with the beat it belongs to without any clock of its
+   own. */
+.stage-hero, .stage-stats { position: relative; }
+.stage-hero > :not(.sig), .stage-stats > :not(.sig) { position: relative; z-index: 1; }
+.sig--claim { --sig-x: 50%; --sig-y: 152%; --sig-rot: -4deg; }
 @media (max-width: 900px) {
-  /* The claim's word is inside its own h2, so it is placed on that heading
-     and fades with the beat it belongs to. Over the first line, left of
-     centre: the claim headings are left-aligned on a phone (D10). */
-  .sig--claim { --sig-x-m: 38%; --sig-y-m: 28%; --sig-rot-m: -5deg; }
+  /* The phone stage has no paper under the stats — the pinned ask is there —
+     so on a phone it goes back across the head of its own heading. */
+  .sig--claim { --sig-y-m: -46px; }
 }

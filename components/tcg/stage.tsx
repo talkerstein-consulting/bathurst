@@ -51,14 +51,13 @@ import { StatCards } from "./stat-cards";
    silently past 64 glyphs. Nothing caps them now — they are text.) */
 const CLAIMS = [
   {
-    /* `sig` is the signature word behind the claim (./sig.tsx) — the one word
-       the beat is about, not a second heading. */
-    sig: "Discover",
+    /* The signature phrase for this beat (./sig.tsx), on one line. */
+    sig: "Be Where They Look",
     head: "Get found wherever customers search.",
     body: "Show up on Google, Maps, and AI search when customers look for what you offer.",
   },
   {
-    sig: "Presence",
+    sig: "Make Yourself Known",
     head: "Give your business a home online.",
     body: "A professional website where customers can explore your products, services, and business anytime.",
   },
@@ -66,7 +65,7 @@ const CLAIMS = [
     /* The third beat. It carries what used to be section 04, "Turn online
        visitors into customers" — showcase, engage, convert — which was three
        cards saying what this one claim says while the phone shows it. */
-    sig: "Possibilities",
+    sig: "Make Things Happen",
     head: "Make your website work harder.",
     body: "Add custom tools, smart features, and online functions that save time, serve customers, and drive sales.",
   },
@@ -202,17 +201,16 @@ export function Stage() {
 
   const hero = (
     <>
-      {/* NO SIGNATURE WORD ON THE HERO (client, 2026-12-06). "Beyond" was here
-          and came out: the h1 already has the word in it — "Expand Beyond
-          Your Storefront" — so the band was the one place on the page where
-          the script repeated the heading instead of adding to it. The other
-          eight stand. */}
       <h1 id="stage-h">Expand Beyond Your Storefront.</h1>
       <p className="stage-lede">
         Get your business online with a storefront that helps customers find you, explore your offer, and become customers.
       </p>
       <BookCta className="cta-inline" />
       <Credentials />
+      {/* NO SIGNATURE HERE (client, 2026-12-06). Every other band carries
+          one under its middle axis; the hero's column runs h1 → lede → ask
+          → credentials and already clears the fold by a few pixels, so
+          there is no axis under which to sign it. */}
     </>
   );
 
@@ -275,7 +273,6 @@ export function Stage() {
                     key={c.head}
                     aria-hidden={i === at ? undefined : true}
                   >
-                    <Sig word={c.sig} className="sig--claim" />
                     <span className="stage-head-t">{c.head}</span>
                   </h2>
                 ))}
@@ -301,6 +298,10 @@ export function Stage() {
                     aria-hidden={i === at ? undefined : true}
                   >
                     <StatCards claim={i} live={i === at} />
+                    {/* UNDER THE STATS (client, 2026-12-06), not on the
+                        heading: inside the cross-faded stats block, so each
+                        beat's phrase still arrives and leaves with it. */}
+                    <Sig text={c.sig} className="sig--claim" />
                   </div>
                 ))}
               </div>

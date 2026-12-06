@@ -62,8 +62,9 @@ const ITEMS: VerticalReelItem[] = PROJECTS.flatMap((id) => {
 export function Projects() {
   return (
     <section className="sec sec--projects" id="projects" aria-labelledby="projects-h">
-      <Sig word="Craft" className="sig--projects" />
       <div className="sec-in sec-in--centre">
+        {/* BESIDE THE HEADLINE (client, 2026-12-06). */}
+        <Sig text="Ideas Made Real" className="sig--projects" />
         <h2 id="projects-h">Work we&rsquo;ve brought online.</h2>
         <p className="sec-lede">
           A few businesses we&rsquo;ve helped build their digital presence.

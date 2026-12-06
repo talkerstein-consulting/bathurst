@@ -19,10 +19,19 @@
    testimonials are two bands now (components/tcg/sections.tsx), the map is
    sized to fill its band, and the project reel takes whatever its band has
    left under its heading. */
+/* NO FORCED SCREEN PER BAND, at either width (client, 2026-12-06 — first on
+   a phone, then here). Every band used to be min-height: 100svh with its
+   content centred in it, so anything shorter than the screen was padded out
+   with bare paper above and below, which read as excessive space between the
+   sections because that is what it was.
+
+   The bands take their CONTENT'S height now and are separated by one step.
+   Two keep a screen of their own and set it themselves: the reel, because a
+   vertical reel with no room is not a reel, and the map, whose --gf-h is
+   still derived from the window. */
 main > .sec {
   --bar: calc(var(--topbar-h) + var(--topbar-pages-h));
   --step: var(--s5);
-  min-height: 100svh;
   display: grid;
   align-content: center;
   padding-block: calc(var(--bar) + var(--step)) calc(var(--step) + var(--pin-h));
@@ -113,7 +122,6 @@ main > .sec {
      will be. */
   main > .sec {
     --step: var(--s3);
-    min-height: 0;
     padding-block: calc(var(--bar) + var(--s3)) var(--s4);
   }
   /* The postcard is NOT one screen on a phone (client, 2026-12-06): centred
@@ -917,48 +925,68 @@ main > .sec h2 {
   main > .sec h2.h-rule { text-align: center; justify-self: center; }
 }
 
-/* ------------------------------------------- the signature words --------
-   components/tcg/sig.tsx. The word belongs to the BAND, not to the heading:
-   it was tucked against the h2 at first and read as a second, broken title
-   sitting on the first. Each one is placed somewhere of its own in its
-   section — one high and left of the copy, one low and right behind a row,
-   one running off the edge of the sheet — which is what makes nine of them
-   look written on the page rather than stamped on it.
+/* ------------------------------------------- the signature phrases ------
+   components/tcg/sig.tsx. Each is a child of the thing it belongs to, and
+   each is placed where the client asked for it (2026-12-06):
 
-   The band CLIPS horizontally (main > .sec { overflow-x: clip }), so a word
-   may be hung past either edge and be cut by the window without ever adding
-   a scrollbar. Hanging one off an edge is the cheapest way to make a placement
-   look unplanned, and it is why several of these sit past 100%.
+     05 · below the cards
+     Projects · under the heading, over the reel's shoulder
+     Map · ON TOP OF THE HEADING — the map frame leaves no paper under it
+     Final CTA · below the ask, CROPPED BY THE ENVELOPE
 
-   Everything in the band is lifted over it: .sig is on 0 and must never take
-   a negative index, which would drop it behind the band's own paper. */
+   All but the map sit BELOW their band's middle axis, centred on it, which
+   is the brand book's own treatment.
+
+   .sig sits on z-index 0 and must never take a negative index, which would
+   drop it behind the band's own paper. Its host lifts everything else over
+   it. */
 main > .sec { position: relative; }
 main > .sec > :not(.sig) { position: relative; z-index: 1; }
 
-/* 05 — low and right, behind the end of the card row. */
-.sig--inc { --sig-x: 76%; --sig-y: 88%; --sig-rot: -5deg; --sig-size: clamp(90px, 11vw, 210px); }
-/* Projects — high and left, hung off the edge: the reel under it is full
-   bleed, so there is no column for the word to respect. */
-.sig--projects { --sig-x: 6%; --sig-y: 17%; --sig-rot: -8deg; --sig-size: clamp(90px, 12vw, 230px); }
-/* The map FILLS its band, so there is one strip of paper for the word and it
-   is the one above the frame — and not the top of it either, which the
-   compact bar stands on. Below the bar, left of where the legend straddles
-   the frame's top line. */
-.sig--map { --sig-x: 19%; --sig-y: 20%; --sig-rot: -4deg; --sig-size: clamp(80px, 8vw, 150px); }
-/* The postcard sits in the middle of its band with paper all round it; the
-   word runs in from the right, under the card's own edge. */
-.sig--ask { --sig-x: 86%; --sig-y: 22%; --sig-rot: -7deg; --sig-size: clamp(85px, 10vw, 195px); }
+/* 05 — centred under the row, below the band's axis. */
+.sec-in { position: relative; }
+.sec-in > :not(.sig) { position: relative; z-index: 1; }
+.sig--inc { --sig-x: 50%; --sig-y: 103%; --sig-rot: -3deg; }
+
+/* Projects — centred UNDER the heading, in the strip of paper between it
+   and the reel.
+
+   ITS HEADING SPANS THE BAND (client, 2026-12-06; D10, a heading spans the
+   width when nothing sits beside it). Capped at --measure-head it stacked
+   onto two lines and the phrase ran straight through the second one. There
+   is nothing beside this heading — the reel is under it, full bleed — so
+   the cap buys nothing and costs the strip the phrase lives in. */
+@media (min-width: 901px) {
+  .sec.sec--projects .sec-in > h2 { max-width: none; }
+}
+.sig--projects {
+  --sig-x: 50%;
+  --sig-y: 109%;
+  --sig-rot: -5deg;
+  /* Smaller than the rest: the strip between the ask and the reel is all
+     this band has, and the reel's canvas is opaque — a phrase that does not
+     fit the strip is a phrase half of which is behind three.js. */
+  --sig-size: clamp(20px, 2vw, 32px);
+}
+
+/* The map — ON TOP OF ITS HEADING (client, 2026-12-06), the one that breaks
+   the below-the-axis rule and has to: the legend sits astride the frame's
+   top line and the frame fills everything under it, so the only paper in
+   this band is the strip above the title. */
+.sig--map { --sig-x: 50%; --sig-y: var(--sig-map-y, 118px); --sig-rot: -4deg; }
+
+/* The postcard — under the ask, running out of the sheet so the airmail
+   border cuts it. .postcard-sheet clips for exactly this. */
+.sig--ask { --sig-x: 50%; --sig-y: 98%; --sig-rot: -5deg; }
 
 @media (max-width: 900px) {
-  /* Each word sits on its own band's heading, nudged off dead centre so it
-     is not a halo round the title: the section titles are centred on a phone
-     and the map's legend is left. --sig-y-m is left at its default (the bar's
-     clearance and a step, where every heading starts) except where the band
-     puts something else first. */
-  .sig--inc { --sig-x-m: 42%; --sig-rot-m: -4deg; }
-  .sig--projects { --sig-x-m: 58%; --sig-rot-m: -5deg; }
-  .sig--map { --sig-x-m: 34%; --sig-rot-m: -3deg; }
-  .sig--ask { --sig-x-m: 56%; }
+  /* On a phone every band is one narrow column, so the phrases go back to
+     sitting across the head of their own heading, where there is paper. */
+  /* Both of these hang off a box whose heading does NOT start at its top —
+     the map's off the whole band, the ask's off the postcard sheet — so
+     each gives its own offset instead of the shared one. */
+  .sig--map { --sig-y-m: 96px; }
+  .sig--ask { --sig-y-m: 24px; }
 }
 
 /* --------------------------------- orange in the diagrams --------------
