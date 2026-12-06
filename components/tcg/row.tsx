@@ -17,9 +17,10 @@ import { Cta } from "./cta";
  *     touch screen, and it is why the cards are not full width. The row bleeds
  *     into the gutter, so the first card starts on the text's left margin and
  *     the last can be pulled past the right edge of the sheet.
- *   · Desktop — the ‹ › pair at the right of the heading pages it, each arrow
- *     disabled at its end of the row. The pair is hidden on phones, where it
- *     would be a control for something the thumb already does.
+ *   · Desktop — the ‹ › pair pages it, each arrow disabled at its end of the
+ *     row. The pair is OVERLAID ON THE CARDS, one at each side, and fades in
+ *     on hover or keyboard focus; it is hidden on phones, where it would be a
+ *     control for something the thumb already does.
  *
  * The dots under the row are the position read back: one per card, the current
  * one drawn as a bar, each a button that brings its card to the front. They
@@ -43,12 +44,23 @@ export function Row({
 
   return (
     <>
-      <div className="row-head">
-        {heading}
+      <div className="row-head">{heading}</div>
+      {/* THE ARROWS SIT OVER THE CARDS, not on the heading's line (client,
+          2026-12-06). On that line they were a third thing beside the title
+          and had to be cleared with a negative margin, which left the h2
+          centred on the band while the lede and the ask under it stayed
+          left: three elements of one block on two alignments. Out of the
+          flow, the whole block takes one alignment and the row keeps its
+          desktop control.
+
+          .row-stage is only here to be the arrows' positioned ancestor, so
+          it wraps the row ALONE — not the head or the dots, which would
+          make "centred on the row" mean something else. */}
+      <div className="row-stage">
+        <div className="row" ref={row} aria-label={label}>
+          {children}
+        </div>
         <RowArrows row={row} what={label} />
-      </div>
-      <div className="row" ref={row} aria-label={label}>
-        {children}
       </div>
       <RowDots row={row} count={count} what={label} />
     </>

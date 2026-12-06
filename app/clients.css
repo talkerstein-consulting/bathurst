@@ -27,8 +27,7 @@
   width: 100%;
 }
 .cl-head h2 { grid-column: 1 / -1; min-width: 0; max-width: none; }
-.cl-head .cl-ask { grid-column: 1; justify-self: start; }
-.cl-head .rail-nav--head { grid-column: 2; justify-self: end; }
+.cl-head .cl-ask { grid-column: 1 / -1; justify-self: center; }
 @media (max-width: 560px) {
   /* D04: the one CTA in its container spans the width on a phone. */
   .cl-head .cl-ask { grid-column: 1 / -1; width: 100%; }
@@ -39,8 +38,45 @@
 /* min-width 0: as a grid item it would otherwise size to the row's whole
    scrolling width and push the page wide */
 .rail-wrap { position: relative; min-width: 0; }
+
+/* THE CHEVRONS, OVER THE ROW (client, 2026-12-06) — the same move the card
+   rows make in app/sections.css, and for the same reason: off the heading's
+   line, the heading, the ask and the lede take one alignment.
+
+   Level with the play marks rather than with the cards' middle: a collectible
+   is a tall card with a quote under its poster, so its own centre is below
+   the picture the chevrons are pointing across.
+
+   Drawn on hover or keyboard focus only, and inert until then — opacity
+   alone would leave two invisible buttons in the way of a card. */
+.rail-nav--over { display: contents; }
+@media (min-width: 561px) {
+  .rail-nav--over {
+    display: flex;
+    justify-content: space-between;
+    position: absolute;
+    top: 38%;
+    left: var(--gut);
+    right: var(--gut);
+    z-index: 3;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 160ms ease;
+  }
+  .rail-nav--over > * { pointer-events: auto; }
+  .rail-wrap:hover > .rail-nav--over,
+  .rail-wrap:focus-within > .rail-nav--over { opacity: 1; }
+  .rail-nav--over .btn {
+    background: var(--sea);
+    box-shadow: 0 2px 10px rgb(25 37 74 / .14);
+  }
+}
+/* Phones swipe; the chevrons would be a control for what the thumb does. */
 @media (max-width: 560px) {
-  .rail-nav--head { display: none; }
+  .rail-nav--over { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rail-nav--over { transition: none; }
 }
 /* The buttons themselves are the build's icon CTA (components/tcg/cta.tsx),
    styled where every CTA is. 319's round `.cl-chev` circles are gone. */
@@ -273,3 +309,12 @@
    is 64px of the window it does not cover. */
 #clients .sec-in > .bmap.is-full { margin-bottom: 0; }
 .sec-in > #testimonials { justify-self: stretch; min-width: 0; }
+
+/* The testimonials' signature word (components/tcg/sig.tsx). The band is a
+   heading over a bleeding rail of dark cards, so the word goes LOW AND LEFT,
+   behind the rail's first card, where the only thing over it is a card. */
+.sig--trust { --sig-x: 17%; --sig-y: 19%; --sig-rot: -7deg; --sig-size: clamp(90px, 11vw, 200px); }
+@media (max-width: 900px) {
+  /* Right of the left-aligned heading, off the edge. */
+  .sig--trust { --sig-x: 86%; --sig-y: 11%; }
+}

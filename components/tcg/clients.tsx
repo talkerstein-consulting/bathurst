@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { Play, X } from "lucide-react";
 import { RailChevrons } from "./rail-chevrons";
+import { Sig } from "./sig";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { TESTIMONIALS } from "@/lib/testimonials";
 import { Collectible } from "./collectible";
@@ -158,6 +159,7 @@ export function Clients({ embedded = false }: { embedded?: boolean } = {}) {
       className={embedded ? "cl-embed" : "sec"}
       {...(embedded ? { "aria-label": "Client testimonials" } : { id: "testimonials", "aria-labelledby": "testimonials-h" })}
     >
+      {!embedded && <Sig word="Trust" className="sig--trust" />}
       {!embedded && (
       <div className="sec-head cl-head">
         <h2 id="testimonials-h">
@@ -167,10 +169,10 @@ export function Clients({ embedded = false }: { embedded?: boolean } = {}) {
         {/* The band's ask, under its heading and level with the chevrons. */}
         <BookCta className="cl-ask cta-inline" />
 
-        {/* D03: chevrons, never arrows. At the right of the heading, which is
-            where the row they drive ends. aria-disabled rather than disabled,
-            so the press is still detectable at an end (D04). */}
-        <RailChevrons place="head" ends={ends} onStep={nudge} prev="Previous clients" next="More clients" />
+        {/* The chevrons are NOT here any more (client, 2026-12-06): they are
+            over the row with everybody else's, below. On the heading's line
+            they were a third element beside the title and the ask, and the
+            three could not share an alignment. */}
       </div>
       )}
 
@@ -179,11 +181,10 @@ export function Clients({ embedded = false }: { embedded?: boolean } = {}) {
           opening of the quote and a foot line. The card is the control; it
           opens the video. */}
       <div className="rail-wrap" ref={stage}>
-      {/* Embedded, the chevrons sit over the row at each edge, level with the
-          play marks, instead of beside a heading. */}
-      {embedded && (
-        <RailChevrons place="overlay" ends={ends} onStep={nudge} prev="Previous clients" next="More clients" />
-      )}
+      {/* The chevrons sit over the row at each edge, level with the play
+          marks — embedded in the map's sheet and standing on their own band
+          alike, which is the build's ONE convention for a row. */}
+      <RailChevrons place="overlay" ends={ends} onStep={nudge} prev="Previous clients" next="More clients" />
       <ul className="tc-row cl-row" ref={row}>
         {TESTIMONIALS.map((t) => (
           <li key={t.id}>

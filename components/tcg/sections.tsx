@@ -1,4 +1,5 @@
 import { BookCta } from "./book-cta";
+import { Sig } from "./sig";
 import { Row } from "./row";
 import { Frame } from "./frame";
 import { Clients } from "./clients";
@@ -57,6 +58,7 @@ export function Sections() {
 
       {/* ========================================= 05 · what's included === */}
       <section className="sec" id="included" aria-labelledby="inc-h">
+        <Sig word="Essentials" className="sig--inc" />
         <div className="sec-in">
           <Row
             label="inclusions"
@@ -109,6 +111,7 @@ export function Sections() {
           dark collectibles and a second ground behind them put a box inside a
           box. */}
       <section className="sec sec--map" id="clients" aria-labelledby="footprint-h">
+        <Sig word="Community" className="sig--map" />
         <div className="sec-in">
           {/* The map opens the band: 319's Google Maps client map
               (components/bathurst/GoogleFootprint.tsx — BathurstMap, its section
@@ -157,6 +160,7 @@ export function Sections() {
           drawn object rather than a stretch of paper, which is what makes it
           read as the end. */}
       <section className="sec sec--ask" aria-labelledby="ask-h">
+        <Sig word="Tomorrow" className="sig--ask" />
         <div className="sec-in">
           <div className="postcard">
             <div className="postcard-sheet">

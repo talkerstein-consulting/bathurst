@@ -728,3 +728,70 @@ svg.glyph {
   border-radius: var(--r-frame);
   box-shadow: 0 6px 18px -8px rgb(25 37 74 / .35), 0 1px 3px rgb(25 37 74 / .12);
 }
+
+/* ======================================================================
+   THE SIGNATURE WORD (components/tcg/sig.tsx)
+
+   One oversized word per section in the signature face and brand orange,
+   behind the headline it belongs to. Global, because it is used in five
+   stylesheets — hero, stage, sections, clients and the postcard — and D00
+   allows exactly one source for a style.
+
+   Every number here is a DEFAULT the host overrides: --sig-x / --sig-y place
+   it, --sig-rot tilts it, --sig-size sets it, --sig-o says how far back it
+   sits. The placement is per-section on purpose; nine words dropped at one
+   offset read as a template, not as a hand.
+
+   line-height 0 and a nowrap: the word must never take part in a layout or
+   wrap to a second line. It is painted, not set.
+   ====================================================================== */
+.sig {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  user-select: none;
+  left: var(--sig-x, 50%);
+  top: var(--sig-y, 50%);
+  translate: -50% -50%;
+  rotate: var(--sig-rot, -5deg);
+  font-family: var(--script);
+  font-weight: 400;
+  font-size: var(--sig-size, clamp(90px, 13vw, 220px));
+  line-height: 0;
+  white-space: nowrap;
+  color: var(--orange);
+  /* FULL STRENGTH (client, 2026-12-06). It was a .16 watermark; the client
+     wants the word itself, in the brand's orange, and the heading reads over
+     it because it is in front of it — the separation is the stacking order,
+     not a tint. */
+  opacity: var(--sig-o, 1);
+}
+/* ON A PHONE IT IS A PREHEADER, not a watermark (client, 2026-12-06).
+
+   A phone band is one narrow column with the heading across the top of it,
+   so there is no paper for a word to sit behind: anywhere it fitted it was
+   either ON the headline or hidden behind the card or map that fills the
+   band. In the flow, above the heading, it has a line of its own.
+
+   It comes IN THE FLOW because every .sig is already the first thing in its
+   band (or, for a claim, the first thing in its heading) — so turning the
+   positioning off is the whole change; nothing moves in the markup.
+
+   This is the build's ONE preheader, against the standing "no eyebrows"
+   rule, at the client's call and on phones only. Nothing else may bring one
+   back. It stays aria-hidden: it is the band's word, not its heading. */
+@media (max-width: 900px) {
+  .sig {
+    position: static;
+    display: block;
+    translate: none;
+    rotate: none;
+    font-size: var(--sig-size-m, clamp(30px, 9.5vw, 44px));
+    line-height: 1.05;
+    margin-bottom: var(--s1);
+    /* A band's own children are unpadded — .sec-in carries the gutter — so a
+       preheader that is a child of the BAND has to take it itself. */
+    padding-inline: var(--gut);
+    text-align: center;
+  }
+}

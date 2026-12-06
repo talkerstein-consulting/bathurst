@@ -100,7 +100,22 @@ main > .sec {
 @media (max-width: 900px) {
   /* A phone screen has no air to spare: the step under the bar and off the
      foot is --s3. */
-  main > .sec { --step: var(--s3); }
+  /* NO FORCED SCREEN ON A PHONE (client, 2026-12-06). Every band was
+     min-height: 100svh with its content centred in it, which on a 375x812
+     screen left a band of bare paper above and below anything shorter than
+     the screen — read as excessive space between the sections, because that
+     is what it was. The bands take their content's height now and are
+     separated by one step; only the reel keeps a screen, because a vertical
+     reel with no room is not a reel.
+
+     The TOP padding still clears the bar: the bar is hidden on a phone until
+     you scroll up, but an in-page anchor jump has to land below where it
+     will be. */
+  main > .sec {
+    --step: var(--s3);
+    min-height: 0;
+    padding-block: calc(var(--bar) + var(--s3)) var(--s4);
+  }
   /* The postcard is NOT one screen on a phone (client, 2026-12-06): centred
      in 812px it left most of a screen of bare paper above it. It takes its
      own height and a normal band step each side; the pinned ask needs no
@@ -182,6 +197,13 @@ main > .sec { overflow-x: clip; }
   width: 100%;
   max-width: 1460px;
   margin: 0 auto;
+  /* The single column is PINNED, so no child can widen it. Left to size
+     itself the column took the max-content of whatever was in it — a row of
+     seven cards comes to ~2500px — and every other child then measured its
+     own 100% against that, not against the rail. The overflowing row is
+     meant to bleed past the band and is clipped by it; it is not meant to
+     set the band's measure. */
+  grid-template-columns: minmax(0, 1fr);
   padding-inline:
     max(var(--gut), env(safe-area-inset-left, 0px))
     max(var(--gut), env(safe-area-inset-right, 0px));
@@ -435,16 +457,28 @@ main > .sec { overflow-x: clip; }
      one, so a narrow screen — where the rail already reaches the edges and
      `50% - 50vw` is zero — keeps the gutter bleed it had.
 
-     The left is untouched: the first card still starts on the heading's own
-     left margin, which is the line everything on the page is read against. */
-  margin-left: calc(-1 * var(--gut));
+     BOTH SIDES (client, 2026-12-06). The left used to stop at the rail, so a
+     card scrolled past it was cut by the rail's edge with a strip of bare
+     paper to its left — a cut that reads as a mistake, not as "there is more
+     behind this". The box now reaches the screen on the left too, so the cut
+     happens at the window's edge exactly as it does on the right.
+
+     The first card still STARTS on the heading's own left margin, which is
+     the line everything on the page is read against: the left padding grows
+     by as much as the margin pulled, `max(--gut, 50vw - 50%)`. Only the box
+     moved; nothing at rest did. */
+  margin-left: min(calc(-1 * var(--gut)), calc(50% - 50vw));
   margin-right: min(calc(-1 * var(--gut)), calc(50% - 50vw));
   /* .sec-in starts its children, which sizes this one to its content and
      leaves the negative margin with nothing to pull. The row is the full
      width of what the margins give it. */
   justify-self: stretch;
-  padding: 4px var(--gut);
-  scroll-padding-inline: var(--gut);
+  /* The TRAILING padding stays a gutter and is not the bleed paid back: padded
+     by the full bleed, the last card parked a third of a screen short of the
+     edge. The leading one is the bleed paid back, so card one holds its line. */
+  padding: 4px var(--gut) 4px max(var(--gut), calc(50vw - 50%));
+  scroll-padding-left: max(var(--gut), calc(50vw - 50%));
+  scroll-padding-right: var(--gut);
 }
 .row::-webkit-scrollbar { display: none; }
 @media (prefers-reduced-motion: reduce) { .row { scroll-behavior: auto; } }
@@ -481,7 +515,53 @@ main > .sec { overflow-x: clip; }
 }
 .card--inc .card-title { font-size: var(--t-h5); }
 
+/* ------------------------------------------------- the arrows, overlaid --
+   On the heading's line the pair was a third element beside the title, and
+   clearing it took a negative margin on the h2 — which centred the heading on
+   the band while the lede and the ask below it stayed left. Over the cards
+   instead (client, 2026-12-06): out of the flow, so the copy block above takes
+   ONE alignment, and nearer the thing they move.
+
+   They are drawn only when the reader is at the row — on hover, or on keyboard
+   focus, which is why :focus-within is not optional here. Hidden, they are
+   inert: opacity alone would leave two invisible buttons to click into. */
 .row-arrows { display: flex; gap: var(--s1); flex: none; }
+/* Stretched, like the row itself: .sec-in STARTS its children, so left alone
+   the stage sized to the overflowing row inside it — 1692px at a 1425px
+   window — and the right-hand arrow, placed against the stage's edge, landed
+   off the screen. The stage is the RAIL; only the row inside it bleeds. */
+.row-stage { position: relative; justify-self: stretch; width: 100%; }
+
+@media (min-width: 901px) {
+  .row-stage > .row-arrows {
+    position: absolute;
+    /* Centred on the ART PLATE, not on the card: the plate is the top square
+       and the title and dek hang under it, so the card's own middle sits low
+       and the arrows would point at the text. */
+    top: calc(var(--s3) + (100% - 2 * var(--s3)) * 0.34);
+    left: max(var(--gut), calc(50vw - 50%));
+    right: var(--gut);
+    display: flex;
+    justify-content: space-between;
+    pointer-events: none;
+    /* .frame draws its contents on 1. */
+    z-index: 3;
+    opacity: 0;
+    transition: opacity 160ms ease;
+  }
+  .row-stage > .row-arrows > * { pointer-events: auto; }
+  .row-stage:hover > .row-arrows,
+  .row-stage:focus-within > .row-arrows { opacity: 1; }
+  /* Over a card's art the paper has to be opaque, or the glyph is read against
+     whatever the diagram happens to put behind it. */
+  .row-stage > .row-arrows .btn {
+    background: var(--sea);
+    box-shadow: 0 2px 10px rgb(25 37 74 / .14);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .row-stage > .row-arrows { transition: none; }
+}
 
 /* The dots are the phone's read-out. On desktop the ‹ › pair says the same
    thing and says it better, so only one of the two is ever shown. */
@@ -821,11 +901,13 @@ main > .sec h2 {
    --s4 gap) so it centres on the BAND, not on what the chevrons leave. The
    chevrons sit at the foot of the block, the title at its head: no overlap. */
 .row-head > :first-child { flex: 1 1 auto; display: grid; }
+/* ONE ALIGNMENT for the block over a row (client, 2026-12-06): the heading,
+   the lede and the ask are one piece of copy and are set as one. This replaces
+   the negative right margin that used to pull the h2 across the chevrons —
+   the chevrons are over the cards now, so there is nothing on that line to
+   clear and nothing to pull the heading out of true. */
 @media (min-width: 901px) {
-  main > .sec .row-head h2 {
-    justify-self: stretch;
-    margin-inline: 0 calc(-1 * (2 * var(--icon-btn) + var(--s1) + var(--s4)));
-  }
+  .sec .row-head .sec-copy { justify-items: center; text-align: center; }
 }
 @media (max-width: 900px) {
   main > .sec h2.map-legend { text-align: center; margin-inline: auto; }
@@ -834,3 +916,74 @@ main > .sec h2 {
   main > .sec .sec-in--centre h2,
   main > .sec h2.h-rule { text-align: center; justify-self: center; }
 }
+
+/* ------------------------------------------- the signature words --------
+   components/tcg/sig.tsx. The word belongs to the BAND, not to the heading:
+   it was tucked against the h2 at first and read as a second, broken title
+   sitting on the first. Each one is placed somewhere of its own in its
+   section — one high and left of the copy, one low and right behind a row,
+   one running off the edge of the sheet — which is what makes nine of them
+   look written on the page rather than stamped on it.
+
+   The band CLIPS horizontally (main > .sec { overflow-x: clip }), so a word
+   may be hung past either edge and be cut by the window without ever adding
+   a scrollbar. Hanging one off an edge is the cheapest way to make a placement
+   look unplanned, and it is why several of these sit past 100%.
+
+   Everything in the band is lifted over it: .sig is on 0 and must never take
+   a negative index, which would drop it behind the band's own paper. */
+main > .sec { position: relative; }
+main > .sec > :not(.sig) { position: relative; z-index: 1; }
+
+/* 05 — low and right, behind the end of the card row. */
+.sig--inc { --sig-x: 76%; --sig-y: 88%; --sig-rot: -5deg; --sig-size: clamp(90px, 11vw, 210px); }
+/* Projects — high and left, hung off the edge: the reel under it is full
+   bleed, so there is no column for the word to respect. */
+.sig--projects { --sig-x: 6%; --sig-y: 17%; --sig-rot: -8deg; --sig-size: clamp(90px, 12vw, 230px); }
+/* The map FILLS its band, so there is one strip of paper for the word and it
+   is the one above the frame — and not the top of it either, which the
+   compact bar stands on. Below the bar, left of where the legend straddles
+   the frame's top line. */
+.sig--map { --sig-x: 19%; --sig-y: 20%; --sig-rot: -4deg; --sig-size: clamp(80px, 8vw, 150px); }
+/* The postcard sits in the middle of its band with paper all round it; the
+   word runs in from the right, under the card's own edge. */
+.sig--ask { --sig-x: 86%; --sig-y: 22%; --sig-rot: -7deg; --sig-size: clamp(85px, 10vw, 195px); }
+
+@media (max-width: 900px) {
+  /* A phone band is ONE NARROW COLUMN with the heading across the top of it,
+     so there is no "behind the copy" to sit in: a word anywhere near the top
+     middle lands on the headline. Each goes where that band actually has
+     paper, and is allowed to run off the side.
+
+     · 05 — under the card row, past its dots, at the foot of the band.
+     · Projects and the map — their content fills the band from under the
+       heading down, so the only paper is BESIDE the heading, which is
+       left-aligned on a phone (D10): the word goes right of it and off the
+       edge.
+     · The postcard — in from the right, above the card. */
+  .sig--inc { --sig-x: 26%; --sig-y: 97%; }
+  .sig--projects { --sig-x: 84%; --sig-y: 10%; --sig-rot: -6deg; }
+  .sig--map { --sig-x: 86%; --sig-y: 7%; }
+  .sig--ask { --sig-x: 82%; --sig-y: 9%; }
+}
+
+/* --------------------------------- orange in the diagrams --------------
+   Client, 2026-12-06. The card interfaces were drawn entirely in steel and
+   green, with nothing orange in them, because the standing rule is that
+   ORANGE MARKS OPERABLE ELEMENTS ONLY. The accent is added here on the parts
+   of each drawn interface that are operable or active IN THE PICTURE — its
+   buttons, the caret in a field being typed into, a meter filling, the stars
+   on a listing — so the colour still means in the diagram what it means on
+   the page, and the cards read as part of this build rather than as grey
+   screenshots of some other one.
+
+   Green stays where it is a STATUS and not an accent: the uptime bars and
+   the "Online" light say a thing is up, which orange does not say. */
+.inc-ui .iu-btn { border-color: var(--orange); color: var(--orange); }
+.inc-ui .iu-caret { background: var(--orange); }
+.inc-ui .iu-meter i { background: var(--orange); }
+.inc-ui .iu-stars { color: var(--orange); }
+.inc-ui .iu-bar--ink { background: var(--orange-35); }
+.inc-ui .iu-dots i:first-child { background: var(--orange); }
+/* The field under the cursor, and the one chip that is the picked one. */
+.inc-ui .iu-field--lg { border-color: var(--orange); }

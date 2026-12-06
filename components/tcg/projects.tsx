@@ -1,6 +1,7 @@
 import type { VerticalReelItem } from "@/components/vertical-reel";
 import { CLIENTS, ELSEWHERE, INDUSTRIES } from "@/lib/bathurst/data";
 import { ProjectsReel } from "./projects-reel";
+import { Sig } from "./sig";
 import { BookCta } from "./book-cta";
 
 /**
@@ -61,6 +62,7 @@ const ITEMS: VerticalReelItem[] = PROJECTS.flatMap((id) => {
 export function Projects() {
   return (
     <section className="sec sec--projects" id="projects" aria-labelledby="projects-h">
+      <Sig word="Craft" className="sig--projects" />
       <div className="sec-in sec-in--centre">
         <h2 id="projects-h">Work we&rsquo;ve brought online.</h2>
         <p className="sec-lede">

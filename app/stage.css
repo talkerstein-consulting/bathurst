@@ -890,3 +890,31 @@
   background: #fff;
   pointer-events: none;
 }
+
+/* ------------------------------------------- the signature words --------
+   One per claim (components/tcg/sig.tsx).
+
+   The hero has NONE: its h1 already says "Expand Beyond Your Storefront",
+   so "Beyond" behind it repeated the heading rather than adding to it.
+
+   The claims' words cannot leave their headings: there are three of them in
+   one band and each belongs to the beat that is up, so each has to fade with
+   its own claim. They are hung OUT of the heading's box instead — up and to
+   the left of the line, over the column's own margin — which gets them off
+   the text while keeping them tied to it. .stage-head-t carries the heading's
+   text above the word; the h2 itself is only the box they share. */
+.stage { position: relative; }
+.stage-head { position: relative; }
+.stage-head-t { position: relative; z-index: 1; display: block; }
+.sig--claim { --sig-x: 16%; --sig-y: -42%; --sig-rot: -6deg; --sig-size: clamp(90px, 9.5vw, 170px); }
+/* "Possibilities" is twice the length of "Discover" and runs out of the band
+   at the same size. */
+.stage-head:nth-of-type(3) .sig--claim { --sig-size: clamp(70px, 7vw, 125px); --sig-x: 22%; }
+@media (max-width: 900px) {
+  /* The claim's word is inside its h2, so in the flow it becomes that
+     claim's preheader and still fades with the beat it belongs to. Left,
+     with the claim headings, which are left-aligned on a phone (D10) while
+     the section titles are centred. No gutter: it is inside the copy column,
+     which already has one. */
+  .sig--claim { text-align: left; padding-inline: 0; }
+}
