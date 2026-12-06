@@ -135,7 +135,20 @@ export function Stage() {
       box.style.setProperty("--stage-p", `${p}`);
       box.style.setProperty("--hero-out", `${span(p, CUE.heroOut)}`);
       box.style.setProperty("--swap", `${span(p, CUE.swap)}`);
-      box.style.setProperty("--claim", `${span(p, CUE.claimIn)}`);
+      const claim = span(p, CUE.claimIn);
+      box.style.setProperty("--claim", `${claim}`);
+      /* WHO MAY BE CLICKED. The hero and the claim are stacked in ONE cell, so
+         whichever is faded out still lies over the other and would swallow its
+         button. Opacity cannot say that; this flag can — it flips at the
+         half-way point of the claim's arrival, by which time the hero has
+         been gone (CUE.heroOut ends at .17) since before the claim was
+         readable. app/stage.css turns the pointer events round on it.
+
+         Without it the one ask under all three claims took no clicks at all:
+         .stage-claim carried `pointer-events: none` unconditionally so that
+         the invisible claim could not block the hero. */
+      const up = claim >= 0.5 ? "up" : "out";
+      if (box.dataset.claim !== up) box.dataset.claim = up;
       box.style.setProperty("--click-p", `${span(p, CUE.click)}`);
 
       /* Which claim is showing: the number of thresholds already passed. */

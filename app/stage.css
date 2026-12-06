@@ -154,6 +154,22 @@
   pointer-events: none;
 }
 
+/* WHICH OF THE TWO STACKED COLUMNS TAKES A CLICK. Both sit in grid-area 1/1,
+   so the faded one still lies over the other — and the hero's children are
+   drawn on z-index 1 (foot of this sheet), so the hero lies over the claim
+   whatever their order in the markup. Opacity does not stop a click; only
+   this does.
+
+   The claim's `pointer-events: none` above is the resting state, and it was
+   the whole story until now: the ONE ask under all three claims could never
+   be pressed, because the column it lives in was deaf at every scroll
+   position. components/tcg/stage.tsx flips [data-claim] on the stick when the
+   claim is half arrived — by then the hero has been gone since CUE.heroOut
+   ended — and the two swap over together: the claim can be used, the hero
+   that is no longer on screen cannot. */
+.stage-stick[data-claim="up"] .stage-claim { pointer-events: auto; }
+.stage-stick[data-claim="up"] .stage-hero { pointer-events: none; }
+
 .stage h1 {
   /* Sized so the longest line sits on two: at 60px the h1 wanted a third. */
   font: 700 clamp(34px, 3.2vw, 56px)/1.05 var(--head);

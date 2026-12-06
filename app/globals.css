@@ -716,6 +716,109 @@ svg.glyph {
 @media (prefers-reduced-motion: reduce) {
   .float-label, .float-field input { transition: none; }
 }
+/* ---------------------------------------------------------------------------
+   ON A DESKTOP IT OPENS OVER THE PAGE (client, 2026-12-07).
+
+   The fold grew the form where it stood, and in this build there is nowhere
+   that can take that: every band is exactly one screen, the stage's copy
+   column is measured against the claim it holds, and the postcard's ask is
+   inside a sheet. So on a desktop the fields are portalled to the body
+   (components/tcg/book-cta.tsx) and stand on a layer of their own, centred on
+   the screen and growing OUT OF ITS MIDDLE. Nothing in the page moves, and
+   nothing in the page can cut them: .stage-stick and .postcard-sheet both
+   clip, which is exactly where the two most-used asks live.
+
+   OVER THE BAR (150 against its 140), because the layer is the one thing on
+   screen while it is up and a bar drawn across it would read as a panel
+   trapped under the furniture. Under the grain (200), which is the paper and
+   sits over everything.
+
+   THE PANEL IS THE BUILD'S DOUBLE STROKE, drawn by components/tcg/frame.tsx
+   like every other framed thing here, with the ink and the ground swapped:
+   steel ground, sea strokes, sea heading.
+
+   THE FIELDS KEEP THEIR PAPER. Set on the steel, the orange a focused field
+   takes is 2.96:1 against it and fails AA's 3:1 for a control's own boundary
+   (D02); on their own pale wells it is the contrast the rest of the build
+   has. The one operable thing that IS on the steel — the close button — takes
+   the same orange walked up in value against the dark (5.5:1), the way
+   --wave-ink is Steel Blue walked up.
+
+   No scrim: the page behind is still the page. Escape or the X folds it, and
+   opening another ask folds this one.
+   ------------------------------------------------------------------------ */
+@media (min-width: 901px) {
+  /* the open ask never changes the box it was asked from */
+  .book.is-open { width: auto; justify-items: inherit; }
+  .book.is-open > .btn { width: auto; }
+}
+
+.book-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  display: grid;
+  place-items: center;
+  grid-template-rows: none;      /* nothing folds here: it scales */
+  padding: var(--gut);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--tumble) var(--ease);
+}
+.book-layer.is-open { opacity: 1; }
+.book-layer .book-in {
+  --ring-room: 0px;
+  width: min(420px, 100%);
+  /* nothing clips: the frame's outer line is drawn OUTSIDE the padding box */
+  overflow: visible;
+  padding: var(--s3);
+  margin: 0;
+  gap: var(--s3);
+  --ink: var(--sea);
+  background: var(--steel);
+  /* the pinned ask's own lift, not a second shadow recipe */
+  box-shadow: 0 6px 18px -8px rgb(25 37 74 / .35), 0 1px 3px rgb(25 37 74 / .12);
+  pointer-events: auto;
+  transform: scale(.72);
+  transform-origin: 50% 50%;
+  transition: transform var(--tumble) var(--ease-out);
+}
+.book-layer.is-open .book-in { transform: none; }
+
+/* ON THE STEEL: the heading and the close button. The close button is the
+   only operable thing here that is not in a field, so it is the only one that
+   needs the orange lifted off the dark ground. */
+.book-layer .book-top { --orange: color-mix(in srgb, var(--orange) 62%, var(--sea)); }
+.book-layer .book-why { color: var(--sea); }
+
+/* IN THE FIELDS: the build's own ink on its own paper, so the focus ring keeps
+   the contrast it has everywhere else. ONE declaration, and deliberately:
+   a field's ink is --ink, which the panel has turned to sea for everything
+   standing on the steel, so it alone has to be said again. Restating the
+   ground and the border here as well put `.book-layer .float-field input` at
+   the same weight as `.float-field input:focus` and, being later in the file,
+   it won the border back off the focused field — the orange went and the ring
+   with it (D02). The field is the build's field; let it be. */
+.book-layer .float-field input { color: var(--steel); }
+
+/* THE FRAME IS DRAWN ONLY ON THE LAYER. In the page — the phone's pinned ask,
+   and the postcard's — the box is exactly what it was before the layer
+   existed, so nothing there moves by a pixel. Written as the NEGATIVE, on the
+   wrapper, rather than as a reset the layer then has to answer: a pair of
+   rules at the same weight, one taking .frame's ground off and one putting it
+   back, is decided by their order in the file and breaks the first time one
+   of them moves. */
+.book-fields:not(.book-layer) > .book-in.frame {
+  border: 0;
+  background: none;
+  border-radius: 0;
+}
+.book-fields:not(.book-layer) > .book-in.frame > .lines { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .book-layer, .book-layer .book-in { transition: none; }
+}
+
 @media (prefers-reduced-motion: reduce) { .book-fields { transition: none; } }
 
 /* In the pinned ask on a phone the fields open UPWARD on a sheet of paper,
