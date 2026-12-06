@@ -125,10 +125,8 @@ export function Stage() {
     if (!el || !box) return;
 
     let raf = 0;
-    let queued = false;
 
     const read = () => {
-      queued = false;
       const r = el.getBoundingClientRect();
       /* 0 when the track's top reaches the top of the screen, 1 when its
          bottom does — exactly the stretch the stage is stuck for. */
@@ -157,19 +155,37 @@ export function Stage() {
       }
     };
 
+    /* CANCEL AND RE-REQUEST, never a `queued` flag. The flag was set before
+       the frame and cleared inside it, so a frame that never came — a
+       backgrounded tab, a hidden window, a browser throttling rAF — left it
+       stuck true, and from then on EVERY scroll was swallowed. The stage
+       froze on the first claim for the rest of the page's life: the reader
+       scrolled the whole pinned stretch and sections 03 and 04 never
+       arrived. Cancelling coalesces just as well and cannot latch. */
     const tick = () => {
-      if (queued) return;
-      queued = true;
+      cancelAnimationFrame(raf);
       raf = requestAnimationFrame(read);
+    };
+
+    /* And read again when the page comes back to the front: if the scroll
+       happened while frames were stopped, the pending one was cancelled with
+       the tab, and nothing would move until the reader scrolled a second
+       time. */
+    const wake = () => {
+      if (document.visibilityState === "visible") tick();
     };
 
     read();
     window.addEventListener("scroll", tick, { passive: true });
     window.addEventListener("resize", tick);
+    document.addEventListener("visibilitychange", wake);
+    window.addEventListener("pageshow", wake);
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener("scroll", tick);
       window.removeEventListener("resize", tick);
+      document.removeEventListener("visibilitychange", wake);
+      window.removeEventListener("pageshow", wake);
     };
   }, [still]);
 
