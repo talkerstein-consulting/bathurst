@@ -1,7 +1,36 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
-import { VerticalReel, type VerticalReelItem } from "@/components/vertical-reel";
+import type { VerticalReelItem } from "@/components/vertical-reel";
+
+/**
+ * THE REEL IS THE PAGE'S THREE.JS, AND IT IS THE ONLY THREE.JS.
+ *
+ * components/vertical-reel.tsx does `import * as THREE from "three"`, and it
+ * was imported straight into this file — a static import, so three.js landed
+ * in the home page's first-load bundle: 755KB decoded, 34% of all the
+ * JavaScript the page shipped, for a reel that sits four screens down and
+ * that a reader may never reach. (The only other `three` importer,
+ * components/text-morph.tsx, is not used by anything.)
+ *
+ * Now it is fetched when the band comes within a screen of the viewport, the
+ * same bargain ./ground.tsx already makes for Dither. `ssr: false` because
+ * WebGL has nothing to render on a server.
+ *
+ * THE PLACEHOLDER KEEPS THE BOX. It carries the reel's own sizing classes —
+ * `h-full min-h-[420px] w-full` — so the space is identical before and after
+ * and nothing shifts when the real reel arrives. It also keeps the `reel`
+ * class, because the fitting effect below measures `#projects .reel`.
+ */
+const ReelBox = () => (
+  <div className="relative h-full min-h-[420px] w-full reel" aria-hidden="true" />
+);
+
+const VerticalReel = dynamic(
+  () => import("@/components/vertical-reel").then((m) => m.VerticalReel),
+  { ssr: false, loading: ReelBox },
+);
 
 /**
  * The reel's one client-side decision: the card's SHAPE. 16:9 on a desktop.
@@ -26,6 +55,29 @@ const PHONE_SIZE = 0.96;
 export function ProjectsReel({ items }: { items: VerticalReelItem[] }) {
   const [phone, setPhone] = useState(false);
   const [upright, setUpright] = useState(2 / 3);
+  const [near, setNear] = useState(false);
+
+  /* A SCREEN'S WARNING. `dynamic` alone would still fetch three.js as soon as
+     this component mounted, which is at the top of the page — the import
+     would be deferred by a tick and nothing more. The band has to be coming
+     up before the 755KB is worth spending, and a screen of margin is enough
+     for it to arrive before it is looked at. Once near, it stays near: the
+     chunk is cached and re-arming would only churn. */
+  useEffect(() => {
+    const sec = document.getElementById("projects");
+    if (!sec) return;
+    const io = new IntersectionObserver(
+      (es) => {
+        if (es.some((e) => e.isIntersecting)) {
+          setNear(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "100% 0px" },
+    );
+    io.observe(sec);
+    return () => io.disconnect();
+  }, []);
 
   useEffect(() => {
     const q = window.matchMedia(PHONE);
@@ -50,6 +102,8 @@ export function ProjectsReel({ items }: { items: VerticalReelItem[] }) {
     ro.observe(box);
     return () => ro.disconnect();
   }, [phone]);
+
+  if (!near) return <ReelBox />;
 
   return (
     <VerticalReel

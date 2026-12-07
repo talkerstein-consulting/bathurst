@@ -231,6 +231,36 @@ export function BathurstMap({ revealOnScroll = false }: { revealOnScroll?: boole
   }, []);
 
   /**
+   * THE MAPS API IS NOT FETCHED UNTIL THE MAP IS COMING UP.
+   *
+   * loadMaps() puts Google's own JavaScript on the page, and that is about
+   * 890KB of it — util, main, common, map, marker — which was being fetched
+   * on mount, at the top of the page, for a band seven screens down. It was
+   * the single biggest thing the home page loaded after three.js, and on a
+   * phone it competed with the hero for bandwidth and main thread.
+   *
+   * A screen of margin, so the tiles are drawn by the time the band arrives;
+   * once near, it stays near. A reader who never scrolls that far now never
+   * pays for the map at all.
+   */
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      (es) => {
+        if (es.some((e) => e.isIntersecting)) {
+          setNear(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "100% 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  /**
    * Full screen is DERIVED, not just stored: it is only ever on while the box is narrow.
    * A stored flag would need an effect to clear itself when the window grows, and that
    * effect would set state from inside an effect to undo a state it had just rendered.
@@ -307,8 +337,9 @@ export function BathurstMap({ revealOnScroll = false }: { revealOnScroll?: boole
     }
   }, []);
 
-  /* ---- build the map once ---- */
+  /* ---- build the map once, and not before it is wanted ---- */
   useEffect(() => {
+    if (!near) return;
     let dead = false;
     const built = pins.current;
 
@@ -367,7 +398,7 @@ export function BathurstMap({ revealOnScroll = false }: { revealOnScroll?: boole
       built.clear();
       map.current = null;
     };
-  }, [frame]);
+  }, [frame, near]);
 
   /* ---- the rail hides pins; it never rebuilds them ---- */
   useEffect(() => {
