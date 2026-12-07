@@ -396,8 +396,13 @@
   /* Tall enough to be a map, never taller than most of the window. 160cqw is the box's own
      width and a half, which on a phone lands where the old 82svh did and in a column gives a
      portrait map rather than a letterbox. */
-  .bmap { height: max(420px, min(78svh, 160cqw)); }
-  .bmap { --btn: 44px; --inset: 8px; }
+  /* The two rules that used to sit here targeted `.bmap` ITSELF — the map's
+     height, and the 44px touch target — and so neither ever applied: `.bmap`
+     carries `container-name: bmap`, and an element is not a query container
+     for its own styles, only for its descendants'. They now hang off
+     `.bmap.is-narrow`, below this block, which GoogleFootprint.tsx sets from
+     the same `clientWidth <= 760` the query asks. Everything else in here
+     targets a `.bmap-*` child and works as written. */
 
   /* NO PADDLES on a phone (client, 2026-12-06): the row runs to the map's
      right edge and the chip there is CUT by it — no fade, a clean cut. A half
@@ -735,4 +740,26 @@
      the bar's business. */
   --inset: 8px;
   padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* ===========================================================================
+   A NARROW MAP, THE PART THAT MUST SIT ON .bmap ITSELF
+
+   `.bmap` is its own `container-name: bmap`, and CSS does not let an element
+   query its own container — only its descendants may. So these two rules
+   cannot live in the `@container bmap` block above; they key off the class
+   GoogleFootprint.tsx sets from the identical `clientWidth <= NARROW` test.
+
+   No `cqw` here, on purpose: inside a rule that targets `.bmap`, `cqw` would
+   resolve against the nearest ANCESTOR container — the page — and 240cqw of
+   a 375px window is 900px of map. svh and px only.
+   ========================================================================= */
+.bmap.is-narrow {
+  /* Taller than the 650px the desktop default was handing a phone. The map is
+     the whole point of the band, and on a 375x812 screen this fills it to
+     714px, leaving the heading above it and the pinned CTA over its foot. */
+  height: max(520px, min(88svh, 760px));
+  /* The touch target the block above meant to set and never did. */
+  --btn: 44px;
+  --inset: 8px;
 }

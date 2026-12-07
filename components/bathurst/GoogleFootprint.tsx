@@ -521,7 +521,15 @@ export function BathurstMap({ revealOnScroll = false }: { revealOnScroll?: boole
   return (
     <div
       ref={box}
-      className={`bmap${sheet.kind !== "none" ? " is-open" : ""}${fullOpen ? " is-full" : ""}`}
+      /* `is-narrow` carries the SAME measurement the @container blocks use,
+         out to the element itself. It has to: `.bmap` declares
+         `container-name: bmap`, and an element is never a query container for
+         its OWN styles — only for its descendants'. So every rule inside
+         `@container bmap` that targets `.bmap` itself has always been dead,
+         while the ones targeting `.bmap-*` children worked. That is why the
+         narrow map never took its narrow height and the controls never took
+         their 44px touch target. app/google-footprint.css, "A NARROW MAP". */
+      className={`bmap${phone ? " is-narrow" : ""}${sheet.kind !== "none" ? " is-open" : ""}${fullOpen ? " is-full" : ""}`}
     >
       <div ref={host} className="bmap-canvas" role="application" aria-label="Map of our clients" />
 

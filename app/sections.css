@@ -170,17 +170,23 @@ main > .sec {
   --gf-h: max(260px, calc(100svh - var(--bar) - 2 * var(--step) - var(--pin-h) - var(--t-h2) * 1.2 - 2 * var(--s2)));
 }
 @media (max-width: 900px) {
-  /* ENLARGED TO 80svh (client, 2026-12-07). It was the screen less the bar,
-     the band's steps, the pinned ask and up to three lines of legend, which
-     on a 375x812 phone left the map about 300px — a map too short to read a
-     city in, and the one module on the page whose whole job is to be looked
-     into rather than read past.
+  /* The legend stands above the frame on a phone, up to three lines of it.
 
-     80svh is 650px there, so the band is NO LONGER ONE SCREEN on a phone:
-     the legend and the steps push the total past 100svh and the band
-     scrolls. That is the trade the size asks for, and it is deliberate —
-     every other band on the page still holds to one screen. */
-  .sec--map .map-block { --gf-h: max(260px, 80svh); }
+     THE PHONE'S MAP IS NOT SIZED HERE. `.bmap.is-narrow` in
+     app/google-footprint.css sets its height outright — 88svh, 714px at
+     375x812 — and two classes beat the one this custom property is read
+     through, so whenever the script has run that rule is the size. This
+     value survives as the NO-SCRIPT floor: `is-narrow` is set by
+     GoogleFootprint.tsx from its own measurement, and with no script there
+     is no class and this is what the map falls back to.
+
+     An 80svh --gf-h briefly lived here (client, 2026-12-07, "enlarge the
+     map"). It was overridden by `is-narrow` on every real phone and so only
+     ever changed the no-script case, which is not where the instruction was
+     aimed; the 88svh in the is-narrow rule is what answers it. */
+  .sec--map .map-block {
+    --gf-h: max(260px, calc(100svh - var(--bar) - 2 * var(--step) - var(--pin-h) - var(--t-h2) * 3.4 - 2 * var(--s2)));
+  }
 }
 
 /* THE REEL takes what its band has left: the band is exactly one screen, the
