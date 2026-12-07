@@ -170,10 +170,17 @@ main > .sec {
   --gf-h: max(260px, calc(100svh - var(--bar) - 2 * var(--step) - var(--pin-h) - var(--t-h2) * 1.2 - 2 * var(--s2)));
 }
 @media (max-width: 900px) {
-  /* The legend stands above the frame on a phone, up to three lines of it. */
-  .sec--map .map-block {
-    --gf-h: max(260px, calc(100svh - var(--bar) - 2 * var(--step) - var(--pin-h) - var(--t-h2) * 3.4 - 2 * var(--s2)));
-  }
+  /* ENLARGED TO 80svh (client, 2026-12-07). It was the screen less the bar,
+     the band's steps, the pinned ask and up to three lines of legend, which
+     on a 375x812 phone left the map about 300px — a map too short to read a
+     city in, and the one module on the page whose whole job is to be looked
+     into rather than read past.
+
+     80svh is 650px there, so the band is NO LONGER ONE SCREEN on a phone:
+     the legend and the steps push the total past 100svh and the band
+     scrolls. That is the trade the size asks for, and it is deliberate —
+     every other band on the page still holds to one screen. */
+  .sec--map .map-block { --gf-h: max(260px, 80svh); }
 }
 
 /* THE REEL takes what its band has left: the band is exactly one screen, the
@@ -523,6 +530,10 @@ main > .sec { overflow-x: clip; }
 }
 .card--inc .card-title { font-size: var(--t-h5); }
 
+/* The phone sizes for these cards are in the max-width: 900px block below,
+   beside the row's own swipe rules, because that is where the flex basis
+   that decides them is set. */
+
 /* ------------------------------------------------- the arrows, overlaid --
    On the heading's line the pair was a third element beside the title, and
    clearing it took a negative margin on the h2 — which centred the heading on
@@ -651,8 +662,22 @@ main > .sec { overflow-x: clip; }
   /* The big cards keep the peek — that sliver of the next card is the only
      thing on a touch screen that says the row moves — but they take more of
      the screen to do it, because at 78vw the square plate plus a heading and
-     two lines of body is a tall card on a narrow one. */
-  .slot.card--inc { flex: 0 0 78vw; max-width: 320px; }
+     two lines of body is a tall card on a narrow one.
+
+     ENLARGED (client, 2026-12-07). 78vw capped at 320px measured 292.5px on
+     a 375px screen — a 242px picture and a 16px title on a screen the card
+     has entirely to itself, which is the "features in small print" reading
+     this variant exists to avoid, back again at the one width where there is
+     nothing to compete with it.
+
+     88vw is 330px there: +37px of card and of square plate, with 25px of the
+     next card still showing past the row's 20px gutter, so the peek that is
+     the whole affordance survives the change. The cap moves with it, or the
+     cap and not the width would decide the size on anything over 364px. */
+  .slot.card--inc { flex: 0 0 88vw; max-width: 380px; }
+  /* The title takes the step up with the plate, rather than being left at
+     the shared size while everything around it grows. */
+  .card--inc .card-title { font-size: var(--t-h4); }
   .row { gap: var(--s2); }
 
   /* The ‹ › pair goes; the dots arrive. */
@@ -988,8 +1013,23 @@ main > .sec > :not(.sig) { position: relative; z-index: 1; }
 }
 
 @media (max-width: 900px) {
-  /* On a phone every band is one narrow column, so the phrases go back to
-     sitting across the head of their own heading, where there is paper. */
+  /* OFFSET, NOT CENTRED (client, 2026-12-07). Every phrase sat on --sig-x:
+     50%, so scrolling the page gave five signatures stamped down one axis —
+     which reads as a repeating element rather than as something signed.
+
+     They alternate now: a phrase sitting HIGH in its band pulls to the LEFT,
+     one sitting LOW pulls to the RIGHT, so the eye crosses the column as it
+     descends. The anchor is still the phrase's own centre, so the pull is
+     expressed as a percentage of the band and the nowrap measure is
+     untouched — nothing here can push a signature off the screen, because
+     --sig-measure still caps the line and the translate is centred.
+
+     High: sig--inc (103%, below its row but above the next band's head),
+     sig--map (70px from the band top). Low: sig--ask (24px off the sheet
+     foot), sig--projects (109%). */
+  .sig--map, .sig--inc { --sig-x-m: 34%; --sig-rot-m: -5deg; }
+  .sig--ask, .sig--projects { --sig-x-m: 66%; --sig-rot-m: -2deg; }
+
   /* Both of these hang off a box whose heading does NOT start at its top —
      the map's off the whole band, the ask's off the postcard sheet — so
      each gives its own offset instead of the shared one. */

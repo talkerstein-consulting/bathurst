@@ -324,7 +324,10 @@
 }
 @media (max-width: 900px) {
   /* Three short words — it needs a tighter measure to fall on two rows. */
-  .sig--trust { --sig-measure: 26vw; }
+  /* OFFSET LEFT (client, 2026-12-07), with the other phrases that sit high
+     in their band — see the note in app/sections.css. This one rides at
+     -24px, over its heading, so it belongs with the high group. */
+  .sig--trust { --sig-measure: 26vw; --sig-x-m: 34%; --sig-rot-m: -5deg; }
 }
 /* On a phone it takes the shared preheader position — its heading starts at
    the top of its own box, which is what the default is written for. */

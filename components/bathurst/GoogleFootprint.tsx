@@ -463,6 +463,15 @@ export function BathurstMap({ revealOnScroll = false }: { revealOnScroll?: boole
     let from: { lat: number; lng: number; zoom: number } | null = null;
     let raf = 0;
 
+    /* The run is measured against a HELD height, not a live `innerHeight`.
+       The address bar collapsing mid-scroll would otherwise shrink the
+       divisor and snap the camera — a lat/lng/zoom lerp, so the map visibly
+       jerks toward Bathurst without the reader moving. Refreshed only on a
+       width change (rotation), never on the height-only resize the bar
+       causes. Same fix as components/tcg/stage.tsx. */
+    let vh = window.innerHeight;
+    let lastW = window.innerWidth;
+
     const tick = () => {
       raf = 0;
       if (dirty.current) return;
@@ -472,7 +481,7 @@ export function BathurstMap({ revealOnScroll = false }: { revealOnScroll?: boole
         if (!c || z == null) return;
         from = { lat: c.lat(), lng: c.lng(), zoom: z };
       }
-      const p = Math.min(1, Math.max(0, window.scrollY / (window.innerHeight * REVEAL_RUN)));
+      const p = Math.min(1, Math.max(0, window.scrollY / (vh * REVEAL_RUN)));
       m.moveCamera({
         center: {
           lat: lerp(from.lat, BATHURST_VIEW.lat, p),
@@ -487,14 +496,23 @@ export function BathurstMap({ revealOnScroll = false }: { revealOnScroll?: boole
       raf = requestAnimationFrame(tick);
     };
 
+    const onResize = () => {
+      if (window.innerWidth === lastW) return;
+      lastW = window.innerWidth;
+      vh = window.innerHeight;
+      onScroll();
+    };
+
     // The opening fit is still animating at `ready`; let it land before the start is read.
     const settle = window.setTimeout(onScroll, 700);
     window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onResize);
     const drag = m.addListener("dragstart", () => { dirty.current = true; });
 
     return () => {
       window.clearTimeout(settle);
       window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
       if (raf) cancelAnimationFrame(raf);
       drag.remove();
     };

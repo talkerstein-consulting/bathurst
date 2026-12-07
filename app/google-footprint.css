@@ -439,7 +439,21 @@
   }
   .bmap-edgetab .bglyph { rotate: -90deg; }
 
-  .bmap-state--bad ul { columns: 1; }
+  /* THE FALLBACK PANEL, which is the whole map when the map cannot load.
+     It is a grid, and a grid item will not shrink below its own content by
+     default (`min-width: auto`), so the list laid out at 279px inside a
+     233px content box and the addresses were CUT off at the right edge —
+     46px of a 297px panel, on every phone. `min-width: 0` lets the items
+     take the box's width instead of their content's.
+
+     The 32px padding is also a fifth of a 300px panel: on a narrow box it
+     comes down, which is most of the room back. And the failure message
+     carries NEXT_PUBLIC_GOOGLE_MAPS_API_KEY — one 31-character word with
+     nowhere to break — so this is the one place a hard break is right. */
+  .bmap-state { padding: var(--s2); }
+  .bmap-state > * { min-width: 0; }
+  .bmap-state--bad p { overflow-wrap: anywhere; }
+  .bmap-state--bad ul { columns: 1; overflow-wrap: anywhere; }
 }
 
 /* ===========================================================================

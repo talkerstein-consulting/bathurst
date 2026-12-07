@@ -32,7 +32,16 @@ import { useEffect, useRef, useState } from "react";
  * mount so the first paint is always the still and there is no hydration
  * mismatch.
  */
-export function SiteClip({ src, poster }: { src: string; poster: string }) {
+export function SiteClip({
+  src,
+  poster,
+  live = true,
+}: {
+  src: string;
+  poster: string;
+  /** Whether the face this clip is on is the one showing. */
+  live?: boolean;
+}) {
   const [moving, setMoving] = useState(false);
   const vid = useRef<HTMLVideoElement>(null);
 
@@ -49,15 +58,35 @@ export function SiteClip({ src, poster }: { src: string; poster: string }) {
      or a per-site setting can refuse it, and the promise rejects silently. The
      nudge costs nothing and covers the case where the element was mounted
      before it was ever on screen. */
+  /* IT PLAYS WHEN ITS FACE IS UP, and not before (client, 2026-12-07:
+     "autoplay videos on the secondary claims").
+
+     All three stage faces are mounted at once and cross-faded, so an
+     unconditional `autoPlay` started this clip the moment the page loaded —
+     behind two opaque faces, a screen and a half before anyone could see it.
+     By the time the third claim arrived the recording was some arbitrary way
+     into its third or fourth loop, so the one face on the stage that is a
+     SEQUENCE — a pointer travelling to a control and the page answering —
+     was always joined halfway through. It autoplayed; it just never played
+     the beginning to anybody.
+
+     Now it rewinds and starts when its claim takes over, and pauses when the
+     claim leaves. The reader sees the sequence from its first frame, and a
+     phone decodes one clip while a claim is up instead of one continuously
+     from load. */
   useEffect(() => {
-    if (!moving) return;
     const v = vid.current;
     if (!v) return;
+    if (!moving || !live) {
+      v.pause();
+      return;
+    }
+    v.currentTime = 0;
     const go = () => void v.play().catch(() => {});
     go();
     document.addEventListener("visibilitychange", go);
     return () => document.removeEventListener("visibilitychange", go);
-  }, [moving]);
+  }, [moving, live]);
 
   return (
     <div className="site-shot">

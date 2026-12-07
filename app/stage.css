@@ -183,15 +183,23 @@
   max-width: var(--measure);
 }
 
-/* The two bodies are stacked too, and cross-fade with the heading's turn. */
+/* THE BEAT'S COPY — one heading, one body, one stats block, faded by
+   POSITION and not by a transition (client, 2026-12-07). See the --beat-o
+   note in components/tcg/stage.tsx: --beat-o is 1 through the middle of a
+   beat and falls to 0 at the boundary, where the text is swapped. Nothing
+   here animates on a clock, so scrubbing backwards is exact and two claims
+   are never painted at once.
+
+   The lift that came with the old fade rides the same number, so the copy
+   still rises into place rather than only brightening. */
 .stage-claim { position: relative; }
-.stage-body {
-  grid-area: 2 / 1;
-  opacity: 0;
-  transform: translate3d(0, 10px, 0);
-  transition: opacity var(--tumble) var(--ease), transform var(--tumble) var(--ease);
+.stage-claim > .stage-head,
+.stage-claim > .stage-body,
+.stage-claim > .stage-stats {
+  opacity: var(--beat-o, 1);
+  transform: translate3d(0, calc((1 - var(--beat-o, 1)) * 10px), 0);
 }
-.stage-body.on { opacity: 1; transform: none; }
+.stage-body { grid-area: 2 / 1; }
 
 /* The ask sits under the body, the same on all three claims; the stat
    pairs come after it, stacked and cross-faded with the bodies. */
@@ -200,11 +208,7 @@
   grid-area: 4 / 1;
   width: 100%;
   max-width: var(--measure);
-  opacity: 0;
-  transform: translate3d(0, 10px, 0);
-  transition: opacity var(--tumble) var(--ease), transform var(--tumble) var(--ease);
 }
-.stage-stats.on { opacity: 1; transform: none; }
 
 /* ---------------------------------------------------------- the stats -- */
 /* components/tcg/stat-cards.tsx. Two teasers side by side after the New
@@ -307,11 +311,8 @@
   letter-spacing: var(--track-head);
   color: var(--steel);
   max-width: var(--measure);
-  opacity: 0;
-  transform: translate3d(0, 10px, 0);
-  transition: opacity var(--tumble) var(--ease), transform var(--tumble) var(--ease);
+  /* Opacity and lift come from --beat-o, set on .stage-claim above. */
 }
-.stage-head.on { opacity: 1; transform: none; }
 
 /* ------------------------------------------------------ the credentials -- */
 /* Under Get Started, two columns after the NYT front page: a rule over the
@@ -542,7 +543,9 @@
 .stage-face.on { opacity: 1; }
 
 @media (prefers-reduced-motion: reduce) {
-  .stage-head, .stage-body, .stage-face { transition: none; }
+  /* The claim copy no longer transitions at all — it is drawn from the
+     scroll position. Only the device faces still cross-fade on a clock. */
+  .stage-face { transition: none; }
 }
 
 /* ===========================================================================

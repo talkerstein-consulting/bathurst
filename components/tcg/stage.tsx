@@ -93,6 +93,12 @@ const CUE = {
   click: [0.38, 0.47] as const,
 };
 
+/** How much of the track a beat change is faded over, each side of the
+ *  boundary. 0.012 of a 3248px run is ~39px of scroll in and 39px out — fast
+ *  enough that the column is never blank for long, wide enough that the swap
+ *  is not a cut. */
+const FADE = 0.012;
+
 const span = (p: number, [a, b]: readonly [number, number]) =>
   Math.min(1, Math.max(0, (p - a) / (b - a)));
 
@@ -125,11 +131,26 @@ export function Stage() {
 
     let raf = 0;
 
+    /* THE HEIGHT THE RUN IS MEASURED AGAINST, held still on purpose.
+       On a phone the address bar collapses as you scroll down and comes back
+       as you scroll up, and `window.innerHeight` grows and shrinks with it —
+       812 to 896 on a 15-class iPhone. Reading it live inside the scroll
+       handler made the stage LURCH: at the half-way point the divisor fell
+       from 3248 to 3164, so `p` snapped 0.500 → 0.513 without the reader
+       moving a pixel — the same as being thrown ~43px down the track, in the
+       middle of the pinned animation, every time the bar hid.
+
+       So the height is cached, and refreshed only when the WIDTH changes —
+       an orientation flip or a real resize. A height-only resize is the
+       address bar and nothing else, and must not move the animation. */
+    let vh = window.innerHeight;
+    let lastW = window.innerWidth;
+
     const read = () => {
       const r = el.getBoundingClientRect();
       /* 0 when the track's top reaches the top of the screen, 1 when its
          bottom does — exactly the stretch the stage is stuck for. */
-      const run = r.height - window.innerHeight;
+      const run = r.height - vh;
       const p = run > 0 ? Math.min(1, Math.max(0, -r.top / run)) : 0;
 
       box.style.setProperty("--stage-p", `${p}`);
@@ -161,6 +182,35 @@ export function Stage() {
       const lo = b === 0 ? CUE.claimIn[1] : CUE.beats[b - 1];
       const hi = b < CUE.beats.length ? CUE.beats[b] : 1;
       box.style.setProperty("--face-p", `${span(p, [lo, hi])}`);
+
+      /* THE BEAT'S OPACITY, READ FROM THE SCROLL rather than run as a
+         transition (client, 2026-12-07: "the text transition on scroll is
+         buggy").
+
+         It used to be three headings stacked in one grid cell, each fading on
+         a `transition` that started when `at` changed. Two faults, both worst
+         on a phone:
+
+           · DURING THE FADE BOTH HEADINGS ARE PAINTED, one over the other, in
+             the same cell. On a desktop the headings are one line and the
+             overlap reads as a cross-fade; at 375px they wrap to three lines
+             that do not share baselines, so the overlap is two different
+             sentences interleaved.
+           · A TRANSITION IS A CLOCK, and the scroll is not. Scrub back over a
+             boundary mid-fade and the old fade is still running: the heading
+             you scrolled back to arrives by finishing someone else's
+             animation. Flick-scrolling a phone crosses boundaries far faster
+             than --tumble, so the fades queue and the column flickers.
+
+         Now there is ONE heading, and its opacity is a function of position:
+         full through the middle of a beat, down to 0 at the boundary, back up
+         after it. The text swaps at the trough, where nothing is visible to
+         swap. Scrubbing is exact and reversible because the only input is p —
+         there is no clock to be caught mid-flight, and never two headings on
+         screen at once. */
+      const near = Math.min(...CUE.beats.map((e) => Math.abs(p - e)));
+      box.style.setProperty("--beat-o", `${Math.min(1, near / FADE)}`);
+
       if (b !== beat.current) {
         beat.current = b;
         setAt(b);
@@ -179,6 +229,17 @@ export function Stage() {
       raf = requestAnimationFrame(read);
     };
 
+    /* A resize that changed the WIDTH is a real one — rotation, a desktop
+       window dragged — and the cached height has to catch up with it. A
+       resize that changed only the height is the address bar, and the whole
+       point of the cache is to ignore it. */
+    const onResize = () => {
+      if (window.innerWidth === lastW) return;
+      lastW = window.innerWidth;
+      vh = window.innerHeight;
+      tick();
+    };
+
     /* And read again when the page comes back to the front: if the scroll
        happened while frames were stopped, the pending one was cancelled with
        the tab, and nothing would move until the reader scrolled a second
@@ -189,13 +250,13 @@ export function Stage() {
 
     read();
     window.addEventListener("scroll", tick, { passive: true });
-    window.addEventListener("resize", tick);
+    window.addEventListener("resize", onResize);
     document.addEventListener("visibilitychange", wake);
     window.addEventListener("pageshow", wake);
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener("scroll", tick);
-      window.removeEventListener("resize", tick);
+      window.removeEventListener("resize", onResize);
       document.removeEventListener("visibilitychange", wake);
       window.removeEventListener("pageshow", wake);
     };
@@ -277,46 +338,27 @@ export function Stage() {
               {/* the claim, which arrives in its place — centred in the half,
                   which is what "from the middle of the 50vw" asks for */}
               <div className="stage-claim">
-                {/* The heading, stacked and cross-faded — the same move the
-                    bodies under it make, in the same column, on the same
-                    measure. Only the one that is up is in the tree. */}
-                {CLAIMS.map((c, i) => (
-                  <h2
-                    className={`stage-head${i === at ? " on" : ""}`}
-                    key={c.head}
-                    aria-hidden={i === at ? undefined : true}
-                  >
-                    <span className="stage-head-t">{c.head}</span>
-                  </h2>
-                ))}
+                {/* ONE heading, one body, one stats block — not three of each
+                    stacked in a cell. Which claim they say is `at`; how
+                    visible they are is --beat-o, set from the scroll above.
+                    Swapping the text of one element at the fade's trough does
+                    what stacking three and cross-fading them was trying to do,
+                    without ever painting two claims at once. */}
+                <h2 className="stage-head">
+                  <span className="stage-head-t">{CLAIMS[at].head}</span>
+                </h2>
 
-                {CLAIMS.map((c, i) => (
-                  <p
-                    className={`stage-lede stage-body${i === at ? " on" : ""}`}
-                    key={c.head}
-                    aria-hidden={i === at ? undefined : true}
-                  >
-                    {c.body}
-                  </p>
-                ))}
+                <p className="stage-lede stage-body">{CLAIMS[at].body}</p>
 
                 {ask}
 
-                {/* Two figures under the ask, stacked and cross-faded with the
-                    body above (./stat-cards.tsx). */}
-                {CLAIMS.map((c, i) => (
-                  <div
-                    className={`stage-stats${i === at ? " on" : ""}`}
-                    key={c.head}
-                    aria-hidden={i === at ? undefined : true}
-                  >
-                    <StatCards claim={i} live={i === at} />
-                    {/* UNDER THE STATS (client, 2026-12-06), not on the
-                        heading: inside the cross-faded stats block, so each
-                        beat's phrase still arrives and leaves with it. */}
-                    <Sig text={c.sig} className="sig--claim" />
-                  </div>
-                ))}
+                {/* Two figures under the ask (./stat-cards.tsx). */}
+                <div className="stage-stats">
+                  <StatCards claim={at} live />
+                  {/* UNDER THE STATS (client, 2026-12-06), not on the
+                      heading. */}
+                  <Sig text={CLAIMS[at].sig} className="sig--claim" />
+                </div>
               </div>
             </div>
 
@@ -342,7 +384,13 @@ export function Stage() {
                     the CLAIMS' order: found, then a home, then that home at
                     work. */}
                 <div className="stage-dev">
-                  {[<AnswerPhone key="a" />, <SitePhone key="s" />, <ToolsPhone key="t" />].map(
+                  {[
+                    <AnswerPhone key="a" />,
+                    <SitePhone key="s" />,
+                    /* The recording starts when this claim takes over, not at
+                       page load behind the other two (./site-clip.tsx). */
+                    <ToolsPhone key="t" live={at === 2} />,
+                  ].map(
                     (face, i) => (
                       <div className={`stage-face${i === at ? " on" : ""}`} key={i}>
                         {face}

@@ -30,7 +30,7 @@ import { SiteClip } from "./site-clip";
  *  then Scallion Cheese, then Nova Lox. The taps land on the builder's own
  *  three tabs, left to right, which is where the picks were actually made. */
 
-export function ToolsPhone() {
+export function ToolsPhone({ live = true }: { live?: boolean }) {
   return (
     <Handset>
       <div className="phone-glass phone-glass--site">
@@ -47,7 +47,7 @@ export function ToolsPhone() {
           <span className="site-url">bubbysbagels.com</span>
         </div>
 
-        <SiteClip src="/video/site-build.mp4" poster="/photos/bubbys/site-build-first.webp" />
+        <SiteClip src="/video/site-build.mp4" poster="/photos/bubbys/site-build-first.webp" live={live} />
       </div>
     </Handset>
   );
