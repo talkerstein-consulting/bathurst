@@ -7,6 +7,7 @@ import { Sig } from "./sig";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { TESTIMONIALS } from "@/lib/testimonials";
 import { Collectible } from "./collectible";
+import { CardClip } from "./card-clip";
 import { Cta } from "./cta";
 import { BookCta } from "./book-cta";
 /**
@@ -198,15 +199,17 @@ export function Clients({ embedded = false }: { embedded?: boolean } = {}) {
               logo={<WhiteLogo id={t.id} colour={embedded ? t.logo : undefined} />}
               art={
                 <>
-                  <Image
-                    className="cl-poster"
-                    src={t.poster}
-                    alt=""
-                    width={640}
-                    height={360}
-                    sizes="(max-width: 560px) 80vw, 320px"
-                  />
-                  {/* Orange, because the whole card is operable. */}
+                  {/* THE CLIP PLAYS ON THE CARD (client, 2026-12-07). It was
+                      a still poster, and the note above about seven decoders
+                      on a phone still holds — which is why this is CardClip
+                      and not an `autoPlay` attribute. It carries no source
+                      until the card nears the screen and plays only while the
+                      card is on it, so the row costs one or two decoders
+                      rather than seven and 23MB. ./card-clip.tsx. */}
+                  <CardClip src={t.video} poster={t.poster} />
+                  {/* Orange, because the whole card is operable. The mark
+                      stays with the clip running: the card still opens the
+                      modal, which is where the testimonial has sound. */}
                   <span className="cl-play">
                     <Play className="glyph" />
                   </span>

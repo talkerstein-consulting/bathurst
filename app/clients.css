@@ -109,6 +109,14 @@
 }
 .tc-row.cl-row > li { flex-basis: clamp(300px, 30vw, 360px); scroll-snap-align: start; }
 @media (max-width: 560px) { .tc-row.cl-row > li { flex-basis: min(82vw, 320px); } }
+
+/* THE CLIP'S BOX (components/tcg/card-clip.tsx). It fills .tc-art rather than
+   sitting in the flow, and that is load-bearing, not tidiness: this element is
+   what the IntersectionObserver watches. Left static it would wrap only an
+   absolutely-positioned video, collapse to zero height, and report an
+   intersectionRatio of 0 for ever — the clip would arm and never play. */
+.cl-clip { position: absolute; inset: 0; }
+
 .cl-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 25%; display: block; }
 /* The client's own mark in white (components/tcg/clients.tsx, WHITE), at the
    far right of the name. Sized by its shape, so the seven carry the same
@@ -331,3 +339,22 @@
 }
 /* On a phone it takes the shared preheader position — its heading starts at
    the top of its own box, which is what the default is written for. */
+
+/* ===========================================================================
+   A TALLER TESTIMONIAL CARD ON A PHONE (client, 2026-12-07)
+
+   63/88 is the trading-card ratio the row is built on, and on a 375px screen
+   it left a 285x398 card whose picture was 174px — 44% of the card — with the
+   quote cut at two lines. The clips are portrait, so height is where the card
+   had the most to gain: 63/110 takes that same 285px card to 498px and the
+   picture to about 270px, and gives the quote a third line to land on.
+
+   AT THE END OF THE FILE, and it has to be. `.tc { aspect-ratio: 63/88 }` is
+   declared further up; a media query adds no specificity, so an override
+   placed above it loses on source order and does nothing at all. Desktop is
+   untouched — this only answers a 560px screen.
+   ========================================================================= */
+@media (max-width: 560px) {
+  .tc { aspect-ratio: 63 / 110; }
+  .tc-cap { -webkit-line-clamp: 3; }
+}
