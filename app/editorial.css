@@ -1,0 +1,1222 @@
+/* ============================================================================
+   THE EDITORIAL MODULES — nine building blocks.
+
+   Reverse-engineered from newyorker.com's front page (read 2026-12-07) and
+   translated into TCG's tokens. The finding that produced them: every item on
+   that page is THE SAME FIVE PARTS in a different arrangement — rubric, art
+   plate, hed, dek, byline — and NOTHING IS A BOX. What separates one item from
+   the next is a hairline and the gutter.
+
+   So these modules own no colour. They are type on paper, a plate, and a line.
+   Every rule is DRAWN (a painted element through url(#grunge)), never a CSS
+   border, because a border cannot be filtered and prints as another material.
+
+   PSEUDO-ELEMENT CONVENTION, and it is load-bearing:
+     ::before  is a SEPARATOR — the line BETWEEN two items. It is owned by the
+               container (.ed-grid, .ed-rail), never by the module.
+     ::after   is a module's OWN line — the rule over a head or over an item.
+   A module that took ::before for its own rule would lose its separator the
+   moment it was dropped into a grid.
+
+   No new token. Every colour, space, radius, size and face below is the
+   build's own.
+   ========================================================================== */
+
+.ed,
+.ed-head,
+.ed-item,
+.ed-feature,
+.ed-rail,
+.ed-grid,
+.ed-hero,
+.ed-split,
+.ed-stack {
+  /* Declared on every module, not only on a .ed wrapper: a module has to work
+     dropped straight into a band, and a token that resolves only inside a
+     wrapper is a module that silently loses its measure.
+
+     The one measure a module's copy is set to, and the one gutter between
+     modules. Both are the build's: the gutter is the grid's own column gap. */
+  --ed-measure: 34ch;
+  --ed-gut: var(--s4);
+  --ed-sep: var(--steel-20);
+
+  /* THE SET'S OWN THREE STEPS, measured off the reference: display 36/40,
+     section 28/32, item 22/28 — three sizes about 1.28 apart, and the whole
+     hierarchy of a front page rests on them being distinct.
+
+     They are declared HERE, on the modules, and not taken from the page scale
+     because that scale has no 28 at a desktop width: --t-h3 resolves to 35.8
+     at 1280, within 1.3px of --t-h2, so a section heading and a display item
+     came out the same size. Rather than bend an item to a step that does not
+     exist, the set carries the step. Faces and colours are the build's. */
+  --ed-t-display: 36px;
+  --ed-t-section: 28px;
+  --ed-t-hed: 22px;
+}
+
+@media (max-width: 767px) {
+  .ed,
+  .ed-head,
+  .ed-item,
+  .ed-feature,
+  .ed-rail,
+  .ed-grid,
+  .ed-hero,
+  .ed-split,
+  .ed-stack {
+    --ed-t-display: 28px;
+    --ed-t-section: 22px;
+    --ed-t-hed: 20px;
+  }
+}
+
+/* ------------------------------------------------------------- the parts --
+   The five parts, declared once. Every module below arranges these and adds
+   nothing of its own but position.
+
+   THE RUBRIC IS NOT ORANGE. The reference sets it in its rubric red; orange in
+   this build marks operable elements ONLY, so a rubric is --steel-70 small
+   caps, and takes --orange only when it is genuinely a link. */
+/* MEASURED, not styled by taste: 12px/16 in the sans, weight 400, NO small
+   caps, NO tracking, and in the reference's one accent colour. It is 13px
+   here because 13 is the scale's caption step, and it is --orange because
+   every rubric on the reference IS a link — which is the only thing orange
+   is allowed to mark in this build. A rubric that is not a link is steel. */
+/* CAPS. The reference's rubric face (IrvinText) is a capitals-only cut, which
+   is why its computed text-transform reads `none` and a first measurement
+   called it lower-case. Here it is the body face set in capitals, with the
+   small tracking capitals need at 13px. */
+.ed-rubric {
+  font: 400 var(--t-caption) / 1.33 var(--body);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--steel-70);
+  margin: 0;
+}
+a.ed-rubric {
+  color: var(--orange);
+  text-decoration: none;
+}
+a.ed-rubric:hover,
+a.ed-rubric:focus-visible {
+  text-decoration: underline;
+}
+
+/* The hed is Cheltenham. The dek and the byline are Jost. The editorial feel
+   comes from the structure, the hairlines and the measure — NOT from setting
+   everything in a serif, which is the easy wrong move here. */
+/* MEASURED: hed 22/28, dek 17/24, byline 15/17. The reference sets the first
+   two in its serif and the byline in its sans; here the serif is the heading
+   face and the sans is the body face, which is the whole of the swap.
+
+   The dek stays in --body and does NOT follow the reference into the serif,
+   for one reason that is not taste: this build's heading face is Cheltenham
+   Bold Condensed, a display cut. It has no regular weight to set a dek in. */
+/* HEADINGS ARE CHELTENHAM BOLD CONDENSED (client, 2026-12-07). The
+   reference sets its heds regular, and pass 3 followed it; the client's call
+   is the build's heading face at its bold cut — every hed in the set: item,
+   section, display, lede, feature, hero. The one exception is the rule
+   header, which is italic, and no bold italic cut is loaded (a synthesised
+   one is a smeared regular). The dek stays Book; the byline stays Jost 600. */
+.ed-hed {
+  font: 700 var(--ed-t-hed) / 1.27 var(--head);
+  color: var(--steel);
+  margin: 0;
+  max-width: var(--ed-measure);
+}
+/* The dek is the SERIF, as on the reference (17/24). The earlier reason for
+   keeping it in Jost — "Cheltenham has no regular weight" — was wrong: the
+   Book cut is loaded in app/globals.css. */
+.ed-dek {
+  /* LIGHT (300), not Book: against a Bold Condensed hed the Book cut read as
+     bold (client, 2026-12-07). Both are on disk; the dek is the light one. */
+  font: 300 var(--t-body) / 1.41 var(--head);
+  color: var(--steel-70);
+  margin: 0;
+  max-width: var(--ed-measure);
+}
+/* The byline is meta, and meta is --steel-70, not --steel-55: the tint fails
+   AA at 3.49:1 on the paper and this is new work, so it does not inherit a
+   known failure. */
+.ed-by {
+  font: 600 var(--t-small) / 1.14 var(--body);
+  color: var(--steel);
+  margin: 0;
+}
+.ed-by em {
+  font-style: normal;
+}
+/* The photo credit under a byline. The reference sets it smaller and lighter
+   than the byline and names the photographer and who the picture was made
+   for; it is a CREDIT, never a caption, and it is never invented. */
+.ed-credit {
+  font: 400 var(--t-micro) / 1.4 var(--body);
+  color: var(--steel-70);
+  margin: 0;
+}
+
+/* The art PLATE. It keeps its radius: the reference squares its corners, the
+   ask was to lose the frame, not the radius, and every box in this build has
+   one. A plate is a picture or a labelled empty box — never a flat colour. */
+.ed-art {
+  margin: 0;
+  max-width: 100%;
+  min-width: 0;
+  border-radius: var(--r-art);
+  overflow: hidden;
+  background: none;
+  aspect-ratio: 3 / 4;
+}
+.ed-art--wide { aspect-ratio: 16 / 9; }
+/* 4:3 LANDSCAPE — the reference's default item plate (344 × 258, every ranged
+   package measured). The set had put 16:9 there, which is the hero's shape. */
+.ed-art--land { aspect-ratio: 4 / 3; }
+.ed-art--square { aspect-ratio: 1 / 1; }
+.ed-art > img,
+.ed-art > video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* Waiting on content: the build's labelled empty box, dashed so it can never
+   be read as a card. */
+.ed-art--wf {
+  display: grid;
+  place-items: center;
+  box-shadow: inset 0 0 0 var(--hairline) var(--steel-35);
+  outline: var(--hairline) dashed var(--steel-35);
+  outline-offset: calc(var(--hairline) * -4);
+  font: 500 var(--t-caption) / 1.3 var(--body);
+  color: var(--steel-55);
+  text-align: center;
+  padding: var(--s2);
+}
+
+/* ==================================================== 01 · display header --
+   Centred hed, italic dek under it, an optional ornament above. The band
+   title is centred at EVERY width (client, 2026-12-06), so this module does
+   not follow D10's left-align-on-phone. */
+.ed-head {
+  display: grid;
+  justify-items: center;
+  gap: var(--s2);
+  text-align: center;
+  position: relative;
+}
+/* MEASURED: a package's heading is 28/32 centred, its display item 36/40 and
+   its item 22 — three steps about 1.28 apart, carried by the set itself
+   (--ed-t-*, above) because the page scale has no 28 at a desktop width. */
+/* Bold condensed, CAPITALS. Every display-size hed in the set (section,
+   feature, hero, lede) is the same: Bold Cond, upper case, a little tracking. */
+.ed-head .ed-hed {
+  font: 700 var(--ed-t-section) / 1.14 var(--head);
+  text-transform: uppercase;
+  letter-spacing: .02em;
+  /* NO MEASURE. A section heading is a LABEL over a run of cards that spans
+     the band, not a column of prose: capped at 24ch, "For your
+     consideration" and "The talk of the corridor" broke over two lines in a
+     1200px band. Balance keeps a narrow screen's break even. */
+  max-width: none;
+  text-wrap: balance;
+}
+/* The italic dek is --head italic 400 — the one place Cheltenham's italic
+   earns its keep. */
+.ed-head .ed-dek {
+  font: 300 var(--t-lede) / 1.4 var(--head);
+  font-style: italic;
+  max-width: 46ch;
+}
+.ed-orn {
+  display: block;
+  width: var(--s4);
+  height: var(--rule-mod);
+  background: var(--steel);
+  filter: url(#grunge);
+}
+
+/* ======================================================= 02 · rule header --
+   A hairline over, centred italic, compact, no dek. The lightest way to say a
+   new run of items starts here. */
+.ed-head--rule {
+  padding-top: var(--s2);
+  gap: var(--s1);
+}
+.ed-head--rule::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--hairline);
+  background: var(--steel-20);
+  filter: url(#grunge);
+}
+/* Mixed case: the rule header is the reference's text italic, NOT its
+   capitals face — "In Case You Missed It", 21/28. */
+.ed-head--rule .ed-hed {
+  font: 400 var(--t-h5) / 1.3 var(--head);
+  font-style: italic;
+  text-transform: none;
+  letter-spacing: 0;
+  max-width: 34ch;
+}
+
+/* ======================================================== 03 · item, ranged
+   Art over, then rubric, hed, dek, byline — all left. The default item, and
+   the one every other item is a deviation from. */
+.ed-item {
+  display: grid;
+  /* PINNED to minmax(0, 1fr). An implicit `auto` column sizes to its widest
+     item's max-content, and an .ed-art with an aspect-ratio and no width of
+     its own resolves that against its height — so the lede's plate grew the
+     item to 742px inside a 327px section. The same trap the stage's glass
+     grid hit. Never leave this column implicit. */
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--s1);
+  position: relative;
+  min-width: 0;
+}
+.ed-item > .ed-art { margin-bottom: var(--s2); }
+/* A PORTRAIT plate in a ranged item is inset from the right — 280 of a 344
+   column on the reference's Talk of the Town — so it never runs taller than
+   the column is wide by more than the ratio needs. */
+.ed-item > .ed-art--portrait { width: var(--ed-art-w); }
+
+/* THE PLATE'S GEOMETRY, as variables on the item, because a DIVIDER has to
+   know it: the reference's column rule runs the height of the PLATE and no
+   further, and sits in the middle of the paper between two plates.
+     --ed-art-w     the plate's width in its column
+     --ed-art-r     its height over its width
+     --ed-art-slack the paper to the plate's right inside its own column */
+.ed-item {
+  --ed-art-w: 100%;
+  --ed-art-r: .75;
+  --ed-art-slack: 0%;
+}
+.ed-item:has(> .ed-art--portrait) { --ed-art-w: 81%; --ed-art-r: 1.3333; --ed-art-slack: 19%; }
+.ed-item:has(> .ed-art--square) { --ed-art-r: 1; }
+.ed-item:has(> .ed-art--wide) { --ed-art-r: .5625; }
+.ed-item > .ed-dek { margin-top: var(--s1); }
+.ed-item > .ed-by { margin-top: var(--s1); }
+/* A linked item takes no colour and no underline at rest: the hed is the
+   affordance, and the whole block is the hit area. */
+a.ed-item {
+  text-decoration: none;
+  color: inherit;
+}
+a.ed-item:hover .ed-hed,
+a.ed-item:focus-visible .ed-hed {
+  text-decoration: underline;
+  text-underline-offset: .14em;
+}
+
+/* ======================================================= 04 · item, centred
+   The same parts centred, in the SAME ORDER as the ranged item — plate first.
+   Measured on Critics, Ideas and Shouts & Murmurs: the plate sits above the
+   hed in every one. (The set had put it under the hed, borrowing the lede's
+   title page; that arrangement belongs to the lede alone.)
+
+   A PORTRAIT plate is inset to a fixed 200px — the same at a 344 and a 469
+   column — which is what stops a centred item reading as a poster. A square
+   or landscape plate runs the column's full width (Shouts: 321 of 321). */
+.ed-item--centred {
+  justify-items: center;
+  text-align: center;
+}
+.ed-item--centred > .ed-art { width: 100%; }
+.ed-item--centred > .ed-art--portrait { width: var(--ed-art-w); }
+.ed-item--centred:has(> .ed-art--portrait) { --ed-art-w: min(100%, 200px); --ed-art-slack: 0%; }
+.ed-item--centred > .ed-hed,
+.ed-item--centred > .ed-dek {
+  max-width: 28ch;
+}
+
+/* ======================================================= 05 · item, compact
+   No art above: text left, a small thumbnail right. The module a rail of
+   short items is made of. */
+.ed-item--compact {
+  /* 62px on the reference; --s6 is 64. */
+  grid-template-columns: minmax(0, 1fr) var(--s6);
+  grid-template-areas:
+    "rubric art"
+    "hed    art"
+    "dek    art"
+    "by     art";
+  column-gap: var(--s2);
+  align-items: start;
+}
+.ed-item--compact > .ed-rubric { grid-area: rubric; }
+.ed-item--compact > .ed-hed { grid-area: hed; font-size: var(--t-h5); }
+.ed-item--compact > .ed-dek { grid-area: dek; font-size: var(--t-small); }
+.ed-item--compact > .ed-by { grid-area: by; }
+.ed-item--compact.is-ruled {
+  padding-top: var(--s2);
+}
+/* A RULE OVER EACH ONE, and ONLY when asked for: `.ed-item--compact.is-ruled`.
+   The reference's own compact runs carry no rule either; the gutter does the
+   work. The module's own rule is ::after, never ::before — ::before belongs to
+   whatever container the item is dropped into. */
+.ed-item--compact.is-ruled::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--hairline);
+  background: var(--ed-sep);
+  filter: url(#grunge);
+}
+.ed-item--compact > .ed-art {
+  grid-area: art;
+  margin: 0;
+  aspect-ratio: 1 / 1;
+  align-self: start;
+}
+
+/* ========================================================== 06 · item, lede
+   The one that opens a run, and the only module with two columns of its own:
+
+     LEFT, and the whole left column is CENTRED — rubric, display hed, a
+     portrait plate, then the byline and the photograph's credit under it.
+     RIGHT — the running text, opening on a drop cap.
+
+   The left column reads as a title page and the right as the piece beginning,
+   which is the arrangement's whole point: the reader meets the story twice,
+   once as an object and once as prose. */
+.ed-item--lede {
+  gap: var(--s2);
+}
+.ed-item--lede > .ed-rubric,
+.ed-item--lede > .ed-hed,
+.ed-item--lede > .ed-art,
+.ed-item--lede > .ed-by,
+.ed-item--lede > .ed-credit {
+  text-align: center;
+  justify-self: center;
+  margin-inline: auto;
+}
+.ed-item--lede > .ed-hed {
+  font-size: var(--ed-t-display);
+  line-height: 1.11;
+  text-transform: uppercase;
+  letter-spacing: .02em;
+  max-width: 18ch;
+}
+/* The lede's byline is the one byline that is NOT the bold sans: it is set in
+   the heading face's capitals, regular, like a title page's author line. */
+.ed-item--lede > .ed-by {
+  font: 400 var(--t-small) / 1.3 var(--head);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+/* STACKED, the title page comes first and the prose last — the same reading
+   order the two columns have, top to bottom. The plate is first in the DOM
+   (a screen reader should meet it with its own heading), so the order is set
+   here and not in the markup. Ignored once the grid areas take over at 768. */
+.ed-item--lede > .ed-rubric { order: 0; }
+.ed-item--lede > .ed-hed { order: 1; }
+.ed-item--lede > .ed-art { order: 2; }
+.ed-item--lede > .ed-by { order: 3; }
+.ed-item--lede > .ed-credit { order: 4; }
+.ed-item--lede > .ed-body { order: 5; }
+.ed-item--lede > .ed-lede-more { order: 6; margin-top: var(--s3); }
+
+/* CONTINUE READING — the one operable thing in the prose, so it is orange,
+   underlined on hover. A chevron, not the reference's guillemets (D03). */
+.ed-continue {
+  color: var(--orange);
+  text-decoration: none;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.ed-continue:hover,
+.ed-continue:focus-visible { text-decoration: underline; }
+.ed-continue svg { width: 1em; height: 1em; }
+.ed-item--lede > .ed-art {
+  width: 100%;
+  margin-bottom: 0;
+}
+.ed-item--lede > .ed-body {
+  font: 400 var(--t-lede) / 1.6 var(--head);
+  color: var(--steel);
+  margin: 0;
+  /* The prose FILLS its column, as on the reference (~590px at 1440): the
+     condensed face sets nearly twice the characters per line of the sans,
+     so the item measure would leave it a narrow strip. */
+  max-width: 60ch;
+}
+/* The drop cap is Cheltenham, three lines deep, and it is the ONE place in
+   the build where type is used as an ornament. */
+.ed-item--lede > .ed-body::first-letter {
+  float: left;
+  font: 400 3.4em / .78 var(--head);
+  color: var(--steel);
+  padding: .04em .08em 0 0;
+}
+
+/* ======================================================= 07 · feature split
+   Half centred copy, half art, flush — NO gutter between the two, which is
+   what makes it read as one object rather than two columns.
+
+   THIS IS THE PAGE'S PUNCTUATION. Measured on the served page (second pass,
+   2026-12-07): the single piece that stands between every pair of packages is
+   NOT a centred item over a wide plate, which is what the first pass built
+   (`.ed-item--display`, now deleted). It is this split — copy centred in one
+   half, hed 36/40, a plate filling the other half flush, about 7:8. Copy on
+   the LEFT is the rule — seven of the eight on the page — and one is flipped.
+   Same height every time, which is what made it read as a module and not an
+   exception.
+
+   THE DARK VARIANT THE REFERENCE RUNS IS NOT BUILT. It is a block of colour
+   carrying type, which the standing rule retired on 2026-12-07 along with the
+   recessed band and the flat-ground plate. If a feature has to sit apart, it
+   does it with a rule and with space, like everything else here. */
+.ed-feature {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  align-items: center;
+  position: relative;
+}
+/* 4:3 LANDSCAPE. Measured at a wide window (716 × 575 against a 1660 rail);
+   at 1009 the same plate was 457 × 522, because the reference fixes the
+   plate's height and lets the half set its width. A ratio has to pick one;
+   4:3 is the common desktop width's shape. */
+.ed-feature > .ed-art {
+  aspect-ratio: 4 / 3;
+  height: 100%;
+  margin: 0;
+  /* Flush to the split: the inner corners square off so the two halves meet
+     on one line, and the outer corners keep the plate's radius. */
+  border-radius: 0 var(--r-art) var(--r-art) 0;
+}
+.ed-feature--flip > .ed-art {
+  order: -1;
+  border-radius: var(--r-art) 0 0 var(--r-art);
+}
+.ed-feature-copy {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: var(--s2);
+  padding: var(--s5) var(--s4);
+}
+.ed-feature-copy .ed-hed {
+  font-size: var(--ed-t-display);
+  line-height: 1.11;
+  text-transform: uppercase;
+  letter-spacing: .02em;
+  max-width: 20ch;
+}
+.ed-feature-copy .ed-dek {
+  font-size: var(--t-lede);
+  line-height: 1.33;
+  max-width: 34ch;
+}
+
+/* ================================================================ 10 · hero
+   THE TOP STORY. Measured: a plate that runs the full width with the copy
+   CENTRED OVER IT — hed 36/40, dek under it, byline under that — set in the
+   paper colour, not the ink, because it sits on a photograph.
+
+   It was not in the first set, and the centred item was standing in for it at
+   a third of the size. A page whose first piece is the same size as its fourth
+   has no first piece.
+
+   The scrim is NOT a colour block: it is the gradient a photograph needs under
+   type to stay legible, and it exists only where there IS a photograph. On a
+   labelled empty box the copy falls back to ink on paper. */
+.ed-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border-radius: var(--r-art);
+  overflow: hidden;
+  isolation: isolate;
+}
+.ed-hero > .ed-art {
+  grid-area: 1 / 1;
+  aspect-ratio: 16 / 9;
+  border-radius: 0;
+  width: 100%;
+}
+.ed-hero-copy {
+  grid-area: 1 / 1;
+  z-index: 1;
+  align-self: end;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: var(--s2);
+  padding: var(--s5) var(--s4);
+}
+.ed-hero-copy .ed-hed {
+  font: 700 var(--ed-t-display) / 1.11 var(--head);
+  text-transform: uppercase;
+  letter-spacing: .02em;
+  max-width: 22ch;
+}
+.ed-hero-copy .ed-dek { max-width: 46ch; }
+
+/* THE COPY SITS IN ONE HALF. Measured: the reference's top story centres its
+   copy in the RIGHT half of the plate, vertically in the middle — not along
+   the foot. `--start` / `--end` put it in a half; the default keeps it centred
+   along the foot, for a plate whose subject is in the middle. Under 768 a half
+   is too narrow to set a 28px hed in, so both fall back to the default. */
+@media (min-width: 768px) {
+  .ed-hero--start .ed-hero-copy,
+  .ed-hero--end .ed-hero-copy {
+    width: 50%;
+    align-self: center;
+  }
+  .ed-hero--start .ed-hero-copy { justify-self: start; }
+  .ed-hero--end .ed-hero-copy { justify-self: end; }
+}
+
+/* FULL BLEED. The top story is the one module wider than the rail, and the
+   bleed is the build's own row maths (app/sections.css, `.row`): pull out to
+   the screen, never less than the gutter. It keeps its radius — every box in
+   this build has one — and the clip that stops it scrolling the page belongs
+   to whatever band holds it (`main > .sec`, `.sg`). */
+.ed-hero--bleed {
+  margin-inline: min(calc(-1 * var(--gut)), calc(50% - 50vw));
+}
+.ed-hero--bleed > .ed-art {
+  aspect-ratio: auto;
+  height: min(72svh, 56.25vw);
+}
+/* WITH a photograph: the copy is paper over a scrim. The :has() guard means a
+   hero holding the build's labelled empty box keeps ink on paper, so a plate
+   waiting on content is still readable. */
+/* Desktop only: under 768 the copy stands under the plate (below). */
+@media (min-width: 768px) {
+  .ed-hero:has(.ed-art:not(.ed-art--wf))::after {
+    content: "";
+    grid-area: 1 / 1;
+    background: linear-gradient(to top, rgb(25 37 74 / .78), rgb(25 37 74 / 0) 62%);
+  }
+  .ed-hero:has(.ed-art:not(.ed-art--wf)) .ed-hero-copy,
+  .ed-hero:has(.ed-art:not(.ed-art--wf)) .ed-hero-copy .ed-hed,
+  .ed-hero:has(.ed-art:not(.ed-art--wf)) .ed-hero-copy .ed-dek,
+  .ed-hero:has(.ed-art:not(.ed-art--wf)) .ed-hero-copy .ed-by,
+  .ed-hero:has(.ed-art:not(.ed-art--wf)) .ed-hero-copy .ed-rubric {
+    color: var(--sea);
+  }
+  /* Copy in a half: the scrim comes in from that SIDE, not up from the foot. */
+  .ed-hero--end:has(.ed-art:not(.ed-art--wf))::after {
+    background: linear-gradient(to left, rgb(25 37 74 / .78), rgb(25 37 74 / 0) 62%);
+  }
+  .ed-hero--start:has(.ed-art:not(.ed-art--wf))::after {
+    background: linear-gradient(to right, rgb(25 37 74 / .78), rgb(25 37 74 / 0) 62%);
+  }
+}
+
+/* =============================================================== 11 · split
+   A LEDE WITH A COLUMN BESIDE IT, which an .ed-grid cannot be: a grid rules
+   children that are all of one kind, and this holds two different modules in
+   two uneven tracks. It owns the one rule down its gutter, so no page has to
+   draw that line itself — which is what this build did before this module
+   existed, and it was the only style the front-page rebuild had to invent. */
+.ed-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ed-gut);
+}
+@media (min-width: 1024px) {
+  .ed-split {
+    grid-template-columns: minmax(0, var(--ed-split, 2.1fr)) minmax(0, 1fr);
+    column-gap: var(--s5);
+  }
+  .ed-split > * + * {
+    position: relative;
+    padding-left: var(--s5);
+  }
+  /* Inset top and bottom, so it never crosses a rule a module draws over
+     itself — the same law every separator in this build follows. */
+  .ed-split > * + *::before {
+    content: "";
+    position: absolute;
+    left: calc(var(--s5) / 2);
+    top: var(--s1);
+    bottom: var(--s1);
+    width: var(--hairline);
+    background: var(--ed-sep);
+    filter: url(#grunge);
+  }
+}
+
+/* =============================================================== 12 · stack
+   A RUN OF ITEMS IN ONE COLUMN, with the separators owned by the CONTAINER.
+   Stacking compact items and letting each draw its own rule gave the first in
+   the column a rule with nothing above it; a container knows which one is
+   first and a module never can. */
+.ed-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s3);
+  align-content: start;
+}
+.ed-stack > * + * {
+  position: relative;
+  padding-top: var(--s3);
+}
+.ed-stack--ruled > * + *::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--hairline);
+  background: var(--ed-sep);
+  filter: url(#grunge);
+}
+
+/* ========================================================== 13 · plate item
+   AN ITEM WHOSE PICTURE IS THE CONTENT — the cartoon, the audio, the drawing.
+   A plate, a caption under it, a credit under that, and NO headline, because
+   there is nothing for a headline to say that the picture has not. Every other
+   item in the set leads with its hed, which is why this needed a module of its
+   own rather than an item with its hed left empty. */
+.ed-item--plate {
+  justify-items: center;
+  text-align: center;
+  gap: var(--s1);
+}
+/* width: 100% — the item centres its children, and an empty plate centred
+   shrinks to its own label: the cartoon came out 116px wide on a phone. */
+.ed-item--plate > .ed-art { width: 100%; margin-bottom: var(--s2); }
+.ed-item--plate > .ed-caption {
+  font: 400 var(--t-body) / 1.41 var(--body);
+  color: var(--steel);
+  margin: 0;
+  max-width: 34ch;
+}
+.ed-item--plate > .ed-credit { color: var(--steel-70); }
+
+/* ================================================================ 14 · note
+   ONE LINE BETWEEN TWO BLOCKS: a small picture and a sentence with a link in
+   it, centred. The reference runs one under a feature ("a gallery of the
+   issue's cartoons »"). It is a pointer, not an item: no hed, no byline, and
+   the link is the whole reason it exists, so the link is orange and
+   underlined — a link set in a sentence needs a cue that is not colour. */
+.ed-note {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--s2);
+  font: 400 var(--t-caption) / 1.4 var(--body);
+  color: var(--steel);
+  margin: 0;
+  text-align: left;
+}
+.ed-note .ed-art {
+  flex: 0 0 var(--s6);
+  width: var(--s6);
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  font-size: 0;
+}
+.ed-note p { margin: 0; }
+.ed-note a {
+  color: var(--orange);
+  text-decoration: underline;
+  text-underline-offset: .14em;
+}
+
+/* ================================================================ 08 · rail
+   One row, cut at the right edge of the screen. The row itself is the build's
+   one row convention (components/tcg/row.tsx); this module says what goes
+   between two items and how the row is paged.
+
+   A HAIRLINE BETWEEN EVERY TWO IMAGE SLOTS, in every row (client,
+   2026-12-07). The reference rules only one of its four rails; the client
+   wants all of them ruled, so EdRail turns `.ed-rail--ruled` on by default.
+   It is the grid's rule: the height of the plate, in the middle of the gap. */
+.ed-rail--ruled .slot + .slot > .ed-item::before {
+  content: "";
+  position: absolute;
+  left: calc((var(--s3) + var(--ed-art-slack)) / -2);
+  top: 0;
+  height: 0;
+  padding-top: calc(var(--ed-art-w) * var(--ed-art-r));
+  width: var(--hairline);
+  background: var(--ed-sep);
+  filter: url(#grunge);
+}
+@media (max-width: 767px) {
+  /* 61vw, the reference's 229 of 375 — not the site row's 78vw. Two cards
+     and a cut show, where 78vw showed one and a sliver. */
+  .ed-rail .slot { flex-basis: 61vw; }
+}
+@media (max-width: 900px) {
+  .ed-rail--ruled .slot + .slot > .ed-item::before {
+    left: calc((var(--s2) + var(--ed-art-slack)) / -2);
+  }
+}
+
+/* THE SAME AIR UNDER THE HEADING AS A GRID PACKAGE. A grid's heading and
+   items are two children of the band, which spaces them by its --s4 gap; a
+   rail's heading lives INSIDE the row, in .row-head, where that gap never
+   reaches — so it sat on the cards with 0px between. --s4, the band's own
+   step, less the row's own 4px top padding (its focus-ring room), so every
+   package's heading stands exactly 32px off its cards. */
+.ed-rail .row-head { margin-bottom: calc(var(--s4) - 4px); }
+
+/* PAGED THE WAY EVERY ROW IN THE BUILD IS (client, 2026-12-07, reversing
+   pass 3's dots-at-every-width): a desktop gets the row's chevron pair,
+   drawn only while the reader is at the row (hover or keyboard focus), and a
+   phone swipes and reads the dots. Only ever one of the two. All of that is
+   components/tcg/row.tsx and app/sections.css; this module adds nothing to
+   it but WHERE the pair sits.
+
+   The row centres the pair on a site card's plate, which sits inside --s3
+   of padding and takes about a third of the card. An editorial item has no
+   padding and its plate is the top of the item, so the pair is centred on
+   THAT: the row's 4px top padding plus half the plate, the plate being the
+   slot's width times its ratio (4:3 by default, 1:1 for a square rail). */
+@media (min-width: 901px) {
+  .ed-rail { --ed-rail-r: .75; }
+  .ed-rail:has(.ed-art--square) { --ed-rail-r: 1; }
+  .ed-rail:has(.ed-art--portrait) { --ed-rail-r: 1.3333; }
+  .ed-rail .row-stage > .row-arrows {
+    top: calc(4px + var(--slot-w, 320px) * var(--ed-rail-r) / 2);
+    translate: 0 -50%;
+  }
+}
+
+/* ================================================================ 09 · grid
+   Three or four up, with a VERTICAL hairline column rule between items.
+
+   THE MOBILE TRANSLATION IS THE PART THAT MATTERS: at 767px and down the grid
+   is one column and the column rules TURN — the vertical line between two
+   items becomes a horizontal line between the stacked ones. The separator
+   turns; it does not disappear.
+
+   The count is set by an explicit class and the suppression is written per
+   count, because `* + *::before` is wrong for a wrapping grid: the first item
+   of every wrapped row gets a rule it should not have. */
+.ed-grid {
+  display: grid;
+  gap: var(--ed-gut);
+  grid-template-columns: 1fr;
+}
+.ed-grid > * {
+  position: relative;
+  min-width: 0;
+}
+/* A HAIRLINE BETWEEN EVERY TWO IMAGE SLOTS (client, 2026-12-07). The
+   reference rules only Talk of the Town; the client wants every row ruled,
+   so EdGrid turns `.ed-grid--ruled` on by default and `ruled={false}` is the
+   way out. Drawn by the CONTAINER on each item's ::before. */
+.ed-grid--ruled > *::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--ed-gut) / -2);
+  height: var(--hairline);
+  background: var(--ed-sep);
+  filter: url(#grunge);
+}
+.ed-grid--ruled > *:first-child::before { display: none; }
+
+@media (min-width: 768px) {
+  .ed-grid--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ed-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ed-grid--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+  /* The rule stands up — and runs THE HEIGHT OF THE PLATE, from its top edge
+     to its bottom, never down past the copy. Measured on the reference's Talk
+     of the Town and Shouts & Murmurs. It stands in the middle of the PAPER
+     between the two plates, which for a plate inset from its column's right
+     is not the middle of the gutter.
+     Height from the item's width: a percentage padding resolves against the
+     containing block's WIDTH, which is the one way a 1px line can take the
+     height of an aspect-ratio box beside it. */
+  .ed-grid--ruled.ed-grid--2 > *::before,
+  .ed-grid--ruled.ed-grid--3 > *::before,
+  .ed-grid--ruled.ed-grid--4 > *::before {
+    left: calc((var(--ed-gut) + var(--ed-art-slack)) / -2);
+    right: auto;
+    top: 0;
+    bottom: auto;
+    height: 0;
+    padding-top: calc(var(--ed-art-w) * var(--ed-art-r));
+    width: var(--hairline);
+    display: block;
+  }
+  /* First of each row carries no COLUMN rule. Written per count, because
+     `* + *` is wrong for a wrapping grid. */
+  .ed-grid--ruled.ed-grid--2 > *:nth-child(2n + 1)::before,
+  .ed-grid--ruled.ed-grid--3 > *:nth-child(3n + 1)::before,
+  .ed-grid--ruled.ed-grid--4 > *:nth-child(4n + 1)::before {
+    display: none;
+  }
+  /* And between two WRAPPED ROWS the rule comes back horizontal, drawn by the
+     first item of every row after the first — the same ::before, turned, which
+     is why it is not display:none for those. ::after stays the MODULE'S, so a
+     compact item keeps its own rule inside a grid. */
+  .ed-grid--ruled.ed-grid--2 > *:nth-child(2n + 1):not(:first-child)::before,
+  .ed-grid--ruled.ed-grid--3 > *:nth-child(3n + 1):not(:first-child)::before,
+  .ed-grid--ruled.ed-grid--4 > *:nth-child(4n + 1):not(:first-child)::before {
+    display: block;
+    left: 0;
+    right: auto;
+    bottom: auto;
+    height: var(--hairline);
+    padding-top: 0;
+    width: calc(
+      100% * var(--ed-cols, 3) + var(--ed-gut) * (var(--ed-cols, 3) - 1)
+    );
+    top: calc(var(--ed-gut) / -2);
+    background: var(--ed-sep);
+    filter: url(#grunge);
+  }
+  /* A COMPACT item's image slot is the thumbnail beside its copy, not a plate
+     over it, so the plate maths does not apply: the rule runs the item's
+     full height, which is the thumbnail's row. */
+  .ed-grid--ruled.ed-grid--2 > .ed-item--compact::before,
+  .ed-grid--ruled.ed-grid--3 > .ed-item--compact::before,
+  .ed-grid--ruled.ed-grid--4 > .ed-item--compact::before {
+    padding-top: 0;
+    height: auto;
+    bottom: 0;
+  }
+  .ed-grid--2 { --ed-cols: 2; }
+  .ed-grid--3 { --ed-cols: 3; }
+  .ed-grid--4 { --ed-cols: 4; }
+}
+
+/* ------------------------------------------------------- phone, the rest --
+   Everything that has to change shape under 768, in one place.
+   375px is the measured width and nothing here may put a pixel past it. */
+@media (max-width: 767px) {
+  .ed,
+  .ed-grid,
+  .ed-rail { --ed-gut: var(--s3); }
+
+  /* The feature stops being a split: copy over art, both full width. */
+  .ed-feature {
+    grid-template-columns: 1fr;
+  }
+  .ed-feature > .ed-art,
+  .ed-feature--flip > .ed-art {
+    order: 0;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--r-art);
+  }
+  .ed-feature-copy {
+    padding: var(--s3) 0 var(--s2);
+  }
+
+  /* The lede's drop cap stays — it is the module — but the hed comes down a
+     step so it cannot take four lines of a 375px screen, and the plate is
+     inset the way it is on a desktop. */
+  .ed-item--lede > .ed-hed { font-size: var(--t-h4); }
+  .ed-item--lede > .ed-art { width: 76%; max-width: 280px; justify-self: center; }
+
+  /* The hero's copy leaves the plate and stands under it. Over a 211px plate
+     on a 375px screen a 28px hed and its dek cover the picture they belong
+     to; under it they are ink on paper, so the scrim has nothing to do. */
+  .ed-hero-copy {
+    grid-area: 2 / 1;
+    padding: var(--s3) 0 0;
+  }
+  .ed-hero { overflow: visible; }
+  .ed-hero > .ed-art { border-radius: var(--r-art); }
+
+  /* The compact item keeps its thumbnail, smaller. */
+  .ed-item--compact { grid-template-columns: minmax(0, 1fr) var(--s5); }
+
+}
+
+@media (min-width: 768px) {
+  /* Two columns: the centred title page on the left, the prose on the right.
+     The right column is the WIDER of the two — it carries the reading. Under
+     768 the whole thing stacks in that same order. */
+  .ed-item--lede {
+    grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+    grid-template-areas:
+      "rubric ."
+      "hed    ."
+      "art    ."
+      "by     ."
+      "credit .";
+    grid-template-rows: auto auto auto auto 1fr;
+    column-gap: var(--s6);
+    align-items: start;
+  }
+  .ed-item--lede > .ed-rubric { grid-area: rubric; }
+  .ed-item--lede > .ed-hed { grid-area: hed; }
+  /* THE PLATE IS INSET IN ITS OWN COLUMN. Left to fill it, a 3:4 portrait in
+     a half-page column is 650px tall and the title page stops being a title
+     page: the picture becomes the module and the headline becomes its caption.
+     The reference runs the plate at about two thirds of its column. */
+  .ed-item--lede > .ed-art {
+    grid-area: art;
+    margin-block: var(--s2);
+    width: 68%;
+    max-width: 360px;
+  }
+  .ed-item--lede > .ed-by { grid-area: by; }
+  .ed-item--lede > .ed-credit { grid-area: credit; }
+  /* The prose hangs from the top of the right column and the pieces about
+     the piece stand at its FOOT, level with the byline — measured on the
+     reference's fiction block. Placed by line, not by area, because the two
+     share the plate's row: the prose above it, the pieces below. */
+  .ed-item--lede > .ed-body {
+    grid-column: 2;
+    grid-row: 1 / 4;
+    align-self: start;
+  }
+  .ed-item--lede > .ed-lede-more {
+    grid-column: 2;
+    grid-row: 3 / 6;
+    align-self: end;
+    margin-top: 0;
+  }
+}
+
+/* Reduced motion has nothing to do here — no module in this file moves. The
+   only state any of them has is a link's underline. */
+
+/* ======================================================= the grid on a phone
+   MEASURED on the reference at 375 (pass 4). A package does NOT just stack
+   its items into one column, which is what this set did and what made the
+   rebuilt front page 30,000px tall against the reference's 20,000. It does
+   one of two things, and which is the package's call:
+
+     phone="rail"  the grid becomes a sideways rail — cards at 61vw (229 of
+                   375), the plate at its full card width, the next card cut
+                   by the screen. Today's Mix and Talk of the Town.
+     phone="list"  a list: the hed across the full width, then the dek with a
+                   4:3 THUMBNAIL (112 × 84) beside it, the byline under both.
+                   Ranged left even where the desktop centres — Critics and
+                   Ideas do. Gift Guides, Critics, Columnists, Ideas.
+
+   No `phone` keeps the plain stack. */
+@media (max-width: 767px) {
+  .ed-grid--phone-rail {
+    display: flex;
+    gap: var(--s2);
+    overflow-x: auto;
+    /* A row scrolls SIDEWAYS ONLY. overflow-x alone makes overflow-y auto,
+       so anything hanging out of a card (a scribble) gave the row a
+       vertical scroll of its own. */
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    /* The row's own bleed (app/sections.css, .row): out to the screen, the
+       first card still on the page's left margin. */
+    margin-inline: min(calc(-1 * var(--gut)), calc(50% - 50vw));
+    padding-inline: max(var(--gut), calc(50vw - 50%)) var(--gut);
+    scroll-padding-left: max(var(--gut), calc(50vw - 50%));
+  }
+  .ed-grid--phone-rail::-webkit-scrollbar { display: none; }
+  .ed-grid--phone-rail > * {
+    flex: 0 0 61vw;
+    scroll-snap-align: start;
+  }
+  /* Full card width, every plate: the portrait inset is a desktop column's. */
+  .ed-grid--phone-rail > .ed-item {
+    --ed-art-w: 100%;
+    --ed-art-slack: 0%;
+  }
+  /* The rule stands up again — the rail's rule, the plate's height, in the
+     middle of the gap. */
+  .ed-grid--ruled.ed-grid--phone-rail > *::before {
+    left: calc(var(--s2) / -2);
+    right: auto;
+    top: 0;
+    height: 0;
+    padding-top: calc(var(--ed-art-w) * var(--ed-art-r));
+    width: var(--hairline);
+  }
+  .ed-grid--ruled.ed-grid--phone-rail > *:first-child::before { display: none; }
+
+  .ed-grid--phone-list > .ed-item {
+    grid-template-columns: minmax(0, 1fr) 112px;
+    grid-template-areas:
+      "rubric rubric"
+      "hed    hed"
+      "dek    art"
+      "by     by";
+    column-gap: var(--s2);
+    align-items: start;
+    justify-items: start;
+    text-align: left;
+  }
+  .ed-grid--phone-list > .ed-item > .ed-rubric { grid-area: rubric; }
+  .ed-grid--phone-list > .ed-item > .ed-hed { grid-area: hed; max-width: none; }
+  .ed-grid--phone-list > .ed-item > .ed-dek { grid-area: dek; margin-top: var(--s1); }
+  .ed-grid--phone-list > .ed-item > .ed-by { grid-area: by; }
+  .ed-grid--phone-list > .ed-item > .ed-art {
+    grid-area: art;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    margin: var(--s1) 0 0;
+  }
+}
+
+/* ================================================================ 15 · scribble
+   Two lines of the signature face written on a card, as if someone had gone
+   over the proof with a pen (client, 2026-12-07). The second line sits lower
+   and is indented to the right, set CLOSE under the first — a hand carrying
+   on, not a paragraph.
+
+   IT TAKES NO ROOM (client, same day). It is absolutely positioned, so no
+   margin, gap, row height or band height in the build moves by a pixel
+   whether a card has one or not. It sits on its own layer (z-index 3, over
+   the card's 0-1 and the separators) and lands in the card's NEGATIVE
+   SPACE: right-aligned in the blank paper UNDER the card, below its last
+   line of text. On a rail it drops further, past the paging dots
+   (row padding 4 + --s2 + the 7px dot, then clear of its tilt: --s5), so
+   it never sits on them. The dots show only on a phone; the drop is kept at
+   every width so a rail's note stands the same distance off its card.
+
+   A SCROLLER CLIPS what hangs out of it, and a rail (and a grid that turns
+   into a rail on a phone) is one. So those get room to paint in that costs
+   no layout: padding-bottom and an equal NEGATIVE margin-bottom. The box
+   grows downward and pulls what follows it back up by the same amount, so
+   the dots and the next band stand exactly where they stood.
+
+   NEVER ON THE PICTURE, NEVER OVER TEXT. A layer cannot check that for
+   itself, so the page that places one picks a card whose paper can take it
+   — the LAST row of a wrapped grid, the last item of a phone list — and the
+   placement is measured, not assumed.
+
+   IT IS THE SIGNATURE, NOT A NEW STYLE. The span is `.sig` (app/globals.css):
+   face, orange, tilt-plus-skew, pointer-events: none. Orange is .sig's — the
+   build's one decorative orange, at the client's call; the scribble is that
+   signature, so it inherits the exception rather than widening it.
+
+   ONE PER SECTION. The module cannot count; the page keeps that rule. */
+.ed-item > .ed-scribble.sig {
+  --sig-rot: -7deg;
+  --sig-skew: -12deg;
+  --sig-size: clamp(40px, 3.6vw, 56px);
+  /* .sig turns into a centred, wrapping preheader under 900px. A scribble is
+     not one, so the phone variables are set back to the desktop's. */
+  --sig-rot-m: var(--sig-rot);
+  --sig-size-m: clamp(34px, 9.6vw, 42px);
+  --sig-measure: max-content;
+  position: absolute;
+  z-index: 3;
+  left: auto;
+  right: var(--s1);
+  top: calc(100% + var(--s2));
+  translate: none;
+  display: grid;
+  justify-items: start;
+  width: max-content;
+  margin: 0;
+  text-align: left;
+  line-height: .62;
+}
+.ed-scribble > span { white-space: nowrap; }
+.ed-scribble > span + span { padding-left: 1.7em; }
+.ed-rail .ed-item > .ed-scribble.sig { top: calc(100% + var(--s5)); }
+
+/* The row's own 4px stays in the sum, or the dots would rise by 4px. */
+.ed-rail .row:has(.ed-scribble) {
+  padding-bottom: calc(4px + var(--s7) + var(--s5));
+  margin-bottom: calc(-1 * (var(--s7) + var(--s5)));
+}
+@media (max-width: 767px) {
+  .ed-grid--phone-rail:has(.ed-scribble) {
+    padding-bottom: var(--s7);
+    margin-bottom: calc(-1 * var(--s7));
+  }
+}
+
+/* =============================================================== 16 · fold
+   A long run shown SHORT: the first rows in full, the next one glimpsed
+   through a fade into the paper, and one outline control under it that opens
+   the rest. Added to the set on 2026-12-08 (client: "have it on see more
+   faded"); the fifteen before it could show all of a run or none of it.
+
+   THE FADE IS A MASK, NOT A SCRIM. A gradient panel over the foot of the grid
+   would be a block of colour carrying the page, and this system has one
+   surface. A mask takes the run's own opacity to nothing, so what the reader
+   sees through it is the paper, whatever the paper is.
+
+   THE HEIGHT IS MEASURED, in components/tcg/ed-fold.tsx: a grid row's height
+   depends on the plate's ratio, the column's width and how far each dek runs,
+   none of which a stylesheet knows. Unmeasured, the run is WHOLE and there is
+   no control — a fold that cannot measure itself must never hide anything. */
+.ed-fold { position: relative; }
+.ed-fold-in { overflow: hidden; }
+/* On the FOLDED state only, so an opened run is not masked while it grows. */
+.ed-fold-in[data-folded] {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - var(--s6)), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - var(--s6)), transparent 100%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ed-fold-in { transition: height var(--tumble) var(--ease); }
+}
+.ed-fold-ask {
+  display: flex;
+  justify-content: center;
+  margin: var(--s4) 0 0;
+}
+
+/* ------------------------------------------- an item that OPENS something
+   A sheet or a panel, not a page: there is no URL to put in an <a>. One real
+   button, stretched over the whole item, so the card is a single hit area the
+   keyboard can reach and nothing is nested inside the headline. The button is
+   a SIBLING of the item's parts and not a wrapper round them, because a
+   heading is not phrasing content and is invalid inside a <button>. */
+.ed-item--opens { cursor: pointer; }
+.ed-open {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  border-radius: var(--r-art);
+}
+.ed-open:focus-visible {
+  outline: var(--rule-mod) solid var(--orange);
+  outline-offset: var(--s1);
+}
+/* The hed is the affordance, as it is on a linked item. Orange is not used
+   here: underline is what .ed-item already says for "this one is operable". */
+.ed-item--opens:hover > .ed-hed,
+.ed-item--opens:has(.ed-open:focus-visible) > .ed-hed {
+  text-decoration: underline;
+  text-underline-offset: .14em;
+}
+
+/* ------------------------------------------------------- a capped dek ----
+   A grid of bites of one length. The rest of the sentence is behind the
+   item's own press — D10's "Read more", where the press opens the whole
+   piece rather than growing the card. `--ed-dek-lines` is set by EdItem's
+   `dekLines`; the class is what turns the clamp on, because a bare
+   `line-clamp: var(...)` with nothing set would still leave the box
+   displayed as -webkit-box. */
+.ed-item--clamp > .ed-dek {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--ed-dek-lines, 3);
+  line-clamp: var(--ed-dek-lines, 3);
+  overflow: hidden;
+}
+
+/* ----------------------------------------- a plate that holds an overlay --
+   A play mark, a credit badge: the PLATE is the positioned ancestor, so the
+   mark is placed against the picture and never against the item's whole
+   column. (`overflow: hidden` above already clips it to the radius.) */
+.ed-art { position: relative; }
+/* The build's clip component (components/tcg/card-clip.tsx) wraps its still
+   or its <video> in a box of its own, so the plate's `> img` / `> video` rule
+   cannot reach through it. */
+.ed-art > .cl-clip { display: block; width: 100%; height: 100%; }
+.ed-art > .cl-clip > * {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

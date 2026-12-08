@@ -358,3 +358,85 @@
   .tc { aspect-ratio: 63 / 110; }
   .tc-cap { -webkit-line-clamp: 3; }
 }
+
+/* The play mark on an EDITORIAL plate (components/tcg/clients.tsx). The
+   collectible's own `.tc:hover` is gone with the collectible; the item that
+   opens the sheet is what grows it now. */
+/* `transform`, not a translate: the centring is the `translate` property on
+   .cl-play above and the two compose. */
+.ed-item--opens:hover .cl-play { transform: scale(1.06); }
+
+/* ===========================================================================
+   THE TESTIMONIAL CARD'S DEK IS A QUOTATION (client, 2026-12-08: "retain and
+   improve the testimonial cards, I liked those")
+
+   The card itself is untouched — same ranged item, same portrait plate, same
+   play mark, same four-line cap. What changed is that its words are now SET
+   as what they are.
+
+   THE MARKS ARE DRAWN, NEVER TYPED. lib/testimonials.ts holds seven strings
+   the clients actually said; a quotation mark is punctuation the page puts
+   round them, so it belongs in the stylesheet and not in the copy. Both marks
+   are inline inside the clamp's -webkit-box, which is the one place they can
+   be: the closing one then falls past the cut on a long quote and is hidden
+   with the rest of the sentence, so a capped quote ends on the ellipsis and a
+   short one closes properly. At text size, not display size — a display mark
+   is a pull-quote's device and would make the first of the four lines taller
+   than the other three.
+
+   AND IT TAKES THE PAGE'S INK. --steel-70 is the dek's colour because a dek
+   is a line ABOUT a piece; on this card the dek IS the piece. Full ink also
+   takes it from 4.9:1 to 12.6:1 on the paper, so it is a D02 gain either way.
+   Scoped to .cl-quote, the item's own use-class (EdItem `className`), so no
+   other dek in the build moves.
+   ========================================================================= */
+.cl-quote > .ed-dek { color: var(--steel); }
+.cl-quote > .ed-dek::before { content: "\201C"; }
+.cl-quote > .ed-dek::after { content: "\201D"; }
+
+/* ===========================================================================
+   THE COLLECTIBLE IS BACK, IMPROVED (client, 2026-12-08: "the collectible but
+   improved, place the logo in a better place, make the mobile improved
+   significantly"). FLAGGED: the card stock is a fill, which the 2026-12-07
+   paper rule otherwise retires — this is the client's explicit exception.
+
+   Top down: the client's mark as the MASTHEAD with the set number opposite,
+   the clip's poster, the name and role, the quote, the foot. The picture
+   comes before the name so the face leads and the words read as caption.
+   ========================================================================= */
+.cl-slot { --slot-w: 340px; }
+.cl-slot .tc { aspect-ratio: 63 / 100; }
+.tc-top--logo { min-height: 40px; padding-bottom: 11px; justify-content: space-between; }
+.tc-top--logo .tc-logo { display: flex; align-items: center; min-width: 0; }
+.tc-top--logo .tc-n { margin-left: 0; }
+.cl-slot .cl-mark {
+  height: 28px; width: auto; max-width: 150px;
+  object-fit: contain; object-position: left center;
+}
+.cl-slot .tc-art { order: 1; margin-top: 12px; }
+.cl-slot .tc-title { order: 2; padding: 14px 0 0; }
+.cl-slot .tc-cap { order: 3; margin-top: 8px; -webkit-line-clamp: 3; font-size: 14px; color: var(--sea); }
+.cl-slot .tc-foot { order: 4; }
+.cl-q::before { content: "\201C"; }
+.cl-q::after { content: "\201D"; }
+.cl-slot .cl-poster { object-position: center 22%; }
+
+/* THE PHONE. The card was a 285px trading card whose picture was under half
+   its height and whose type was desktop type shrunk. Now it is a near-screen
+   card: 84vw, as tall as the band allows, the poster taking the room, the
+   name a step larger, three lines of quote at a readable size, and the foot
+   dropped — on a touch screen the whole card is the press. */
+@media (max-width: 900px) {
+  .ed-rail .cl-slot.slot { flex: 0 0 84vw; max-width: 380px; }
+  .cl-slot .tc {
+    aspect-ratio: auto;
+    height: min(calc(100svh - var(--bar, 64px) - var(--pin-h, 72px) - 190px), 600px);
+    min-height: 440px;
+  }
+  .cl-slot .tc-full .tc-title b, .cl-slot .tc-title b { font-size: 24px; }
+  .cl-slot .tc-title small { font-size: 13px; }
+  .cl-slot .tc-cap { font-size: 15px; line-height: 1.45; }
+  .cl-slot .tc-foot { display: none; }
+  .cl-slot .cl-mark { height: 26px; max-width: 140px; }
+  .cl-slot .cl-play { width: 60px; height: 60px; }
+}

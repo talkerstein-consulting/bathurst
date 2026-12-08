@@ -154,13 +154,34 @@
   .foot--bleed { padding-bottom: var(--s3); }
 }
 
-/* The vertical logo (components/tcg/footer.tsx): centred in its column, as
-   big as the column comfortably holds — on a phone most of the width. */
+/* The vertical logo (components/tcg/footer.tsx), centred in its column.
+
+   THE LOGO IS THE FOOTER'S HEIGHT, and that is why it was cut (client,
+   2026-12-08: "reduce height of footer"). Measured at 1280x800 before: the
+   band was 628px and 425 of that was this one file — 88 of padding, 121 of
+   link columns, 32 of gap, 59 of legal line and 24 of padding come to 203,
+   so the footer is 203 + whatever the lockup is. Nothing else in it is worth
+   more than a few pixels; the rest IS the mark.
+
+   It was min(100%, 380px) — 425px tall at this file's 919:1028. At 240 it is
+   268, which takes the band to 471: a third off, and still 40px clear of the
+   200px minimum the vertical lockup carries in the system (LOGOS, section 15
+   of /style). On a phone the same cut, 340 to 260.
+
+   FLAGGED, NOT DONE: the system's answer to a band that has to be short is a
+   different FORM, not a smaller one — "pick by the space, not by habit", and
+   the S horizontal lockup (brand/tcg-logo-h-static.svg, 5.66:1) names "a
+   footer band" in its own use note, where the vertical names "a tall or square space". At 484px
+   of column it would stand 85px tall and the footer would close at about 290.
+   That is a brand decision and not a layout one: the client chose the
+   vertical lockup for this footer on 2026-12-06 ("centred and large"), and
+   swapping the form would also make the page's only lion the head rather than
+   the full lion. Worth putting to them; not taken unilaterally. */
 .foot-brand .foot-lockup--v {
   justify-self: center;
-  width: min(100%, 380px);
+  width: min(100%, 240px);
   max-width: none;
 }
 @media (max-width: 900px) {
-  .foot-brand .foot-lockup--v { width: min(78%, 340px); }
+  .foot-brand .foot-lockup--v { width: min(68%, 260px); }
 }

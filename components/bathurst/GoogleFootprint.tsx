@@ -275,12 +275,68 @@ export function BathurstMap({ revealOnScroll = false }: { revealOnScroll?: boole
   useEffect(() => {
     if (!fullOpen) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setFull(false); };
+    /* THE SCROLL LOCK, ON THE ELEMENT THAT ACTUALLY SCROLLS.
+
+       This used to set overflow:hidden on <body> alone, which locked nothing:
+       the scrolling element here is <html> (document.scrollingElement), so the
+       page carried on moving behind the fixed map. Measured at 375x812 with the
+       map open, one wheel gesture took the page from 6194 to 6694 -- so the
+       reader closed the map somewhere else entirely from where they opened it.
+
+       Locking <html> as well is what stops it. The previous inline values are
+       kept and put back verbatim, so the stylesheet's own overflow-x:clip
+       returns untouched when the map closes.
+
+       The gutter is held open while it is locked. Hiding the scrollbar on a
+       desktop narrows the viewport by its width and every centred thing on the
+       page jumps sideways as the map opens; padding the difference back keeps
+       the page exactly where it was. It is 0 on a phone, where the scrollbar is
+       an overlay and takes no room. */
+    const root = document.documentElement;
     const prev = document.body.style.overflow;
+    const prevRoot = root.style.overflow;
+    const prevPad = document.body.style.paddingRight;
+    /* Measured BEFORE the lock, while the scrollbar is still there to measure,
+       and again on every resize: a window widened past the phone breakpoint
+       while the map is open goes from an overlay scrollbar worth 0 to a real
+       one worth ~15px, and a gutter measured once at open time would be the
+       wrong number for the rest of the session. */
+    const gutter = window.innerWidth - root.clientWidth;
     document.body.style.overflow = "hidden";
+    root.style.overflow = "hidden";
+    const pad = (g: number) => {
+      document.body.style.paddingRight = g > 0 ? `${g}px` : prevPad;
+    };
+    pad(gutter);
+    const onResize = () => {
+      /* Unlock for one frame to read the true gutter, then lock again. */
+      root.style.overflow = prevRoot;
+      const g = window.innerWidth - root.clientWidth;
+      root.style.overflow = "hidden";
+      pad(g);
+    };
+    window.addEventListener("resize", onResize);
+    /* THE BAR HAS TO BE ON SCREEN FOR AS LONG AS THIS MAP IS.
+
+       The full map insets itself by the bar's height precisely so the bar
+       stays reachable -- it is how the reader gets out of the section. But on
+       a phone the bar hides itself on the way down (./tcg/bar-on-scroll.tsx),
+       so opening the map mid-scroll left the inset holding a 96px strip of
+       nothing and removed the exit it was protecting.
+
+       One attribute on <html>, read by app/sections.css, which pins --bar-vis
+       to 1 while it is set. It comes off in the cleanup below, so the bar goes
+       back to following the scroll the moment the map is closed -- including
+       when it closes because the window was widened or Escape was pressed. */
+    document.documentElement.setAttribute("data-map-full", "");
     window.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = prev;
+      root.style.overflow = prevRoot;
+      document.body.style.paddingRight = prevPad;
+      root.removeAttribute("data-map-full");
       window.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", onResize);
     };
   }, [fullOpen]);
 
@@ -564,7 +620,7 @@ export function BathurstMap({ revealOnScroll = false }: { revealOnScroll?: boole
     >
       <div ref={host} className="bmap-canvas" role="application" aria-label="Map of our clients" />
 
-      {!ready && !failed && <p className="bmap-state">Drawing the plan…</p>}
+      {!ready && !failed && <p className="bmap-state">Mapping our community…</p>}
       {failed && (
         <div className="bmap-state bmap-state--bad">
           <p>The map could not load ({failed}). Every client, in Google Maps:</p>

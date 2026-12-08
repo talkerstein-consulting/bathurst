@@ -226,13 +226,19 @@ export const GOOGLE: { rating: number | null; count: number | null; url: string 
 /** The stage's stats, two per claim (components/tcg/stat-cards.tsx).
  *  Industry figures only, each with its source — NOT client results (the
  *  client's call, 2026-12-06). `mark` puts that platform's logo by the source.
+ *  The six figures are the copy deck's (client, 2026-12-08); the attributions
+ *  below were found for them and are what the tiles print.
  *  TO VERIFY against the primary documents before launch:
- *    · 1.2B weekly ChatGPT users — OpenAI DevDay, 29 Sep 2026 (seen in press reports)
  *    · 5T+ Google searches a year — Google, March 2025 (seen in press reports)
- *    · 75% judge credibility by design — Stanford Web Credibility Research (Fogg, 2002)
- *    · 53% of mobile visits abandoned over 3s — Google/DoubleClick, "The Need for Mobile Speed", 2016
- *    · 71% expect personalization; 40% more revenue — McKinsey, "The value of getting
- *      personalization right—or wrong—is multiplying", Nov 2021 */
+ *    · 75% use more than one channel in a local search — BrightLocal, Consumer
+ *      Search Behavior Survey 2026 (July 2026); READ THE REPORT ITSELF
+ *    · 46.1% name design as the first credibility criterion — Stanford Web
+ *      Credibility Research (Fogg et al., 2002)
+ *    · 73% start their latest local search on a phone — BrightLocal, 2026;
+ *      NOT YET SEEN ON BRIGHTLOCAL'S OWN PAGE, only in roundups quoting it,
+ *      and other roundups put the mobile share as low as 64%
+ *    · 71% expect personalization; 76% are frustrated without it — McKinsey,
+ *      "The value of getting personalization right—or wrong—is multiplying", Nov 2021 */
 export type Stat = {
   figure: string;
   label: string;
@@ -244,16 +250,16 @@ export type Stat = {
 };
 export const STATS: [Stat, Stat][] = [
   [
-    { figure: "1.2B", label: "People use ChatGPT every week", short: "ChatGPT users every week", source: "OpenAI, 2026", mark: "chatgpt" },
-    { figure: "5T+", label: "Searches happen on Google every year", short: "Google searches every year", source: "Google, 2025", mark: "google" },
+    { figure: "5T+", label: "Google searches every year", short: "Google searches every year", source: "Google, 2025", mark: "google" },
+    { figure: "75%", label: "Use multiple channels to find local businesses", short: "Use more than one channel to find a business", source: "BrightLocal, 2026" },
   ],
   [
-    { figure: "75%", label: "Judge business credibility by website design", short: "Judge businesses by website design", source: "Stanford, 2002" },
-    { figure: "53%", label: "Leave mobile sites that take over 3 seconds to load", short: "Leave sites that take over 3 seconds", source: "Google, 2016" },
+    { figure: "46.1%", label: "Consider website design when judging credibility", short: "Judge credibility by website design", source: "Stanford, 2002" },
+    { figure: "73%", label: "Start local searches on mobile", short: "Start local searches on mobile", source: "BrightLocal, 2026" },
   ],
   [
-    { figure: "71%", label: "Expect personalized customer experiences", short: "Expect personalized experiences", source: "McKinsey, 2021" },
-    { figure: "40%", label: "More revenue from businesses that personalize", short: "More revenue through personalization", source: "McKinsey, 2021" },
+    { figure: "71%", label: "Expect personalized experiences", short: "Expect personalized experiences", source: "McKinsey, 2021" },
+    { figure: "76%", label: "Get frustrated without personalization", short: "Get frustrated without personalization", source: "McKinsey, 2021" },
   ],
 ];
 

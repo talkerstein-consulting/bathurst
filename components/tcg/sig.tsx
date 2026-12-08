@@ -26,6 +26,19 @@
  * The host needs `position: relative` and, where it has its own background or
  * siblings that must stay on top, a `z-index` on those: `.sig` sits on 0.
  */
+/**
+ * OFF FOR NOW (client, 2026-12-07): every signature phrase is hidden.
+ *
+ * The switch is here and not at the seven call sites so that nothing else had
+ * to change: the phrases, their per-host --sig-x/-y/-rot placement, the CSS and
+ * the z-index rules that keep .sig under its band all stand exactly as they
+ * were. Set SHOWN back to true and all nine come back where they sat.
+ *
+ * It is typed boolean, not inferred as the literal false, so the body below
+ * stays reachable code to TypeScript and nothing goes stale while it is off.
+ */
+const SHOWN: boolean = false;
+
 export function Sig({
   text,
   className,
@@ -34,6 +47,8 @@ export function Sig({
   text: string;
   className?: string;
 }) {
+  if (!SHOWN) return null;
+
   return (
     <span className={className ? `sig ${className}` : "sig"} aria-hidden="true">
       {text}

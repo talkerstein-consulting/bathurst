@@ -53,21 +53,21 @@ const CLAIMS = [
   {
     /* The signature phrase for this beat (./sig.tsx), on one line. */
     sig: "Be Where They Look",
-    head: "Get found wherever customers search.",
-    body: "Show up on Google, Maps, and AI search when customers look for what you offer.",
+    head: "Be found across Toronto and beyond.",
+    body: "When people search for a restaurant, shop, or service near them, make sure your business shows up on Google, Maps, and AI search.",
   },
   {
     sig: "Make Yourself Known",
-    head: "Give your business a home online.",
-    body: "A professional website where customers can explore your products, services, and business anytime.",
+    head: "Give your neighbourhood business a home online.",
+    body: "Give customers one place to explore your products, services, hours, location, and everything they need before walking through your door.",
   },
   {
     /* The third beat. It carries what used to be section 04, "Turn online
        visitors into customers" — showcase, engage, convert — which was three
        cards saying what this one claim says while the phone shows it. */
     sig: "Make Things Happen",
-    head: "Make your website work harder.",
-    body: "Add custom tools, smart features, and online functions that save time, serve customers, and drive sales.",
+    head: "Make it easier to do business with you.",
+    body: "Take more than inquiries. Let customers book appointments, request quotes, place orders, and pay online, even when your doors are closed.",
   },
 ];
 
@@ -110,13 +110,30 @@ export function Stage() {
   const [still, setStill] = useState(false);
   const [at, setAt] = useState(0);
 
-  /* ONE reason to play the stage settled instead of pinned: reduced motion.
-     A phone plays the same pinned move, laid out as one column of two rows —
-     the copy over the device, the device fixed at the foot of the screen
-     (app/stage.css, "PHONES"). It used to be stacked blocks; the client asked
-     for the interaction on a phone too (2026-12-06). */
+  /* TWO reasons to play the stage settled instead of pinned: reduced motion,
+     and A PHONE (client, 2026-12-07 — "remove the morph on mobile, make it as
+     a scrolling site so that it will be stable as fuck").
+
+     The pinned phone stage came in on 2026-12-06 and is gone again. On a
+     desktop the morph has room to be read: the film shrinks to its own centre
+     and the phone grows out of it while a column of copy holds still beside
+     it. At 375px there is no beside — the card and the copy are stacked in one
+     column, so the same move has to pin the screen, fold the hero away, shrink
+     the handset against the card and keep the stats clear of the pinned ask,
+     all inside 812px. That is a lot of machinery balanced on one number, and
+     on a phone it is balanced against the browser chrome appearing and
+     disappearing as the reader scrolls, which changes the viewport mid-move.
+
+     Settled, it is four ordinary blocks that scroll: the hero, then one block
+     per claim with its own heading, body, ask, stats and handset. Nothing is
+     pinned, nothing is scrubbed, the height cannot be wrong, and there is no
+     scroll handler running at all — the effect below returns early on `still`.
+
+     900px is the build's own phone breakpoint (app/stage.css). */
   useEffect(() => {
-    const q = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const q = window.matchMedia(
+      "(prefers-reduced-motion: reduce), (max-width: 900px)",
+    );
     const read = () => setStill(q.matches);
     read();
     q.addEventListener("change", read);
@@ -277,7 +294,7 @@ export function Stage() {
     <>
       <h1 id="stage-h">Expand Beyond Your Storefront.</h1>
       <p className="stage-lede">
-        Get your business online with a storefront that helps customers find you, explore your offer, and become customers.
+        Bring your business online with a digital storefront that showcases what you offer, helps customers find you, and makes it easier to do business with you.
       </p>
       <BookCta className="cta-inline" />
       <Credentials />

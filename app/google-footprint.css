@@ -724,24 +724,6 @@
 .bmap-cover-tag svg { width: 18px; height: 18px; }
 .bmap-cover:focus-visible { outline: 2px solid var(--flame); outline-offset: -4px; }
 
-/* Full screen. Fixed, so it is the window rather than the column -- but UNDER
-   the site's own bar and starting below it: the bar is how you get out of this
-   section, and a map that swallows it strands the reader in a map. So the map
-   takes the whole window MINUS the bar, and sits a layer below it (the bar is
-   z-index 140, app/globals.css). */
-.bmap.is-full {
-  position: fixed;
-  inset: calc(var(--topbar-h) + var(--topbar-pages-h)) 0 0 0;
-  z-index: 120;
-  height: auto; width: 100%;
-  border: 0; border-radius: 0;
-  /* Nothing is between the map and the hardware now, so the chrome has to clear
-     the home indicator itself -- boxed, the page's gutter did it. The top is
-     the bar's business. */
-  --inset: 8px;
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-}
-
 /* ===========================================================================
    A NARROW MAP, THE PART THAT MUST SIT ON .bmap ITSELF
 
@@ -763,3 +745,65 @@
   --btn: 44px;
   --inset: 8px;
 }
+
+/* ===========================================================================
+   FULL SCREEN, AND IT HAS TO COME AFTER .bmap.is-narrow
+
+   Fixed, so it is the window rather than the column -- but UNDER the site's own
+   bar and starting below it: the bar is how you get out of this section, and a
+   map that swallows it strands the reader in a map. So the map takes the whole
+   window MINUS the bar, and sits a layer below it (the bar is z-index 140,
+   app/globals.css).
+
+   THREE THINGS WERE WRONG AND ALL THREE ARE FIXED HERE (client, 2026-12-07:
+   "press the fullscreen on the map and it goes bonkers").
+
+   1. IT WAS NEVER FULL SCREEN. This block used to sit ABOVE .bmap.is-narrow.
+      Both selectors are one class on one class, so they weigh exactly the same
+      and the LAST one wins -- which meant is-narrow's height of
+      max(520px, min(88svh, 760px)) beat this rule's height:auto and the
+      "full screen" map stayed 715px tall with bottom:0 quietly ignored.
+      Measured at 375x812: 714.5px. Moving the block below is-narrow is the
+      whole fix, and it is why this one cannot be filed back up with its
+      neighbours.
+
+   2. LATER SECTIONS PAINTED OVER IT. z-index 120 only ever meant 120 inside
+      the nearest stacking context, and .bmap has two ancestors that make one
+      -- .map-block and .sec-in, both position:relative with z-index:1
+      (app/sections.css). So the map was 120 inside a box worth 1, and every
+      section after it in the source -- the testimonials, the postcard -- drew
+      straight through it. That is the "bonkers": a fixed map with other bands
+      scrolling over the top of it. The two ancestors are lifted below, and
+      only while the map is actually full.
+
+   3. ON A PHONE IT INSET 96px FOR A BAR THAT WAS NOT THERE. The phone bar is
+      compact from the top and only shows on the way UP (--bar-vis), so opening
+      the map while scrolling down left a dead 96px strip at the top and took
+      away the exit this inset exists to protect. bar-on-scroll is not
+      consulted while the map is full: GoogleFootprint sets data-map-full on
+      <html> and app/sections.css pins --bar-vis to 1, so the bar is on screen
+      for exactly as long as the map needs it.
+   ========================================================================= */
+.bmap.is-full {
+  position: fixed;
+  inset: calc(var(--topbar-h) + var(--topbar-pages-h)) 0 0 0;
+  z-index: 120;
+  /* auto so the top/bottom pair above sizes it. This is the line is-narrow was
+     overriding; it only works because this block is now last. */
+  height: auto;
+  width: 100%;
+  border: 0; border-radius: 0;
+  /* Nothing is between the map and the hardware now, so the chrome has to clear
+     the home indicator itself -- boxed, the page's gutter did it. The top is
+     the bar's business. */
+  --inset: 8px;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* The two stacking contexts the map is trapped inside, lifted for as long as it
+   is full and not one moment longer. 130 clears every section (1) and still
+   passes under the bar (140), which is the one thing that must stay reachable.
+   Scoped with :has() so nothing needs a second class threaded down from React,
+   and so it unwinds by itself the moment is-full comes off. */
+.sec-in:has(.bmap.is-full),
+.map-block:has(.bmap.is-full) { z-index: 130; }

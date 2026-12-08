@@ -1,9 +1,10 @@
 /* ============================================================================
    WIREFRAME — sections 03 to 07.
 
-   One band rhythm, two surfaces (paper and --plate, never two recessed bands
-   adjacent), one card, one row. No new token: every colour, space, radius and
-   type size below is the build's own.
+   One band rhythm, ONE surface (paper — a band is never a block of colour;
+   what separates two of them is a LINE and the space around it), one card,
+   one row. No new token: every colour, space, radius and type size below is
+   the build's own.
    ========================================================================== */
 
 .sec { padding-block: var(--s7); }
@@ -67,6 +68,13 @@ main > .sec {
 @media (max-width: 900px) {
   :root { --bar-vis: 1; transition: --bar-vis var(--tumble) var(--ease); }
   :root[data-bar="hidden"] { --bar-vis: 0; }
+  /* EXCEPT WHILE THE MAP IS FULL SCREEN. The full map insets itself by the
+     bar's height so the bar stays reachable -- it is the way out of the
+     section. On a phone the bar hides on the way down, so opening the map
+     mid-scroll left that inset holding a 96px strip of nothing AND took the
+     exit away. GoogleFootprint sets data-map-full for as long as the map is
+     open, and this outranks data-bar because it comes after it. */
+  :root[data-map-full] { --bar-vis: 1; }
   .topbar { transform: translate3d(0, calc((var(--bar-vis) - 1) * 100%), 0); }
   @media (prefers-reduced-motion: reduce) { :root { transition: none; } }
 }
@@ -104,6 +112,10 @@ main > .sec {
   }
   /* The postcard's own ask, or the footer, is on screen: one ask at a time. */
   .pin-cta.is-away { transform: translateY(calc(100% + var(--s2))); opacity: 0; }
+  /* A case study is open over the page (components/tcg/case-modal.tsx): its
+     own ask is in the panel, one ask is shown at a time (D04), and nothing
+     behind the scrim keeps a tab stop. */
+  [data-modal] .pin-cta { opacity: 0; visibility: hidden; }
   @media (prefers-reduced-motion: reduce) { .pin-cta { transition: none; } }
 }
 @media (max-width: 900px) {
@@ -191,11 +203,88 @@ main > .sec {
 
 /* THE REEL takes what its band has left: the band is exactly one screen, the
    heading block takes its own height and the reel the rest. */
-.sec--projects {
-  height: 100svh;
-  grid-template-rows: auto minmax(0, 1fr);
-  align-content: stretch;
+/* THE BAND TAKES ITS CONTENT'S HEIGHT, like every other one. It was pinned to
+   a screen with the reel stretched into the second row, because a vertical
+   reel with no room is not a reel. The grid that replaced it
+   (components/tcg/projects-grid.tsx) is two rows and a glimpse of a third
+   when it is folded, and as many as the run has when it is open — a height
+   nothing can be forced into. */
+/* ONE ROW: the heading block is inside the split now (the focus column of
+   components/tcg/projects-grid.tsx), so the band has a single .sec-in. */
+.sec--projects { grid-template-rows: auto; }
+
+/* THE SPLIT AND THE FRONT PAGE UNDER IT BOTH STRETCH. .sec-in starts its
+   children, which sizes a grid item to fit-content: the split came out 768px
+   inside a 1460px rail and its two tracks with it. This is the same trap
+   .sec-in's own width:100% exists for, one level down — the fifth time it
+   has been hit in this build, and the reason every grid that holds a plate
+   or a run is pinned. */
+.sec--projects .ed-split,
+.sec--projects > .sec-in > .ed-grid { width: 100%; justify-self: stretch; }
+
+/* THE FOCUS IS PINNED, and the run goes past it (client, 2026-12-08).
+   Sticky inside the split's own grid area, so it is held for exactly as long
+   as the column beside it is taller than the screen and then leaves with the
+   band — no listener, no measurement, nothing to tear down (G13). That is
+   also the whole of "make it full 3 grid after a bit and scroll up the
+   heading": the pin lets go where the split ends, and the front page under
+   it is the next thing on the page.
+
+   align-self: start is load-bearing: a stretched grid item is already as
+   tall as its track, and a sticky box can never move inside its own height.
+
+   CENTRED IN THE SCREEN, NOT PINNED TO THE BAR (client, same message:
+   "center the heading vertically, move it down"). The box is given the
+   screen under the bar as a MINIMUM height and centres its content in it, so
+   the heading sits on the middle axis rather than against the bar — and when
+   the column is taller than that (a short window, a long heading) the box
+   simply grows and the centring costs nothing. */
+.pj-focus {
+  display: grid;
+  gap: var(--s4);
+  justify-items: center;
+  text-align: center;
 }
+/* THE PAIR SITS ON THE FOOT, the copy centres in what is left (client,
+   2026-12-08). One 1fr row and one auto row: the copy block takes all the
+   slack and centres itself inside it, so the two cases are anchored to the
+   bottom of the screen whatever the heading's length. */
+.pj-focus-copy {
+  display: grid;
+  gap: var(--s3);
+  justify-items: center;
+  align-content: center;
+  width: 100%;
+}
+@media (min-width: 1024px) {
+  .pj-focus { grid-template-rows: minmax(0, 1fr) auto; }
+}
+/* The 2-up under the heading takes the column: justify-items: center sizes
+   a grid child to fit-content, the same trap again, one level further in.
+   Its cards are ranged, whatever the heading above them does. */
+.pj-focus > .ed-grid { width: 100%; text-align: start; }
+@media (min-width: 1024px) {
+  .pj-focus {
+    position: sticky;
+    top: var(--bar);
+    align-self: start;
+    min-height: calc(100svh - var(--bar));
+    align-content: center;
+  }
+}
+/* Space between the two movements, never a rule: one device per boundary.
+   The front page is a bare .ed-grid now — the fold came off at the client's
+   call (2026-12-08, "do not have see more"). */
+.sec--projects > .sec-in > .ed-grid { margin-top: var(--s6); }
+@media (max-width: 1023px) {
+  .sec--projects > .sec-in > .ed-grid { margin-top: var(--s5); }
+}
+
+/* THE TEASER SPANS THE CARD (client, 2026-12-08: "teaser text is full span
+   on case cards"). The set's --ed-measure is a column of prose and the right
+   cap for a front page of bites; a case card is wider than that and the
+   sentence is the card's own, so it runs the full plate. */
+.pj-card .ed-dek { max-width: none; }
 
 /* Only the BANDS clip, never a .sec nested inside one. The testimonial rail is
    itself a section.sec inside the clients band, and clipping at its own box
@@ -207,7 +296,12 @@ main > .sec {
    scroll container, which `hidden` would, and which would break the pinned
    stage and every in-page anchor. */
 main > .sec { overflow-x: clip; }
-.sec--plate { background: var(--plate); }
+/* .sec--plate is GONE (client, 2026-12-07): no block of colour is a surface,
+   a ground or a separator. A band is paper; what tells one from the next is a
+   line and the space around it. --plate survives only on the small objects
+   that already ship with it — a field, the postcard's inner sheet, the chrome
+   inside an illustration — which are listed as standing exceptions in
+   lib/design/system.ts. Do not reintroduce a band ground. */
 
 .sec-in {
   /* width:100% is load-bearing. `margin: 0 auto` makes a grid item size to
@@ -372,23 +466,338 @@ main > .sec { overflow-x: clip; }
    (the card takes 0.9 of the box, less the caption's ~64px) and nothing more:
    a taller box only adds empty paper round a card that cannot grow. Capped by
    the window too, so a whole card and its caption are on screen at once. */
-.sec--projects .reel {
-  display: block;
-  width: 100%;
-  height: auto;
-  min-height: 0;
-  margin-top: var(--s4);
+/* THE REEL'S RULES ARE GONE WITH THE REEL (2026-12-08). The band is an
+   editorial grid now (components/tcg/projects-grid.tsx), which needs no
+   sizing of its own: the item, the plate and the column rule are the set's
+   (app/editorial.css). components/tcg/projects-reel.tsx and
+   components/vertical-reel.tsx are still in the tree, unused. */
+@media (max-width: 767px) {
+  /* Same selector as the rule that sets it (search "the two movements"):
+     a shorter one loses to it on specificity whatever the order, and this
+     rule was dead until it was written out in full. */
+  .sec--projects > .sec-in > .ed-grid { margin-top: var(--s4); }
+}
+
+/* =========================================================================
+   THE CASE STUDY (components/tcg/case-modal.tsx)
+
+   The sheet a reel card opens, after Stripe's bento dialog (client,
+   2026-12-07). What is taken from it is the EVENT: the page dims and a wide
+   sheet RISES 200px into place over .8s on an ease-out — Stripe's own
+   `transform .8s cubic-bezier(.22,1,.36,1)`, which is --ease-out to the digit
+   — carrying head and ask across the top, a bento of pictures under it, then
+   the detail. The paper, the hairlines, the double stroke and the dither are
+   this build's.
+
+   THE OVERLAY SCROLLS, not the sheet: the sheet is a .frame, whose outer
+   stroke is drawn OUTSIDE its padding box, so it can never set `overflow`.
+
+   z-index 145: over the bar (140), because a dialog the header punches
+   through is not a dialog, and under the ask's own layer (150), because the
+   ask ON this sheet opens over the page on a desktop.
+
+   The ground's four declarations are the client modal's (app/clients.css,
+   .cl-modal). They are written again rather than shared, because that modal
+   is live and lifting the ground out from under it buys one rule.
+   ========================================================================= */
+.case-modal {
+  position: fixed; inset: 0; z-index: 145;
+  overflow-y: auto; overscroll-behavior: contain;
+  padding: var(--s5) var(--gut) var(--s6);
+  background: rgb(25 37 74 / .55);
+  /* THE PAGE BEHIND IT IS BLURRED (client, 2026-12-08: "grain blur the bg
+     of the modal when it is selected"). The dim alone left every card,
+     heading and rule behind the sheet legible enough to read, so the sheet
+     read as a panel laid on a page rather than as the page standing back
+     from it. A blur is not a block of colour: nothing is painted over the
+     band, it is the band itself out of focus.
+
+     This makes .case-modal the containing block for its fixed children —
+     which changes nothing, because it is already inset: 0 on the window. */
+  backdrop-filter: blur(14px) saturate(0.92);
+}
+/* AND THE BUILD'S OWN GRAIN OVER IT, the same tile the page wears
+   (--grain-tile, app/globals.css) at the same strength. Blurred glass with
+   nothing on it is a surface this system does not have; grained, the dim is
+   paper held away from the reader. FIXED, so it does not scroll with the
+   sheet, and behind it: .case-sheet is lifted onto its own layer below. */
+.case-modal::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: var(--grain);
+  background: var(--grain-tile) 0 0 / 220px 220px repeat;
+}
+.case-sheet { position: relative; z-index: 1; }
+/* FIXED, so four screens into a long study the close is still there (D06),
+   but on THE SHEET'S corner and not the window's (client, 2026-12-08: "this
+   is wonky"). Pinned to the window it drifted off the thing it closes as the
+   window grew: measured at 2096px the sheet ran 483 -> 1583 and the close sat
+   at 2009 — 426px out in the dim, over the page it is not closing.
+
+   The sheet is `min(1100px, 100%)` of this overlay's content box and centred,
+   so its right edge stands `max(50vw - 550px, --gut)` in from the window; the
+   close takes that and one step more, inside the corner. Its top is the
+   overlay's own padding plus that step, so at rest it lands on the corner it
+   belongs to and then stays in the viewport's as the sheet runs up past it.
+
+   It needs its own paper, because what is behind it is a picture as often as
+   not. */
+.case-close {
+  position: fixed;
+  /* ONE STEP FURTHER IN than it was (client, 2026-12-08: "put the x on the
+     modal itself"). At --s2 the disc sat on the sheet's rounded corner and
+     its double stroke, so half of it read as hanging off the sheet into the
+     dim. --s3 clears both: the whole button stands on the sheet's paper. */
+  top: calc(var(--s5) + var(--s3));
+  right: calc(max(50vw - 550px, var(--gut)) + var(--s3));
+  z-index: 2;
+  background: var(--sea); border-radius: var(--r-pill);
+  box-shadow: 0 6px 18px -8px rgb(25 37 74 / .35);
+}
+.case-sheet {
+  width: min(1100px, 100%);
+  margin: 0 auto;
+  display: grid;
+  gap: var(--s5);
+  padding: var(--s5);
+  box-shadow: 0 40px 80px -32px rgb(25 37 74 / .5);
+  transform: none;
+  transition: transform .8s var(--ease-out);
+}
+/* THE RISE. The value the sheet enters the page FROM — no class to flip, no
+   state, no reflow to force and no requestAnimationFrame to be throttled in a
+   hidden tab. A browser with no @starting-style shows the sheet already
+   landed, which is the same bargain this build takes on its scroll
+   timelines. */
+@starting-style {
+  .case-sheet { transform: translateY(200px); }
+}
+.case-sheet:focus { outline: none; }
+@media (prefers-reduced-motion: reduce) {
+  .case-sheet { transition: none; }
+  @starting-style { .case-sheet { transform: none; } }
+}
+
+/* ---- the head: what it is and the ask, with the facts beside them -------- */
+.case-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: var(--s5);
+  align-items: start;
+}
+.case-intro { display: grid; gap: var(--s2); justify-items: start; }
+/* THE MAP'S CHIP, BORROWED (client, 2026-12-07). The look is `.bchip` in
+   app/google-footprint.css and stays there — one chip, one source. All this
+   does is hand that rule the four tokens it reads, which are declared on
+   `.bmap` and so do not exist out here, and take back the two things it has
+   that only belong on the rail: the pointer and the hover, because on this
+   sheet the chip states a fact and filters nothing (D05).
+
+   The sheet it borrows from is always loaded: components/tcg/sections.tsx
+   imports BathurstMap statically, so google-footprint.css is in the home
+   page's CSS whether or not the map has been scrolled to. Make that import
+   lazy and this chip loses its look. */
+.case-chip {
+  --btn: 32px;
+  --hair: var(--hairline);
+  --ink-20: var(--steel-20);
+  --ink-70: var(--steel-70);
+  font-size: var(--t-caption);
+  cursor: default;
+}
+.bchip.case-chip:hover { color: var(--ink-70); border-color: var(--ink-20); }
+.case-h {
+  font: 700 var(--t-h2)/1.05 var(--head);
+  letter-spacing: var(--track-head);
+  color: var(--ink);
+  max-width: var(--measure-head);
+}
+.case-lede {
+  font-size: var(--t-lede); line-height: 1.55;
+  color: var(--steel-70);
+  max-width: 48ch;
+}
+.case-wf { max-width: 48ch; }
+.case-ask { margin-top: var(--s1); }
+
+/* The facts, set as the build sets every list of pairs: a rule over each. */
+.case-facts { display: grid; gap: 0; align-content: start; }
+.case-fact {
+  display: grid; gap: 2px;
+  padding-block: var(--s2);
+  border-top: var(--hairline) solid var(--steel-20);
+}
+.case-fact:last-child { border-bottom: var(--hairline) solid var(--steel-20); }
+.case-fact dt {
+  font: 500 var(--t-micro)/1.4 var(--body);
+  letter-spacing: .14em; text-transform: uppercase;
+  color: var(--steel-70);
+}
+.case-fact dd { font-size: var(--t-small); line-height: 1.45; color: var(--ink); }
+
+/* ---- the bento: the home page, the rating, the phone -------------------- */
+/* THE TALL ONE SETS THE HEIGHT and the column beside it fills to match: the
+   phone capture stretches (its box has no ratio, it takes what the row gives
+   it), and the band and the desktop capture stack to the same total. Pinned
+   to a ratio instead, one column always ended short and the sheet carried
+   half a screen of bare paper beside a picture. */
+.case-work {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr);
+  gap: var(--s3);
+  align-items: stretch;
+}
+/* One picture and no other: it takes the whole row rather than a third of it. */
+.case-work > :only-child { grid-column: 1 / -1; }
+.case-side { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--s3); }
+.case-tile { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: var(--s2); }
+/* The picture's own box. A ratio, so one capture serves every width, and the
+   radius every box in this build has. */
+.case-shot {
+  position: relative; display: block; width: 100%;
+  overflow: hidden;
+  border-radius: var(--r-art);
+  border: var(--hairline) solid var(--steel-20);
+  background: var(--steel-06);
+}
+.case-shot img { object-fit: cover; object-position: 50% 0; }
+.case-tile--wide .case-shot { aspect-ratio: 16 / 10; }
+.case-tile--only .case-shot { aspect-ratio: 16 / 9; }
+/* No ratio: it fills the row, and the row is as tall as the column beside it.
+   The crop is taken from the TOP of the capture (.case-shot img), so what is
+   lost is always the foot of the page, never its masthead. */
+.case-tile--tall .case-shot { height: 100%; min-height: 320px; }
+.case-tile figcaption {
+  font: 500 var(--t-caption)/1.3 var(--body);
+  color: var(--steel-70);
+}
+/* The rating, as the stage draws its stats (app/stage.css, .stat-fig): the
+   number on THE dither, white on the palette's dark end. Never a new dither,
+   and never a figure of ours — the source is printed on it. */
+/* A short WIDE band over the capture, which is where Stripe puts its own
+   figure, and what lets the two columns come out level. */
+.case-fig {
+  position: relative;
+  display: grid; place-content: center; justify-items: center;
+  gap: 6px;
+  min-height: 132px;
+  padding: var(--s3);
+  overflow: hidden;
+  border-radius: var(--r-art);
+  background: var(--steel);
+  text-align: center;
+}
+.case-fig .dither-wait { background: transparent; }
+.case-crop { position: absolute; inset: -75%; }
+.case-fig > b {
+  position: relative; z-index: 1;
+  font: 700 var(--t-h2)/1 var(--head);
+  letter-spacing: var(--track-head);
+  color: #fff;
+}
+.case-fig-by {
+  position: relative; z-index: 1;
+  display: inline-flex; align-items: center; gap: 6px;
+  font: 500 var(--t-caption)/1.3 var(--body);
+  color: var(--sea);
+}
+.case-fig-by .glyph { fill: currentColor; }
+
+/* ---- the detail --------------------------------------------------------- */
+.case-block { display: grid; gap: var(--s2); }
+.case-block h3 {
+  font: 700 var(--t-h4)/1.1 var(--head);
+  letter-spacing: var(--track-head);
   color: var(--ink);
 }
-/* The project names under the cards: the heading face at --t-h4 (the reel
-   reads --reel-title in components/vertical-reel.tsx), one step up on a phone
-   where --t-h4 is barely over body size. */
-.sec--projects .reel { --reel-title: var(--t-h4); }
-@media (max-width: 767px) {
-  /* Upright, fitted to this box (components/tcg/projects-reel.tsx), so every
-     pixel of height the heading leaves goes to the card. */
-  .sec--projects .reel { margin-top: var(--s2); --reel-title: var(--t-h3); }
+.case-body { font-size: var(--t-body); line-height: 1.6; color: var(--steel-70); max-width: 62ch; }
+
+/* The quote, set large in the heading face: the one place on the sheet where
+   somebody else is talking. */
+.case-say {
+  display: grid; gap: var(--s2);
+  padding-top: var(--s3);
+  border-top: var(--rule-mod) solid var(--ink);
 }
+.case-say blockquote {
+  font: 400 var(--t-h4)/1.35 var(--head);
+  letter-spacing: var(--track-head);
+  color: var(--ink);
+  max-width: 44ch;
+}
+.case-say figcaption { display: grid; gap: 2px; }
+.case-who { font-size: var(--t-small); color: var(--ink); }
+.case-src {
+  font: 500 var(--t-micro)/1.4 var(--body);
+  letter-spacing: .14em; text-transform: uppercase;
+  color: var(--steel-70);
+}
+
+.case-more { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); }
+.case-more .case-shot { aspect-ratio: 16 / 10; }
+
+/* The sheet is several screens tall, so the ask stands again at its foot. */
+.case-foot {
+  display: grid; gap: var(--s2); justify-items: center;
+  padding-top: var(--s4);
+  border-top: var(--hairline) solid var(--steel-20);
+  text-align: center;
+}
+.case-foot p {
+  font: 700 var(--t-h4)/1.1 var(--head);
+  letter-spacing: var(--track-head);
+  color: var(--ink);
+}
+
+/* ---- ONE COLUMN below 900px --------------------------------------------- */
+@media (max-width: 900px) {
+  .case-modal { padding: var(--s5) var(--gut) var(--s5); }
+  .case-sheet { gap: var(--s4); padding: var(--s3); border-radius: var(--r-card); }
+  /* No phone override: the rule above already resolves to one gutter plus a
+     step at any width the sheet fills. */
+  .case-head { grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
+  /* ONE COLUMN, and the phone capture goes back to its own shape: there is
+     nothing beside it any more to match heights with. */
+  .case-work { grid-template-columns: minmax(0, 1fr); }
+  .case-side { grid-template-rows: auto auto; }
+  .case-tile--tall .case-shot { height: auto; aspect-ratio: 9 / 14; }
+  .case-more { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); }
+  .case-ask { justify-self: stretch; }
+  .case-ask .btn { width: 100%; }
+}
+
+/* ---------------------------------------------------------- /book --------- */
+/* THE ASK ON ITS OWN PAGE (app/book/page.tsx).
+   It borrows the band (.sec / .sec-in) and nothing else: one centred column
+   of the page's own measure, the heading centred like every section title,
+   and the credentials under the button on the same hairline grid the stage's
+   hero gives them. */
+.sec--book .sec-in {
+  justify-items: center;
+  text-align: center;
+  gap: var(--s3);
+}
+.sec--book .sec-lede { max-width: var(--measure-head); }
+/* The credentials are two ruled columns and read left, not centred. */
+.sec--book .creds { text-align: start; width: 100%; margin-top: var(--s3); }
+
+/* WHAT IS TRUE TODAY, said before the form and not after it: lib/book.ts
+   refuses and nothing is sent (G23). It is a statement of fact, so it takes
+   the meta tint and not the orange, which marks operable things only. */
+.book-note {
+  font: 400 var(--t-small)/1.5 var(--body);
+  color: var(--steel-70);
+  max-width: var(--measure);
+}
+
+/* The way back (D06). Its own band so it is never mistaken for a second ask
+   under the testimonials, and short, because a band whose whole content is
+   one small control has no reason to hold a screen. */
+.sec--book-back { min-height: 0; }
+.sec--book-back .sec-in { justify-items: center; }
 
 /* 03 — the one band that sets its picture beside the copy. Five stacked bands
    that all run heading-over-prose read as one long column; one that breaks the
@@ -463,6 +872,10 @@ main > .sec { overflow-x: clip; }
      negative right margin below had nothing to pull against. The margins are
      the width now. */
   overflow-x: auto;
+  /* A row scrolls SIDEWAYS ONLY. overflow-x alone makes overflow-y auto,
+     so anything hanging out of a card (a scribble) gave the row a
+     vertical scroll of its own. */
+  overflow-y: hidden;
   scroll-snap-type: x mandatory;
   scroll-behavior: smooth;
   /* Hidden, not styled: the row says where it is with its dots, and a second
@@ -564,8 +977,17 @@ main > .sec { overflow-x: clip; }
        and the title and dek hang under it, so the card's own middle sits low
        and the arrows would point at the text. */
     top: calc(var(--s3) + (100% - 2 * var(--s3)) * 0.34);
-    left: max(var(--gut), calc(50vw - 50%));
-    right: var(--gut);
+    /* ON THE MARGINS, BOTH ENDS (client, 2026-12-08). They were inset from
+       .row-stage, which is the RAIL and not the row: measured at a 2096px
+       window the left chevron landed 346px INSIDE the row, over the middle
+       of the second card, and the right one stopped 380px short of the
+       screen while the row itself bled on past it. The pair takes the ROW'S
+       OWN BOX now — the same `50% - 50vw` bleed, paid back by one gutter —
+       so each chevron stands in the margin at its end of the row. On a
+       window no wider than the rail that margin is the band's own, which is
+       where they already were. */
+    left: min(0px, calc(50% - 50vw + var(--gut)));
+    right: min(0px, calc(50% - 50vw + var(--gut)));
     display: flex;
     justify-content: space-between;
     pointer-events: none;
@@ -575,6 +997,11 @@ main > .sec { overflow-x: clip; }
     transition: opacity 160ms ease;
   }
   .row-stage > .row-arrows > * { pointer-events: auto; }
+  /* The pair is OUTSIDE .row-stage now (above), so hovering it is not
+     hovering the stage: without this the chevron faded out as the pointer
+     left the cards to reach it, and an invisible button is still a clickable
+     one. :hover reaches an ancestor through pointer-events: none. */
+  .row-stage > .row-arrows:hover,
   .row-stage:hover > .row-arrows,
   .row-stage:focus-within > .row-arrows { opacity: 1; }
   /* Over a card's art the paper has to be opaque, or the glyph is read against
@@ -591,6 +1018,21 @@ main > .sec { overflow-x: clip; }
 /* The dots are the phone's read-out. On desktop the ‹ › pair says the same
    thing and says it better, so only one of the two is ever shown. */
 .row-dots { display: none; }
+/* The dot itself, outside the phone query so its look has one home. The
+   dots SHOW only on a phone, on every row (the editorial rail included). */
+.row-dot {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  width: 7px; height: 7px;
+  border-radius: var(--r-pill);
+  background: var(--steel-20);
+  transition: width var(--tumble) var(--ease), background var(--tumble) var(--ease);
+}
+/* The one you are on is a BAR, not a bigger dot: a size difference between
+   two dots is a thing to compare, a bar is a thing to read. */
+.row-dot.on { width: 20px; background: var(--steel); }
+@media (prefers-reduced-motion: reduce) { .row-dot { transition: none; } }
 
 /* ------------------------------------------------------------- the card -- */
 /* 309's card, ported whole (its components/tcg/card.tsx + the .card--drag block
@@ -649,6 +1091,60 @@ main > .sec { overflow-x: clip; }
   color: var(--steel-35);
 }
 
+/* ===================================================== THE UNBOXED CARD ====
+   The reference does not draw a box round an item on its front page. An item
+   is a picture, a kicker, a hed and a dek, and what divides it from the next
+   one is a RULE over the top and the gutter beside it. Nothing else.
+
+   This is the same card: same grid, same body, same plate, same type. The
+   frame comes off and a rule goes on, so a row can hold either variant
+   without another value changing anywhere (D00: one card, named variants).
+
+   It takes NO <Frame>: the double stroke is drawn by that component, so an
+   unboxed card simply is not wrapped in one.
+
+   The rule is --rule-mod over the item, which is the convention the stat
+   teasers already use (app/stage.css, .stat) rather than a sixth weight. It
+   is DRAWN through the grunge filter like every other line here, not
+   bordered, because a border cannot be filtered and prints as a different
+   material.
+
+   The plate KEEPS its radius. The reference squares its corners; this build's
+   standing rule is that every box has one, and the ask was to lose the frame,
+   not the radius. */
+.card--bare {
+  position: relative;
+  padding: var(--s2) 0 0;
+  border-radius: 0;
+  gap: var(--s2);
+}
+.card--bare::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: var(--rule-mod);
+  background: var(--steel);
+  filter: url(#grunge);
+}
+/* The kicker: who the item is from, or what kind of thing it is. The stat
+   teaser's own label (app/stage.css, .stat-by), to the value, so the build
+   has ONE small-caps line and not two. */
+.card-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--t-micro);
+  font-weight: 600;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--steel-70);
+}
+/* Unboxed cards sit closer together than framed ones, because the rule is
+   doing the dividing and not a stroke with padding inside it. */
+.row--bare { gap: var(--s4); }
+
 .card--client .card-id { display: flex; align-items: center; gap: var(--s2); }
 .card-who { display: grid; gap: 1px; min-width: 0; }
 .card-who b { font: 500 var(--t-body)/1.2 var(--body); }
@@ -698,19 +1194,6 @@ main > .sec { overflow-x: clip; }
     justify-self: center;
     margin-top: var(--s1);
   }
-  .row-dot {
-    appearance: none;
-    border: 0;
-    padding: 0;
-    width: 7px; height: 7px;
-    border-radius: var(--r-pill);
-    background: var(--steel-20);
-    transition: width var(--tumble) var(--ease), background var(--tumble) var(--ease);
-  }
-  /* The one you are on is a BAR, not a bigger dot: a size difference between
-     two dots is a thing to compare, a bar is a thing to read. */
-  .row-dot.on { width: 20px; background: var(--steel); }
-  @media (prefers-reduced-motion: reduce) { .row-dot { transition: none; } }
 
   .row-head { display: block; }
 }
@@ -980,23 +1463,22 @@ main > .sec > :not(.sig) { position: relative; z-index: 1; }
 .sig--inc { --sig-x: 50%; --sig-y: 103%; --sig-rot: -3deg; }
 
 /* Projects — centred UNDER the heading, in the strip of paper between it
-   and the reel.
+   and the run.
 
-   ITS HEADING SPANS THE BAND (client, 2026-12-06; D10, a heading spans the
-   width when nothing sits beside it). Capped at --measure-head it stacked
-   onto two lines and the phrase ran straight through the second one. There
-   is nothing beside this heading — the reel is under it, full bleed — so
-   the cap buys nothing and costs the strip the phrase lives in. */
-@media (min-width: 901px) {
-  .sec.sec--projects .sec-in > h2 { max-width: none; }
-}
+   ITS HEADING NO LONGER SPANS THE BAND. D10 lets a heading take the width
+   only when nothing sits beside it, and since 2026-12-08 the run does: the
+   heading is the head of the split's pinned column and is capped by the
+   build's own --measure-head, like every other heading with a neighbour.
+   The override that uncapped it is gone with the full-bleed reel it was
+   written for. */
 .sig--projects {
   --sig-x: 50%;
   --sig-y: 109%;
   --sig-rot: -5deg;
-  /* Smaller than the rest: the strip between the ask and the reel is all
-     this band has, and the reel's canvas is opaque — a phrase that does not
-     fit the strip is a phrase half of which is behind three.js. */
+  /* Smaller than the rest: the strip between the ask and the grid is all
+     this band has. (It was sized for the reel, whose canvas was opaque and
+     swallowed anything that overran; the grid's first plates would do the
+     same.) */
   --sig-size: clamp(20px, 2vw, 32px);
 }
 

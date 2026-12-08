@@ -1,8 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { VerticalReelItem } from "@/components/vertical-reel";
+import type { CaseStudy } from "@/lib/bathurst/cases";
+import { CaseModal } from "./case-modal";
 
 /**
  * THE REEL IS THE PAGE'S THREE.JS, AND IT IS THE ONLY THREE.JS.
@@ -52,10 +54,32 @@ const PHONE = "(max-width: 767px)";
 const CAPTION = 82;
 const PHONE_SIZE = 0.96;
 
-export function ProjectsReel({ items }: { items: VerticalReelItem[] }) {
+/**
+ * A CARD OPENS ITS CASE STUDY (./case-modal.tsx). `onSelect` is the reel's own
+ * verdict on whether the press was meant: it fires only for the card that is
+ * CENTRED, and only when the press did not end a drag — which is why these
+ * cards still carry no `href`. Enter on the focused reel selects the centred
+ * card too, so the panel is reachable from the keyboard.
+ *
+ * The reel owns the cards, not just the pictures: `items` is derived here, so
+ * the picture under a name and the panel behind it can never come apart.
+ */
+export function ProjectsReel({ cards }: { cards: CaseStudy[] }) {
   const [phone, setPhone] = useState(false);
   const [upright, setUpright] = useState(2 / 3);
   const [near, setNear] = useState(false);
+  const [open, setOpen] = useState<number | null>(null);
+
+  const items: VerticalReelItem[] = useMemo(
+    () =>
+      cards.map((c) => ({
+        src: c.cover,
+        alt: c.coverAlt,
+        title: c.name,
+        subtitle: c.ind,
+      })),
+    [cards],
+  );
 
   /* A SCREEN'S WARNING. `dynamic` alone would still fetch three.js as soon as
      this component mounted, which is at the top of the page — the import
@@ -106,14 +130,20 @@ export function ProjectsReel({ items }: { items: VerticalReelItem[] }) {
   if (!near) return <ReelBox />;
 
   return (
-    <VerticalReel
-      className="reel"
-      items={items}
-      aspect={phone ? upright : 16 / 9}
-      size={phone ? PHONE_SIZE : 0.9}
-      radius={16}
-      wheel={false}
-      ariaLabel="Recent projects. Drag or swipe to move between them, or use the arrow keys."
-    />
+    <>
+      <VerticalReel
+        className="reel"
+        items={items}
+        aspect={phone ? upright : 16 / 9}
+        size={phone ? PHONE_SIZE : 0.9}
+        radius={16}
+        wheel={false}
+        onSelect={(_item, i) => setOpen(i)}
+        ariaLabel="Recent projects. Drag or swipe to move between them, or use the arrow keys. Press the card in front to open it."
+      />
+      {open !== null && cards[open] && (
+        <CaseModal c={cards[open]} onClose={() => setOpen(null)} />
+      )}
+    </>
   );
 }

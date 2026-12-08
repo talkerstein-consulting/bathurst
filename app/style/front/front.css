@@ -1,0 +1,48 @@
+/* ============================================================================
+   THE FRONT PAGE'S OWN LAYOUT — and nothing else.
+
+   This file is allowed to say WHERE a module goes on the page. It is not
+   allowed to say what a module looks like: no type, no colour, no rule, no
+   radius, no plate. Every one of those lives in app/editorial.css, and a
+   declaration here that sets one is the page quietly inventing a style, which
+   is exactly what this rebuild exists to catch.
+
+   So what follows is grid and space, and the few lines that are not get
+   written down in GAPS as `invented`.
+   ========================================================================== */
+
+.fp-band {
+  display: grid;
+  /* Pinned, like every other grid in this build: an implicit `auto` column
+     sizes to max-content, and a rail's max-content is all six cards end to
+     end. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s4);
+  padding-block: var(--s6);
+}
+/* A band is told from the next one by SPACE, never a rule. One device per
+   boundary — the rule the colour blocks were retired in favour of. */
+
+/* No band labels. They were a commentary track over the page, and a front
+   page that has to caption its own blocks is not being read, it is being
+   explained. What each band is made of belongs in the findings table at the
+   foot, not over the band. */
+
+/* The top block's two columns are the SPLIT module now (app/editorial.css),
+   and the rule down its gutter belongs to it. This file drew that line itself
+   until 2026-12-07; it was the one style the rebuild had to invent, and the
+   answer was to build the module, not to keep the line here. */
+
+/* ---------------------------------------------------------- the findings */
+.fp-find {
+  padding-top: var(--s7);
+}
+.fp-find h2 {
+  font: 700 var(--t-h2) / 1.1 var(--head);
+  margin: 0;
+}
+
+/* The pointer line sits close to the feature above it — it belongs to it. */
+.fp-band--tight {
+  padding-block: 0;
+}

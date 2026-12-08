@@ -87,6 +87,18 @@ export function Collectible({
       aria-label={label ?? `${title} — testimonial not yet collected`}
     >
       <span className="tc-in">
+        {/* THE LOGO IS THE MASTHEAD (client, 2026-12-08: "place the logo in
+            a better place"). Squeezed to the right of the name it was 22-50px
+            and fought the title for one line; at the top, alone on the
+            series line with the set number opposite, it reads first and at
+            one height for all seven. */}
+        {logo && !series && (
+          <span className="tc-top tc-top--logo">
+            <span className="tc-logo">{logo}</span>
+            {n && <span className="tc-n">{n}</span>}
+          </span>
+        )}
+
         {series && (
           <span className="tc-top">
             {/* eslint-disable-next-line @next/next/no-img-element -- the brand mark, a small static SVG */}
@@ -96,10 +108,10 @@ export function Collectible({
           </span>
         )}
 
-        <span className={logo ? "tc-title tc-title--logo" : "tc-title"}>
+        <span className={logo && series ? "tc-title tc-title--logo" : "tc-title"}>
           <b>{title}</b>
           <small>{sub}</small>
-          {logo && <span className="tc-logo">{logo}</span>}
+          {logo && series && <span className="tc-logo">{logo}</span>}
         </span>
 
         <span className="tc-art" aria-hidden="true">{art}</span>

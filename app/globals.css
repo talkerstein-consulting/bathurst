@@ -176,10 +176,12 @@
 * { box-sizing: border-box; }
 
 /* The bar is fixed, so every in-page anchor has to clear it — at its SHUT
-   size, which is what is on screen by the time anyone follows one. */
+   size, which is what is on screen by the time anyone follows one. Named,
+   because the snap rule at the foot of this block has to cancel it. */
 html {
+  --anchor-clear: calc(var(--topbar-h) + var(--topbar-pages-h) + var(--s3));
   overflow-x: clip;
-  scroll-padding-top: calc(var(--topbar-h) + var(--topbar-pages-h) + var(--s3));
+  scroll-padding-top: var(--anchor-clear);
   /* The build is a paper page and has one scheme. Said out loud, because a
      browser set to dark with no scheme declared applies its own auto-dark
      filter and repaints the paper black. */
@@ -187,6 +189,44 @@ html {
 }
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
+}
+
+/* --------------------------------------------- the first three bands snap --
+   Client, 2026-12-08: "make the first 3 sections snap on desktop". The three
+   are the pinned stage (the hero and Get Found are one element and one track),
+   What's Included, and the project reel.
+
+   PROXIMITY, NEVER MANDATORY. The stage is pinned over five screens and the
+   whole of it is scrubbed by the reader's own scroll; mandatory snapping takes
+   the scroll away mid-gesture, which on a scrubbed stage means the claims jump
+   rather than cross-fade. Proximity only pulls when the scroll has already
+   stopped near a boundary, so a deliberate read of the stage is never
+   hijacked.
+
+   DESKTOP ONLY, and the two queries both matter. Under 901px the stage plays
+   settled rather than pinned (app/stage.css) and is several screens tall, so
+   there is no single resting place to snap it to; and reduced motion plays it
+   settled at every width for the same reason. The 900px line is the build's
+   own, not the system's — it is where the stage changes behaviour.
+
+   CSS SNAP IS SAFE HERE because nothing else writes scrollTop: there is no
+   Lenis and no GSAP in this build. Add one and this rule has to come out —
+   two systems both driving the scroll fight on every gesture. */
+@media (min-width: 901px) and (prefers-reduced-motion: no-preference) {
+  html { scroll-snap-type: y proximity; }
+
+  .stage,
+  #included,
+  #projects {
+    scroll-snap-align: start;
+    /* --anchor-clear exists so an ANCHOR clears the fixed bar. A band already
+       reserves the bar inside itself (main > .sec), so a snap that honoured it
+       would park the band a bar's height down the screen with a strip of the
+       band above it still showing. Cancelled here — which also lands the
+       "What's Included" anchor exactly where the snap rests, so the band has
+       one resting place and not two. */
+    scroll-margin-top: calc(-1 * var(--anchor-clear));
+  }
 }
 
 body {
@@ -229,7 +269,13 @@ body {
   /* The tile is used at its own size. An SVG filter is rasterised at the size
      it is painted, so scaling the tile would not scale the noise with it: the
      coarseness lives in baseFrequency, not in background-size. */
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.098 0 0 0 0 0.145 0 0 0 0 0.29 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 220px 220px repeat;
+  background: var(--grain-tile) 0 0 / 220px 220px repeat;
+}
+/* THE TILE IS A TOKEN, because the case sheet's dim takes the same one
+   (app/sections.css, .case-modal::before). One source per style — a second
+   copy of a 374-character data-URI is a second thing to keep in step. */
+:root {
+  --grain-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.098 0 0 0 0 0.145 0 0 0 0 0.29 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 h1, h2, h3, h4, h5 {
@@ -317,6 +363,14 @@ img { display: block; max-width: 100%; }
     animation-range: 0 var(--hero-run);
   }
 }
+
+/* A PAGE WITH NO HERO NEVER PLAYS THE MORPH. The animation above runs on
+   :root, so every page inherits it; a plain declaration inside the document
+   beats an inherited one, and body is inside the document. Any page that
+   marks its main [data-nohero] therefore gets the compact bar from its first
+   paint, which is the only honest state for a page the bar has nothing to
+   grow out of (app/book/page.tsx; the stub routes can take it too). */
+body:has([data-nohero]) { --hero-p: 1; }
 
 /* Snap between the two states rather than interpolating under the reader. */
 @media (prefers-reduced-motion: reduce) {

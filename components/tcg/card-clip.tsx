@@ -3,12 +3,20 @@
 import { useEffect, useRef, useState } from "react";
 
 /**
- * The testimonial clip, playing on the card itself.
+ * The testimonial card's art: the poster still, or the clip playing on the
+ * card itself.
  *
- * The card used to carry a still poster and nothing else: the video lived in
- * the modal, because — in components/tcg/clients.tsx's own words — "seven
- * autoplaying clips in a row would be seven video decoders on a phone, and
- * none of them asked for." The client has now asked for them (2026-12-07).
+ * NOT AUTOPLAYING, as of 2026-12-07 (client): the cards are back to the still,
+ * and the clip plays in the modal the card opens, with controls and sound,
+ * because that is the one a reader asked for. `play` is the switch, and it is
+ * the ONE thing that has to change to put them back — everything below is
+ * what playing on the card costs, kept intact so turning it on again is a
+ * word rather than a rebuild.
+ *
+ * The card carried a still poster and nothing else until earlier the same day,
+ * because — in components/tcg/clients.tsx's own words — "seven autoplaying
+ * clips in a row would be seven video decoders on a phone, and none of them
+ * asked for."
  *
  * That original objection is right, and it is the whole reason this component
  * exists rather than an `autoPlay` attribute on seven <video> tags. The seven
@@ -36,10 +44,14 @@ export function CardClip({
   src,
   poster,
   className = "cl-poster",
+  play = false,
 }: {
   src: string;
   poster: string;
   className?: string;
+  /** Play the clip on the card. Off: the card is the poster still, and the
+   *  clip is the modal's (client, 2026-12-07). */
+  play?: boolean;
 }) {
   const [moving, setMoving] = useState(false);
   const [armed, setArmed] = useState(false);
@@ -47,13 +59,16 @@ export function CardClip({
   const vid = useRef<HTMLVideoElement>(null);
   const box = useRef<HTMLDivElement>(null);
 
+  /* ONE GATE, not two: `play` off is the same thing to this component as
+     reduced motion — the still, no source, no observer, no decoder. */
   useEffect(() => {
+    if (!play) return;
     const q = window.matchMedia("(prefers-reduced-motion: reduce)");
     const read = () => setMoving(!q.matches);
     read();
     q.addEventListener("change", read);
     return () => q.removeEventListener("change", read);
-  }, []);
+  }, [play]);
 
   /* TWO THRESHOLDS, ONE OBSERVER. The outer margin arms the clip a little
      before it is reached, so the first frame is ready rather than black; the
