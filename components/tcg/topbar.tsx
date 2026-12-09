@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { CalendarDays } from "lucide-react";
 import { Cta } from "./cta";
 import { MapleLeaf } from "./maple";
@@ -30,10 +31,29 @@ import { HeroProgress } from "./hero-progress";
  */
 export function TopBar({
   bookHref = "/book",
+  away,
 }: {
   /** Where the appointment control goes. A page that holds the booking itself
    *  points this at its own stage instead of the /book route. */
   bookHref?: string;
+  /**
+   * THE BAR IS STANDING ON A PAGE THAT IS NOT THE HOME PAGE.
+   *
+   * Two things are only true away from "/" and both would be wrong on it:
+   *
+   *  · THE MARK BECOMES THE WAY BACK. On the home page the wordmark is a
+   *    masthead and links nowhere, because there is nowhere to go. On /book
+   *    it is the only route home — the client took the back button off
+   *    (2026-12-08) and D06 still wants a visible, working way out of every
+   *    page, so the oldest convention on the web does the job and costs no
+   *    layout and no second control.
+   *  · THE SECTION TITLES GET A ROOT. They are "#visibility" and the like,
+   *    and off the home page they point at sections that are not in the
+   *    document: three controls that look operable and do nothing. Prefixed
+   *    with "/" they go to the band they name. They are NOT prefixed on the
+   *    home page, where a bare hash scrolls without a navigation.
+   */
+  away?: boolean;
 }) {
   return (
     <header className="topbar">
@@ -52,14 +72,30 @@ export function TopBar({
           />
         </div>
 
-        <Image
-          className="topbar-word"
-          src="/brand/tcg-text.svg"
-          alt="TCG"
-          width={1032}
-          height={232}
-          priority
-        />
+        {away ? (
+          /* The wordmark IS the control here (see `away` above). It carries
+             the accessible name, so the mark beside it stays decorative and
+             there is still exactly one thing in the bar's left half. */
+          <Link className="topbar-home" href="/" aria-label="Talkerstein Consulting Group — home">
+            <Image
+              className="topbar-word"
+              src="/brand/tcg-text.svg"
+              alt=""
+              width={1032}
+              height={232}
+              priority
+            />
+          </Link>
+        ) : (
+          <Image
+            className="topbar-word"
+            src="/brand/tcg-text.svg"
+            alt="TCG"
+            width={1032}
+            height={232}
+            priority
+          />
+        )}
 
         <div className="topbar-r">
           <Cta
@@ -87,7 +123,7 @@ export function TopBar({
           </li>
           {NAV.map((s) => (
             <li key={s.label}>
-              <a href={s.href}>{s.label}</a>
+              <a href={away ? `/${s.href}` : s.href}>{s.label}</a>
             </li>
           ))}
         </ul>

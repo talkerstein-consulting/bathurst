@@ -69,7 +69,7 @@ const WHITE: Record<string, string> = {
  * keeps everything that playing on the card cost behind its `play` prop, off
  * here; the clip plays in the modal, with controls and sound.
  */
-export function Clients() {
+export function Clients({ ask = true }: { ask?: boolean } = {}) {
   const [open, setOpen] = useState<string | null>(null);
   const shown = TESTIMONIALS.find((t) => t.id === open) ?? null;
 
@@ -87,8 +87,14 @@ export function Clients() {
             <h2 id="testimonials-h">
               Trusted by business owners across Toronto and beyond.
             </h2>
-            {/* The band’s ask, under its heading. */}
-            <BookCta className="cl-ask cta-inline" />
+            {/* The band’s ask, under its heading — unless the page the band
+                is standing in IS the ask. /book carries the real booking
+                calendar (./booking-calendar.tsx), and this button opens the
+                three fields lib/book.ts still refuses to send: two asks on
+                one screen, one of which does not work. A prop rather than a
+                rule in app/sections.css, because a page may not restyle a
+                shared component (one source per style). */}
+            {ask && <BookCta className="cl-ask cta-inline" />}
           </div>
         }
       >

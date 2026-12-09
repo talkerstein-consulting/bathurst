@@ -784,13 +784,208 @@ main > .sec { overflow-x: clip; }
 /* The credentials are two ruled columns and read left, not centred. */
 .sec--book .creds { text-align: start; width: 100%; margin-top: var(--s3); }
 
-/* WHAT IS TRUE TODAY, said before the form and not after it: lib/book.ts
-   refuses and nothing is sent (G23). It is a statement of fact, so it takes
-   the meta tint and not the orange, which marks operable things only. */
-.book-note {
+/* THE CALENDAR, IN OUR OWN TOKENS (components/tcg/booking.tsx).
+
+   NOTHING HERE IS A BOX. The month and the times are two columns with a
+   HAIRLINE down the gutter, which is the build's one way of saying "these
+   are two things" — the same device the credentials and the editorial split
+   already use. The provider's widget was a white card with its own radii on
+   this paper, and that is exactly what the system refuses.
+
+   TWO COLUMNS, THE MONTH WIDER. 820 at the top end because a month grid and
+   a column of times need the width; under 760 they stack, month first.
+
+   THE ONLY ORANGE IS OPERABLE. A day with something free is ink and takes
+   the orange on hover, focus and when chosen; a day with nothing free is the
+   meta tint and takes no pointer. A chosen day or time is the one filled
+   thing on the page, and it is filled because it is a SELECTION, which is
+   state and not decoration. */
+.bk {
+  width: 100%;
+  max-width: min(100%, 820px);
+  display: grid;
+  gap: var(--s3);
+  text-align: start;
+}
+
+.bk-cal {
+  display: grid;
+  /* minmax(0, …) on both: a grid holding a 7-track calendar and a scrolling
+     column sizes to max-content otherwise. Sixth time in this build. */
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: var(--s4);
+  align-items: start;
+}
+/* The hairline between the two, stopping short top and bottom so it never
+   crosses a rule of its own (the separator law). */
+.bk-times {
+  position: relative;
+  padding-inline-start: var(--s4);
+}
+.bk-times::before {
+  content: "";
+  position: absolute;
+  inset-block: var(--s1) var(--s1);
+  inset-inline-start: 0;
+  width: var(--hairline);
+  background: var(--steel-20);
+  filter: url(#grunge);
+}
+
+/* ---- the month ---- */
+.bk-nav {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s2);
+  margin-bottom: var(--s3);
+}
+.bk h3.bk-month-name {
+  font: 400 var(--t-h4)/1.1 var(--head);
+  text-align: center;
+  margin: 0;
+  max-width: none;
+}
+/* No rule for the chevrons: they ARE the row's pair (Cta variant="icon"),
+   and the whole point of using it is that it already knows how to look. */
+
+.bk-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+.bk-dow {
+  font: 600 var(--t-micro)/1 var(--body);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--steel-70);
+  text-align: center;
+  padding-bottom: var(--s2);
+}
+.bk-pad { display: block; }
+/* A DAY AND A TIME ARE THE MAP'S CHIP (client, 2026-12-08: "get the
+   interaction design from the build"). `.bchip` in app/google-footprint.css
+   is the one selectable control this build already had, and these take its
+   behaviour exactly — written in this file's own tokens, because that file
+   still carries 319's names (--ink-20, --flame, --hair) and nothing new
+   should inherit them:
+
+     rest      hairline, the paper behind it, meta ink
+     hover     border and label to the accent
+     focus     the same, plus the build's own ring (.float-field input:focus)
+     chosen    FILLED with the accent, label flipped to paper — .bchip.is-on
+     dead      meta tint, no pointer, aria-disabled and a reason (D04)
+
+   One transition on the same three properties at the same .22s, so a day, a
+   time and a map chip all move alike (D11). */
+.bk-day,
+.bk-slot {
+  border: var(--hairline) solid var(--steel-20);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  transition: color .22s ease, border-color .22s ease, background .22s ease;
+}
+.bk-day:hover,
+.bk-slot:hover { border-color: var(--orange); color: var(--orange); }
+.bk-day:focus-visible,
+.bk-slot:focus-visible {
+  outline: none;
+  border-color: var(--orange);
+  color: var(--orange);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--orange) 25%, transparent);
+}
+.bk-day[data-on],
+.bk-slot[data-on] {
+  background: var(--orange);
+  border-color: var(--orange);
+  color: var(--sea);
+}
+
+.bk-day {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-pill);
+  font: 400 var(--t-small)/1 var(--body);
+}
+/* A day with nothing free keeps its place in the grid and in the tab order —
+   it is aria-disabled, not removed (D04) — and says so by going to the meta
+   tint, losing its line and refusing the pointer. */
+.bk-day[aria-disabled="true"] {
+  color: var(--steel-20);
+  border-color: transparent;
+  cursor: default;
+}
+.bk-day[aria-disabled="true"]:hover { color: var(--steel-20); border-color: transparent; }
+
+/* ---- the times ---- */
+.bk h3.bk-times-head {
+  font: 400 var(--t-h5)/1.2 var(--head);
+  margin: 0 0 var(--s3);
+  max-width: none;
+}
+.bk-slots {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s1);
+  /* The column holds a day, not a month: it scrolls at its own height rather
+     than growing the band past the screen. */
+  max-height: 300px;
+  overflow-y: auto;
+}
+.bk-slot {
+  width: 100%;
+  padding: var(--s2);
+  border-radius: var(--r-pill);
+  font: 400 var(--t-small)/1 var(--body);
+}
+
+/* ---- the lines that are statements, not controls ---- */
+.bk-tz,
+.bk-state,
+.bk-out,
+.bk-chosen {
   font: 400 var(--t-small)/1.5 var(--body);
   color: var(--steel-70);
-  max-width: var(--measure);
+  margin: var(--s2) 0 0;
+}
+.bk-state--bad { color: var(--ink); }
+.bk-chosen { color: var(--ink); margin: 0; }
+.bk-out a,
+.bk-state a { color: var(--orange); }
+
+/* ---- who is coming ---- */
+/* It appears only once a time is picked, so it is the last thing in the
+   column and never a form standing open with nothing to attach itself to. */
+.bk-form {
+  display: grid;
+  gap: var(--s2);
+  padding-top: var(--s3);
+  border-top: var(--hairline) solid var(--steel-20);
+  max-width: var(--measure-head);
+}
+
+@media (max-width: 760px) {
+  /* One column, month first. The times column loses its rule and takes a
+     horizontal one instead — a boundary gets one device, and stacked that
+     device is a line across, not down. */
+  .bk-cal { grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
+  .bk-times { padding-inline-start: 0; padding-top: var(--s3); }
+  .bk-times::before {
+    inset-block: 0 auto;
+    inset-inline: var(--s1) var(--s1);
+    width: auto;
+    height: var(--hairline);
+  }
+  .bk-slots {
+    /* Two up on a phone: a single column of thirty times is a screen of
+       scrolling before the fields are even reachable. */
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-height: 220px;
+  }
 }
 
 /* The way back (D06). Its own band so it is never mistaken for a second ask

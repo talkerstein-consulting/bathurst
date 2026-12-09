@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
-import { ChevronLeft } from "lucide-react";
 import { TopBar } from "@/components/tcg/topbar";
 import { Footer } from "@/components/tcg/footer";
-import { BookCta } from "@/components/tcg/book-cta";
+import { Booking } from "@/components/tcg/booking";
 import { Credentials } from "@/components/tcg/credentials";
 import { Clients } from "@/components/tcg/clients";
-import { Cta } from "@/components/tcg/cta";
 import "../stage.css";
 import "../sections.css";
 import "../clients.css";
@@ -29,23 +27,51 @@ export const metadata: Metadata = { title: "Book a Consultation — TCG" };
  *                              07 band's ask (components/tcg/sections.tsx).
  *                              The deck gives one ask and this page IS that
  *                              ask, so it says what the deck says.
- *   the button                 ./book-cta.tsx, the build's one CTA.
+ *   the calendar               ./booking.tsx — drawn in this build's own
+ *                              tokens, showing the agency's real availability
+ *                              live. The provider's own widget it replaced is
+ *                              still the fallback link under it.
  *   the figures                ./credentials.tsx, read from REVIEW and
  *                              GOOGLE in lib/bathurst/data.ts, each a link
  *                              to the profile it is quoted from.
  *   the quotes                 lib/testimonials.ts, through ./clients.tsx.
  *
- * WHAT IS DELIBERATELY NOT HERE, and must not be added without the client:
- * a response time, a price, an availability window, a calendar, office hours,
- * a phone number or an address. None of those is in the repo, every one of
- * them is a promise, and a booking page is the single worst place on a site
- * to invent one. TODO(content): if the client wants any of them, they come
- * from the client.
+ * IT BOOKS (client, 2026-12-08: "should be calendar booking"). The page
+ * carried ./book-cta.tsx until then — three fields that lib/book.ts refuses
+ * to send — so a page called "Book a Consultation" could not book one. The
+ * calendar replaces that form HERE, and with it goes the line admitting
+ * nothing was sent: there is no longer anything to admit, because picking a
+ * time on this widget drops into the agency's real HighLevel calendar.
  *
- * SENDING IS STILL NOT CONNECTED (G23). lib/book.ts refuses, ./book-cta.tsx
- * reports that nothing was sent, and the line under the heading says so
- * before a reader types anything rather than after. Nothing on this page may
- * show success until there is somewhere real for a request to go.
+ * THE AVAILABILITY IS THE PROVIDER'S, NOT OURS. Nothing on this page states
+ * office hours, a response time or a lead time; the widget shows whatever
+ * slots the agency's calendar actually offers, in the reader's own timezone,
+ * and it shows them because they are true that minute. That is why a calendar
+ * could be added where a hand-written availability line could not.
+ *
+ * STILL DELIBERATELY NOT HERE, and not to be added without the client: a
+ * price, a phone number, an address, or any promise about what happens after
+ * the call. None of those is in the repo and every one of them is a promise.
+ *
+ * THE OTHER ROUTE IS STILL DEAD (G23). Every in-page CTA elsewhere in the
+ * build is ./book-cta.tsx and still opens the form lib/book.ts refuses — that
+ * form tells the reader nothing was sent, and it must never say otherwise.
+ * Whether those buttons should now lead here instead is the client's call,
+ * because the morphing button is theirs (2026-12-06).
+ *
+ * TWO THINGS CAME OFF IT ON THE CLIENT'S WORD (2026-12-08).
+ *
+ *   "remove body text"    the lede under the heading is gone. It was the 07
+ *                         band's sentence, and on a page whose whole content
+ *                         is a calendar it was three lines of argument
+ *                         standing between the ask and the way to answer it.
+ *                         The heading still carries the claim.
+ *   "remove back button"  the .sec--book-back band is gone. D06 wants a
+ *                         visible way back out of every page, and this one
+ *                         keeps it: the bar is on the page at every width and
+ *                         its roundel and wordmark go home. The band was a
+ *                         SECOND way back, under a footer that already links
+ *                         everywhere.
  *
  * NO PINNED ASK HERE. app/page.tsx mounts ./pinned-cta.tsx so a phone always
  * has the ask within reach; on this page the ask IS the page, and a second
@@ -55,7 +81,12 @@ export const metadata: Metadata = { title: "Book a Consultation — TCG" };
 export default function Book() {
   return (
     <>
-      <TopBar />
+      {/* away: the wordmark becomes the link home and the section titles get
+          a "/" in front of them. Removing the back button (client,
+          2026-12-08) left this page with no route back at all — the bar's
+          mark was not a link and the three anchors pointed at sections that
+          are not in this document. See ./topbar.tsx. */}
+      <TopBar away />
 
       {/* data-nohero: THE BAR STARTS COMPACT HERE. The morph in
           app/globals.css exists because the bar GROWS OUT OF the home page's
@@ -75,46 +106,26 @@ export default function Book() {
             <h2 id="book-h">
               Your neighbourhood knows you. Let the rest of Toronto find you.
             </h2>
-            <p className="sec-lede">
-              Build a stronger digital presence, reach beyond your regular
-              customers, and give more people a reason to choose your business.
-            </p>
-
-            {/* THE HONEST LINE, before the form rather than after it. It is
-                the same fact components/tcg/stub.tsx carried on this route
-                and lib/book.ts enforces; a reader should know it before they
-                type, not when they press send. */}
-            <p className="book-note">
-              Requests are not connected to us yet, so nothing typed here is
-              sent anywhere.
-            </p>
-
-            {/* NO .cta-inline HERE. That class means "the pinned ask takes
-                over on a phone" and app/sections.css hides it under 900px.
-                This page mounts no pinned ask (see above), so the button has
-                to be the button at every width. */}
-            <BookCta />
+            {/* THE CALENDAR ITSELF. No .cta-inline and no pinned ask on this
+                page: the thing a reader came for is on the screen, at every
+                width, and there is no second copy of it anywhere. */}
+            <Booking />
 
             <Credentials />
           </div>
         </section>
 
         {/* WHAT OTHER OWNERS SAID. Their own words and their own clips, the
-            same band and the same records the home page reads. */}
+            same band and the same records the home page reads.
+
+            ask={false}: the band carries its own "Book a Consultation" on the
+            home page, and that button opens the form lib/book.ts refuses to
+            send. On this page the ask is the calendar above, so a second one
+            that does not work would be the only broken control on a page
+            whose whole job is to take a booking. */}
         <section className="sec sec--testimonials" aria-labelledby="testimonials-h">
           <div className="sec-in">
-            <Clients />
-          </div>
-        </section>
-
-        {/* A VISIBLE WAY BACK (D06). Every page, modal and popup in this
-            build has one; this is a page, so it has one too. */}
-        <section className="sec sec--book-back">
-          <div className="sec-in">
-            <Cta as="a" href="/" label="Back to the home page">
-              <ChevronLeft className="glyph sm" aria-hidden="true" />
-              Back
-            </Cta>
+            <Clients ask={false} />
           </div>
         </section>
       </main>
