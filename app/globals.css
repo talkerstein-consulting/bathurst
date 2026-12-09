@@ -129,6 +129,20 @@
   --r-card:  16px;
   --r-btn:   10px;
   --r-art:   10px;
+
+  /* THE "MORE" CURSOR (client, 2026-12-08: "custom cursor"). A paper
+     disc with the build's orange ring and a chevron in it, carried as a
+     data-URI like --grain-tile: no request, no script, nothing to tear
+     down (G13). It is a TOKEN because a cursor is a thing the whole
+     build may need, not a rule belonging to the editorial set.
+
+     FLAGGED: the two colours are written out. A cursor image cannot
+     read a custom property, so #b3530e and #f3f7f3 are --orange and
+     --sea copied by hand, and they are the one pair in the build that
+     will not follow if the palette moves. 32px is the largest a cursor
+     is reliably honoured at, which is why the mark is a chevron and not
+     a word: "MORE" set in Jost is unreadable at this size. */
+  --cursor-more: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2232%22%20height%3D%2232%22%20viewBox%3D%220%200%2032%2032%22%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%2214%22%20fill%3D%22%23f3f7f3%22%20stroke%3D%22%23b3530e%22%20stroke-width%3D%221.6%22%2F%3E%3Cpath%20d%3D%22M13.6%2010.4%2019.2%2016l-5.6%205.6%22%20fill%3D%22none%22%20stroke%3D%22%23b3530e%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E") 16 16;
   --r-inner:  6px;
   --r-pill:  99px;
 

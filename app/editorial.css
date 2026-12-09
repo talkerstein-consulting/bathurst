@@ -1166,7 +1166,57 @@ a.ed-item:focus-visible .ed-hed {
    keyboard can reach and nothing is nested inside the headline. The button is
    a SIBLING of the item's parts and not a wrapper round them, because a
    heading is not phrasing content and is invalid inside a <button>. */
-.ed-item--opens { cursor: pointer; }
+/* THE CURSOR SAYS THERE IS MORE, and the plate shows it (client,
+   2026-12-08: "zoom in image here when hovered, change cursor to show
+   more", then "custom cursor"). It was `pointer`, which says "operable" and
+   nothing else — true of every link on the page.
+
+   IT IS DRAWN, NOT A KEYWORD. The first cut used `zoom-in`, the only stock
+   cursor that reads as "there is more of this" — and it was a claim about
+   what the press does: these open a case study, not a bigger copy of the
+   picture. `--cursor-more` (globals.css) is a chevron in a ring, which says
+   "open this" and promises nothing about magnification, and it is the mark
+   this build would draw anyway (D03). `pointer` stands behind it for any
+   browser that refuses the image, so the affordance is never lost. */
+.ed-item--opens { cursor: var(--cursor-more), pointer; }
+
+/* THE PLATE ENLARGES INSIDE ITS OWN BOX. `.ed-art` already clips and already
+   carries the radius, so the picture grows and the plate does not move — no
+   reflow, nothing beside it shifts, and the crop is what changes. It is on
+   `.ed-item--opens` and not on `.pj-card`, because this is what an item that
+   opens something DOES, in every module of the set and on every page that
+   uses one; a rule written on the projects band would be the same hover
+   invented a second time (D00.4).
+
+   ONE MOTION for it (D11): the tumble's own duration and the build's one
+   easing curve, which is what the CTA's label and stroke already use. */
+.ed-item--opens .ed-art :is(img, video) {
+  transition: transform var(--tumble) var(--ease);
+}
+/* HOVER IS GUARDED, because a touch screen has none and fakes one: a tap
+   leaves `:hover` stuck on the thing last tapped, so without this the
+   picture a reader opened would still be enlarged when the sheet closed and
+   stay that way until they tapped something else. Focus is NOT guarded — a
+   keyboard reaches these at any width. */
+@media (hover: hover) {
+  .ed-item--opens:hover .ed-art :is(img, video) { transform: scale(1.045); }
+}
+.ed-item--opens:has(.ed-open:focus-visible) .ed-art :is(img, video) {
+  transform: scale(1.045);
+}
+
+/* A plate that is a labelled empty box has nothing to enlarge, and a reader
+   who asked for less motion gets the still (D11). */
+@media (prefers-reduced-motion: reduce) {
+  .ed-item--opens .ed-art :is(img, video) { transition: none; }
+  .ed-item--opens:hover .ed-art :is(img, video),
+  .ed-item--opens:has(.ed-open:focus-visible) .ed-art :is(img, video) {
+    transform: none;
+  }
+}
+
+/* The hed's underline is the affordance a touch screen is left with, and it
+   was already there — nothing about it changed. */
 .ed-open {
   position: absolute;
   inset: 0;
@@ -1175,7 +1225,9 @@ a.ed-item:focus-visible .ed-hed {
   padding: 0;
   border: 0;
   background: none;
-  cursor: pointer;
+  /* inherit, not `pointer`: this button covers the whole item, so whatever
+     cursor the item is wearing has to survive it. */
+  cursor: inherit;
   border-radius: var(--r-art);
 }
 .ed-open:focus-visible {
