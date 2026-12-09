@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronLeft, ChevronRight, Lock, RotateCcw, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, RotateCcw, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -11,7 +11,6 @@ import {
   rankPriorities,
   type Answers,
   type Letter,
-  type Question,
 } from "@/lib/assessment";
 import { sendBooking } from "@/lib/book";
 import { ASSESS_OPEN } from "./assess-cta";
@@ -39,7 +38,9 @@ const BOARD_PALETTE = DITHER_PALETTE.slice(3);
  *                    the letter is the one orange word (the answer is
  *                    operable), and a chosen answer is the selection FILL
  *                    the calendar's days and times already use
- *   the lock         `Cta`. The chosen answer takes the check (D04 success)
+ *   the choice       the chosen answer takes the FILL and the check (D04
+ *                    success) the moment it is pressed, and its fact
+ *                    arrives under it. There is no second press.
  *   the lozenge      `Cta shape="lozenge"` — the show's panel, pointed at
  *                    both ends, keeping the build's sprouting outline
  *   the stage        the dither: the band's card is a dither container, and
@@ -56,7 +57,7 @@ const BOARD_PALETTE = DITHER_PALETTE.slice(3);
  *   the way on       the results' "Book a Consultation" goes to /book
  *
  * Every word on screen is the deck's (lib/assessment.ts). The few labels the
- * deck does not give — "Lock in my answer", "Next question", "Change it", the
+ * deck does not give — "Next question", "Change it", the
  * field names it lists, "See my recommendations", "Retake the assessment" —
  * are the controls' names, nothing more, and are flagged in CLAUDE.md.
  *
@@ -78,7 +79,6 @@ export function Assessment() {
   const [phase, setPhase] = useState<Phase>("question");
   const [step, setStep] = useState(0);
   const [picks, setPicks] = useState<Answers>({});
-  const [locked, setLocked] = useState<Partial<Record<Question["id"], boolean>>>({});
   const [send, setSend] = useState<Send>("idle");
   const root = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
@@ -87,7 +87,16 @@ export function Assessment() {
 
   const q = QUESTIONS[step];
   const pick = picks[q.id];
-  const isLocked = !!locked[q.id];
+  /* THE CHOICE IS THE REVEAL (client, 2026-12-09: "make the fact appear when
+     clicked, so no need to click lock then next. it is just next"). There
+     was a `locked` flag per question and a "Lock in my answer" control that
+     set it; the fact waited on that, and the SAME control then turned into
+     "Next question", so every question cost two presses in the same place.
+     Choosing is now the only thing that reveals, and the control under the
+     answers is only ever Next. This is also what the client's SECOND deck
+     said in the first place — "revealed upon selection" — which the brief's
+     "results arrive after them locking their answers" had overridden. */
+  const revealed = !!pick;
 
   /* A new screen takes focus on its own heading, so a keyboard or a screen
      reader starts where the eye does. Only after the reader moved — never on
@@ -150,16 +159,9 @@ export function Assessment() {
     setStep(s);
   };
 
-  /* Choosing another answer after locking UNLOCKS the question: the reveal
-     belonged to the old answer, and the new one has to be locked in to be
-     revealed. That is how the deck's "change your selected answer" and the
-     brief's "results after locking" are both kept. */
-  const choose = (l: Letter) => {
-    setPicks((p) => ({ ...p, [q.id]: l }));
-    setLocked((k) => ({ ...k, [q.id]: false }));
-  };
-
-  const lockIn = () => setLocked((k) => ({ ...k, [q.id]: true }));
+  /* Changing the answer swaps the fact under it; the deck's "change your
+     selected answer" costs nothing now that there is no lock to undo. */
+  const choose = (l: Letter) => setPicks((p) => ({ ...p, [q.id]: l }));
 
   const next = () => (step < N - 1 ? go("question", step + 1) : go("details"));
   const back = () => {
@@ -190,7 +192,6 @@ export function Assessment() {
 
   const restart = () => {
     setPicks({});
-    setLocked({});
     setSend("idle");
     go("question", 0);
   };
@@ -262,16 +263,15 @@ export function Assessment() {
                     label={`${a.letter}: ${a.label}`}
                     aria-pressed={on}
                     data-on={on || undefined}
-                    data-locked={(on && isLocked) || undefined}
                     onActivate={() => choose(a.letter)}
                   >
                     <span className="as-letter">{a.letter}:</span>
                     <span className="as-answer-t">{a.label}</span>
-                    {/* Always drawn, shown only when locked: the check's
-                        room is kept on every answer, so a lock never
-                        re-wraps a long label and moves the board. */}
+                    {/* Always drawn, shown only on the chosen one: the
+                        check's room is kept on every answer, so choosing
+                        never re-wraps a long label and moves the board. */}
                     <Check
-                      className={`glyph as-tick${on && isLocked ? " is-on" : ""}`}
+                      className={`glyph as-tick${on ? " is-on" : ""}`}
                       aria-hidden="true"
                     />
                   </Cta>
@@ -294,47 +294,41 @@ export function Assessment() {
             >
               <ChevronLeft className="glyph" aria-hidden="true" />
             </Cta>
-            {!isLocked ? (
-              <Cta
-                shape="lozenge"
-                className="as-go"
-                label="Lock in my answer"
-                disabled={!pick}
-                reason="Choose an answer first."
-                onActivate={lockIn}
-              >
-                <Lock className="glyph sm" aria-hidden="true" />
-                Lock in my answer
-              </Cta>
-            ) : (
-              <Cta
-                shape="lozenge"
-                className="as-go"
-                label={step < N - 1 ? "Next question" : "Continue"}
-                onActivate={next}
-              >
-                {step < N - 1 ? "Next question" : "Continue"}
-                <ChevronRight className="glyph" aria-hidden="true" />
-              </Cta>
-            )}
+            {/* ONE control. It is dead until an answer is chosen and says
+                why when pressed (D04), which is the step the lock used to
+                be — the reader still cannot leave a question unanswered. */}
+            <Cta
+              shape="lozenge"
+              className="as-go"
+              label={step < N - 1 ? "Next question" : "Continue"}
+              disabled={!pick}
+              reason="Choose an answer first."
+              onActivate={next}
+            >
+              {step < N - 1 ? "Next question" : "Continue"}
+              <ChevronRight className="glyph" aria-hidden="true" />
+            </Cta>
           </div>
           </div>
 
           {/* THE REVEAL. All four answers' reveals are laid in ONE cell,
               so the slot is always as tall as the tallest of them and
-              locking an answer moves nothing (client, 2026-12-09: "make the
-              layout so that it won't shift when answers are locked"). Only
-              the locked answer's is shown; the other three are hidden from
-              sight and from assistive tech, and mount no canvas. */}
+              CHOOSING an answer moves nothing (client, 2026-12-09: "make the
+              layout so that it won't shift when answers are locked"). That
+              rule is what lets the fact arrive on the click instead of on a
+              second press: the room for the tallest of the four was already
+              being held. Only the chosen answer's is shown; the other three
+              are hidden from sight and from assistive tech, and mount no
+              canvas. */}
           {/* The reveal and the controls are on PAPER: type and outlines
               in ink do not hold on the dither. */}
           {/* The paper is drawn only once something is on it, but its room
               is held from the start, so the sheet (centred in the window)
               never re-centres and nothing above it moves on a lock. */}
-          <Frame className={`as-paper${isLocked ? "" : " is-empty"}`}>
+          <Frame className={`as-paper${revealed ? "" : " is-empty"}`}>
           <div className="as-reveal-slot" aria-live="polite">
             {q.answers.map((a, n) => {
-              const shown = isLocked && pick === a.letter;
+              const shown = pick === a.letter;
               return (
                 <div
                   className={`as-reveal${shown ? " is-shown" : ""}`}
