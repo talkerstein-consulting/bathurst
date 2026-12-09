@@ -786,20 +786,16 @@ main > .sec { overflow-x: clip; }
 
 /* THE CALENDAR, IN OUR OWN TOKENS (components/tcg/booking.tsx).
 
-   NOTHING HERE IS A BOX. The month and the times are two columns with a
-   HAIRLINE down the gutter, which is the build's one way of saying "these
-   are two things" — the same device the credentials and the editorial split
-   already use. The provider's widget was a white card with its own radii on
-   this paper, and that is exactly what the system refuses.
+   IT READS DOWN THE PAGE, NOT ACROSS IT (client, 2026-12-08: "squares only,
+   make it sideways"). It was two columns — a month grid beside a scrolling
+   column of times — with a hairline between them. Now the days run SIDEWAYS
+   in one strip and the times sit under it across the whole width, which is
+   how every other run of pieces in this build is laid out, and which gives a
+   time twice the room it had in a 1fr column.
 
-   TWO COLUMNS, THE MONTH WIDER. 820 at the top end because a month grid and
-   a column of times need the width; under 760 they stack, month first.
-
-   THE ONLY ORANGE IS OPERABLE. A day with something free is ink and takes
-   the orange on hover, focus and when chosen; a day with nothing free is the
-   meta tint and takes no pointer. A chosen day or time is the one filled
-   thing on the page, and it is filled because it is a SELECTION, which is
-   state and not decoration. */
+   NOTHING IS ROUND. Days and times were pills and circles; they are SQUARES
+   and rectangles on the build's own radius now. "Every box has a radius" is
+   the rule, not "every box is a pill". */
 .bk {
   width: 100%;
   max-width: min(100%, 820px);
@@ -808,37 +804,14 @@ main > .sec { overflow-x: clip; }
   text-align: start;
 }
 
-.bk-cal {
-  display: grid;
-  /* minmax(0, …) on both: a grid holding a 7-track calendar and a scrolling
-     column sizes to max-content otherwise. Sixth time in this build. */
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-  gap: var(--s4);
-  align-items: start;
-}
-/* The hairline between the two, stopping short top and bottom so it never
-   crosses a rule of its own (the separator law). */
-.bk-times {
-  position: relative;
-  padding-inline-start: var(--s4);
-}
-.bk-times::before {
-  content: "";
-  position: absolute;
-  inset-block: var(--s1) var(--s1);
-  inset-inline-start: 0;
-  width: var(--hairline);
-  background: var(--steel-20);
-  filter: url(#grunge);
-}
-
 /* ---- the month ---- */
+/* No rule for the chevrons: they ARE the row's pair (Cta variant="icon"),
+   and the whole point of using it is that it already knows how to look. */
 .bk-nav {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--s2);
-  margin-bottom: var(--s3);
 }
 .bk h3.bk-month-name {
   font: 400 var(--t-h4)/1.1 var(--head);
@@ -846,35 +819,103 @@ main > .sec { overflow-x: clip; }
   margin: 0;
   max-width: none;
 }
-/* No rule for the chevrons: they ARE the row's pair (Cta variant="icon"),
-   and the whole point of using it is that it already knows how to look. */
 
-.bk-grid {
+/* ---- the days ---- */
+/* THE STRIP IS THE BUILD'S ROW, WITHOUT ITS DOTS. Same scroll container, same
+   sideways-only rule, same peek at the right edge — a card is never flush
+   with the end, so there is always something half-shown saying the run goes
+   on. It does NOT bleed to the window: this strip stands inside a column of
+   fields and a bled row would start somewhere the form does not. */
+.bk-strip {
+  display: flex;
+  gap: var(--s1);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x proximity;
+  /* Room for the focus ring, paid back so nothing in the page moves. */
+  padding: 3px 3px var(--s1);
+  margin: -3px -3px calc(var(--s1) * -1);
+  scrollbar-width: thin;
+}
+
+/* A DAY IS A SQUARE. It carries its weekday over its number, which is the
+   thing a circle could not do and the reason the shape changed: a reader
+   picking "the next day that works" is reading weekdays, not dates. */
+.bk-day {
+  flex: none;
+  width: 68px;
+  aspect-ratio: 1;
+  scroll-snap-align: start;
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-content: center;
+  justify-items: center;
   gap: 2px;
+  border-radius: var(--r-inner);
+  padding: 0;
 }
 .bk-dow {
   font: 600 var(--t-micro)/1 var(--body);
   letter-spacing: .08em;
   text-transform: uppercase;
-  color: var(--steel-70);
-  text-align: center;
-  padding-bottom: var(--s2);
 }
-.bk-pad { display: block; }
-/* A DAY AND A TIME ARE THE MAP'S CHIP (client, 2026-12-08: "get the
-   interaction design from the build"). `.bchip` in app/google-footprint.css
-   is the one selectable control this build already had, and these take its
-   behaviour exactly — written in this file's own tokens, because that file
-   still carries 319's names (--ink-20, --flame, --hair) and nothing new
-   should inherit them:
+.bk-num { font: 400 var(--t-h5)/1 var(--head); }
 
-     rest      hairline, the paper behind it, meta ink
+/* ---- the times ---- */
+/* UNDER THE STRIP, ACROSS THE WIDTH, AND GROUPED (client: "make the time
+   selector better"). A flat column of thirty near-identical pills had no
+   shape and no room; three named bands give the eye somewhere to land, and
+   the full width fits four or five to a row, so a day's times are one glance
+   instead of a scroll inside a 300px box. The inner scrollbar is gone with
+   it — a scroller inside a page that already scrolls is two scrollbars for
+   one list. */
+.bk-times {
+  display: grid;
+  gap: var(--s3);
+  padding-top: var(--s3);
+  border-top: var(--hairline) solid var(--steel-20);
+}
+.bk h3.bk-times-head {
+  font: 400 var(--t-h5)/1.2 var(--head);
+  margin: 0;
+  max-width: none;
+}
+.bk-band { display: grid; gap: var(--s2); }
+/* The band's name is a kicker, not a heading: it labels a run inside one
+   answer. Small caps and the meta tint, like every other kicker here. */
+.bk-band-name {
+  font: 600 var(--t-micro)/1 var(--body);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--steel-70);
+}
+.bk-slots {
+  list-style: none;
+  margin: 0;
+  padding: 3px;
+  margin-inline: -3px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: var(--s1);
+}
+.bk-slot {
+  width: 100%;
+  padding: var(--s2) var(--s1);
+  border-radius: var(--r-inner);
+  font: 400 var(--t-small)/1 var(--body);
+}
+
+/* ---- what a day and a time DO, which is the map chip's behaviour ---- */
+/* client, 2026-12-08: "get the interaction design from the build". `.bchip`
+   in app/google-footprint.css is the one selectable control this build
+   already had, and these take its behaviour exactly — written in this file's
+   own tokens, because that file still carries 319's names (--ink-20,
+   --flame, --hair) and nothing new should inherit them:
+
+     rest      hairline, the paper behind it, full ink
      hover     border and label to the accent
      focus     the same, plus the build's own ring (.float-field input:focus)
      chosen    FILLED with the accent, label flipped to paper — .bchip.is-on
-     dead      meta tint, no pointer, aria-disabled and a reason (D04)
+     dead      meta tint, no line, no pointer, aria-disabled (D04)
 
    One transition on the same three properties at the same .22s, so a day, a
    time and a map chip all move alike (D11). */
@@ -901,15 +942,7 @@ main > .sec { overflow-x: clip; }
   border-color: var(--orange);
   color: var(--sea);
 }
-
-.bk-day {
-  aspect-ratio: 1;
-  display: grid;
-  place-items: center;
-  border-radius: var(--r-pill);
-  font: 400 var(--t-small)/1 var(--body);
-}
-/* A day with nothing free keeps its place in the grid and in the tab order —
+/* A day with nothing free keeps its place in the strip and in the tab order —
    it is aria-disabled, not removed (D04) — and says so by going to the meta
    tint, losing its line and refusing the pointer. */
 .bk-day[aria-disabled="true"] {
@@ -917,45 +950,21 @@ main > .sec { overflow-x: clip; }
   border-color: transparent;
   cursor: default;
 }
-.bk-day[aria-disabled="true"]:hover { color: var(--steel-20); border-color: transparent; }
-
-/* ---- the times ---- */
-.bk h3.bk-times-head {
-  font: 400 var(--t-h5)/1.2 var(--head);
-  margin: 0 0 var(--s3);
-  max-width: none;
-}
-.bk-slots {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: var(--s1);
-  /* The column holds a day, not a month: it scrolls at its own height rather
-     than growing the band past the screen. */
-  max-height: 300px;
-  overflow-y: auto;
-}
-.bk-slot {
-  width: 100%;
-  padding: var(--s2);
-  border-radius: var(--r-pill);
-  font: 400 var(--t-small)/1 var(--body);
+.bk-day[aria-disabled="true"]:hover {
+  color: var(--steel-20);
+  border-color: transparent;
 }
 
 /* ---- the lines that are statements, not controls ---- */
 .bk-tz,
 .bk-state,
-.bk-out,
 .bk-chosen {
   font: 400 var(--t-small)/1.5 var(--body);
   color: var(--steel-70);
-  margin: var(--s2) 0 0;
+  margin: 0;
 }
 .bk-state--bad { color: var(--ink); }
-.bk-chosen { color: var(--ink); margin: 0; }
-.bk-out a,
-.bk-state a { color: var(--orange); }
+.bk-chosen { color: var(--ink); }
 
 /* ---- who is coming ---- */
 /* It appears only once a time is picked, so it is the last thing in the
@@ -968,24 +977,17 @@ main > .sec { overflow-x: clip; }
   max-width: var(--measure-head);
 }
 
-@media (max-width: 760px) {
-  /* One column, month first. The times column loses its rule and takes a
-     horizontal one instead — a boundary gets one device, and stacked that
-     device is a line across, not down. */
-  .bk-cal { grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
-  .bk-times { padding-inline-start: 0; padding-top: var(--s3); }
-  .bk-times::before {
-    inset-block: 0 auto;
-    inset-inline: var(--s1) var(--s1);
-    width: auto;
-    height: var(--hairline);
-  }
-  .bk-slots {
-    /* Two up on a phone: a single column of thirty times is a screen of
-       scrolling before the fields are even reachable. */
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    max-height: 220px;
-  }
+/* ---- the way out ---- */
+/* A Cta now, not a link (client: "change the open calendar button into
+   branded"). It is left on its own line under everything, which is what
+   makes it secondary without a second style. */
+.bk-out { margin: 0; }
+
+@media (max-width: 560px) {
+  /* The squares shrink rather than the strip wrapping: a wrapped strip is a
+     grid again, which is the thing this stopped being. */
+  .bk-day { width: 60px; }
+  .bk-slots { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
 }
 
 /* The way back (D06). Its own band so it is never mistaken for a second ask
