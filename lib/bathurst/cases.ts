@@ -316,6 +316,32 @@ const DECK: Record<string, string[]> = {
     "/clients/arianoir/deck-2.webp",
     "/clients/arianoir/deck-3.webp",
   ],
+  /* mockups/amazing-donuts (client, 2026-12-09: "I had lots of assets for
+     amazing donuts generated a while ago"). TWELVE were rendered, in two
+     rounds, and A2 is ALREADY this card's cover — checked, not assumed:
+     MSE 5.7 against public/projects/amazingdonuts.webp, the same picture
+     re-encoded. So eleven were going unused and three are taken, which is
+     the count every other deck shows and the row `.case-more` lays.
+
+     THE THREE ARE THREE KINDS OF WORK, not three of one: the CATALOGUE on a
+     laptop (R1), the shop's own claw machine with a product page on the
+     phone in front of it (B1), and the CHANUKAH campaign (C1) — a different
+     page of the site in each. The eight left are a second Purim set, more
+     claw-machine angles and the bundle pages; they are in 309 and one line
+     here puts any of them back.
+
+     NOT TAKEN, and it is a content call: round2 also holds TWO FILMS,
+     donuts-R7 and R8, each with its own poster. A film may lead a card here
+     only when the card's existing still is a FRAME of it, and neither is —
+     MSE 14724 and 14439 against this cover. Either could become the card's
+     film, but only by also becoming its cover, which would swap the box of
+     donuts for a laptop against the client's own "use lifestyle shots".
+     TODO(client): whether that trade is worth it. */
+  amazingdonuts: [
+    "/clients/amazingdonuts/deck-1.webp",
+    "/clients/amazingdonuts/deck-2.webp",
+    "/clients/amazingdonuts/deck-3.webp",
+  ],
 };
 
 /** Assemble one study, or null when there is no client by that id. */
