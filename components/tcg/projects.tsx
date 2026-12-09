@@ -1,7 +1,7 @@
 import { study, type CaseStudy } from "@/lib/bathurst/cases";
 import { ProjectsGrid } from "./projects-grid";
 import { Sig } from "./sig";
-import { BookCta } from "./book-cta";
+import { AssessCta } from "./assess-cta";
 
 /**
  * The projects — the band before the map.
@@ -112,7 +112,7 @@ export function Projects() {
               <p className="sec-lede">
                 From local shops to growing companies, see what we&rsquo;ve built for businesses across Toronto and beyond.
               </p>
-              <BookCta className="cta-inline" />
+              <AssessCta className="cta-inline" />
             </>
           }
         />

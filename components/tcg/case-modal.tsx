@@ -4,7 +4,7 @@ import Image from "next/image";
 import { Star, X } from "lucide-react";
 import { useEffect, useId, type CSSProperties, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
-import { BookCta } from "./book-cta";
+import { AssessCta } from "./assess-cta";
 import { Cta } from "./cta";
 import { DitherGround } from "./dither-ground";
 import { DITHER_PALETTE } from "./dither-palette";
@@ -65,7 +65,7 @@ export function CaseModal({ c, onClose }: { c: CaseStudy; onClose: () => void })
        Escape from a `window` listener, which runs after this one on the same
        press. Without the guard one press both folded the form and took the
        case study out from under it. */
-    const asking = () => !!document.querySelector(".book-fields.is-open");
+    const asking = () => !!document.querySelector(".book-fields.is-open, .as-modal");
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !asking()) onClose();
     };
@@ -119,7 +119,7 @@ export function CaseModal({ c, onClose }: { c: CaseStudy; onClose: () => void })
          `pointer-events: none`, so a press meant for it would otherwise fall
          through to this ground and close the study under the open form. */
       onPointerDown={() => {
-        if (!document.querySelector(".book-fields.is-open")) onClose();
+        if (!document.querySelector(".book-fields.is-open, .as-modal")) onClose();
       }}
     >
       {/* D06: a visible, working close — FIXED to the window, not to the
@@ -160,7 +160,7 @@ export function CaseModal({ c, onClose }: { c: CaseStudy; onClose: () => void })
                 What we built for {c.name} — case notes to come
               </p>
             )}
-            <BookCta className="case-ask" />
+            <AssessCta className="case-ask" />
           </div>
 
           <dl className="case-facts">
@@ -306,7 +306,7 @@ export function CaseModal({ c, onClose }: { c: CaseStudy; onClose: () => void })
 
         <div className="case-foot">
           <p>Your business, built the same way.</p>
-          <BookCta className="case-ask" />
+          <AssessCta className="case-ask" />
         </div>
       </Frame>
     </div>,

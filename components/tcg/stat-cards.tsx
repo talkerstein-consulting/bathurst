@@ -58,22 +58,41 @@ export function StatCards({ claim, live = true }: { claim: number; live?: boolea
                 {s.source}
               </span>
             </span>
-            <span className="stat-fig">
-              {live && (
-                <span className="stat-crop" style={crop(claim * 2 + n + 1)}>
-                <DitherGround
-                  palette={TILE_PALETTE}
-                  pixelSize={1}
-                  colorNum={4}
-                  waveFrequency={0.35}
-                />
-                </span>
-              )}
-              <b>{s.figure}</b>
-            </span>
+            <StatFig figure={s.figure} seed={claim * 2 + n + 1} live={live} />
           </li>
         );
       })}
     </ul>
+  );
+}
+
+/**
+ * The figure's tile on its own: the dither patch and the figure on it. ONE
+ * tile for every statistic in the build — the stage's pairs above, and the
+ * assessment's reveal (./assessment.tsx). `seed` picks the patch of the wave.
+ */
+export function StatFig({
+  figure,
+  seed,
+  live = true,
+}: {
+  figure: string;
+  seed: number;
+  live?: boolean;
+}) {
+  return (
+    <span className="stat-fig">
+      {live && (
+        <span className="stat-crop" style={crop(seed)}>
+          <DitherGround
+            palette={TILE_PALETTE}
+            pixelSize={1}
+            colorNum={4}
+            waveFrequency={0.35}
+          />
+        </span>
+      )}
+      <b>{figure}</b>
+    </span>
   );
 }

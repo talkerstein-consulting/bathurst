@@ -111,6 +111,14 @@ export type Booking = {
    * time; the workflow on the other end decides what to do with it.
    */
   slot?: string;
+  /** The business's name. Only the assessment asks for it. */
+  business?: string;
+  /**
+   * The assessment's four locked answers, question id → letter
+   * (lib/assessment.ts). Present only when the lead came from the assessment,
+   * which is how the workflow tells that lead from the others.
+   */
+  assessment?: Record<string, string>;
 };
 
 /**
@@ -155,8 +163,14 @@ export async function sendBooking(booking: Booking): Promise<void> {
             calendarId: BOOKING_CALENDAR,
           }
         : {}),
+      ...(booking.business ? { business: booking.business } : {}),
+      ...(booking.assessment ? { assessment: booking.assessment } : {}),
       timezone: BOOKING_TZ,
-      kind: booking.slot ? "appointment" : "lead",
+      kind: booking.slot
+        ? "appointment"
+        : booking.assessment
+          ? "assessment"
+          : "lead",
       source: "bathurst.vercel.app",
     }),
   });

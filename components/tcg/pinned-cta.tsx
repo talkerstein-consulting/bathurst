@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BookCta } from "./book-cta";
+import { AssessCta } from "./assess-cta";
 
 /**
  * THE PINNED ASK — phones only (app/globals.css, "the pinned ask").
@@ -22,6 +22,8 @@ export function PinnedCta() {
   useEffect(() => {
     const targets = [
       document.querySelector(".sec--ask"),
+      /* The assessment band carries the same ask in its own card. */
+      document.querySelector(".as-card"),
       document.querySelector("footer"),
     ].filter((el): el is Element => !!el);
     if (!targets.length) return;
@@ -39,7 +41,7 @@ export function PinnedCta() {
 
   return (
     <div className={`pin-cta${away ? " is-away" : ""}`} aria-hidden={away || undefined}>
-      <BookCta tabIndex={away ? -1 : undefined} />
+      <AssessCta tabIndex={away ? -1 : undefined} />
     </div>
   );
 }

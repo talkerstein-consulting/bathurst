@@ -564,6 +564,12 @@ body:has([data-nohero]) { --hero-p: 1; }
   stroke-dashoffset: calc(-1 * var(--from));
 }
 .sprout:focus-visible { outline: none; }
+/* THE LOZENGE (components/tcg/sprout.ts): the box is transparent and the
+   shape carries the ground, under the strokes and under the label. Its
+   joins are rounded — the shape's radius. */
+.sprout.lozenge { background: transparent; }
+.sprout > .stroke .fill { fill: var(--btn-fill, transparent); stroke: none; }
+.sprout.lozenge > .stroke path { stroke-linejoin: round; }
 
 /* every CTA is an outline */
 .btn {

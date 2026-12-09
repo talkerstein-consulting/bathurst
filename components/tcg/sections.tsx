@@ -1,4 +1,4 @@
-import { BookCta } from "./book-cta";
+import { AssessCta } from "./assess-cta";
 import { Sig } from "./sig";
 import { Row } from "./row";
 import { Frame } from "./frame";
@@ -7,6 +7,7 @@ import { Ground } from "./ground";
 import { BathurstMap } from "@/components/bathurst/GoogleFootprint";
 import { Projects } from "./projects";
 import { IncUi, type IncId } from "./inc-ui";
+import { Assessment } from "./assessment";
 
 /**
  * WIREFRAME — sections 03 to 07 of the outline.
@@ -71,7 +72,7 @@ export function Sections() {
                 <p className="sec-lede">
                   From getting discovered to winning more customers, everything is set up and ready for your business.
                 </p>
-                <BookCta className="cta-inline" />
+                <AssessCta className="cta-inline" />
               </div>
             }
           >
@@ -97,6 +98,17 @@ export function Sections() {
           {/* BELOW THE CARDS (client, 2026-12-06), so it reads after the row
               rather than against the heading. */}
           <Sig text="Everything Starts Somewhere" className="sig--inc" />
+        </div>
+      </section>
+
+      {/* ===================================== business growth assessment === */}
+      {/* The client's assessment deck (2026-12-09), under the inclusions:
+          what we set up, then where the reader's own business stands. Its
+          heading is the deck's intro headline and stays up through every
+          screen; ./assessment.tsx is the rest. */}
+      <section className="sec sec--assess" id="assessment" aria-labelledby="as-h">
+        <div className="sec-in sec-in--centre">
+              <Assessment />
         </div>
       </section>
 
@@ -172,7 +184,7 @@ export function Sections() {
               <p className="sec-lede">
                 Build a stronger digital presence, reach beyond your regular customers, and give more people a reason to choose your business.
               </p>
-              <BookCta />
+              <AssessCta />
               {/* BELOW THE CTA and CROPPED BY THE ENVELOPE (client,
                   2026-12-06): it lives inside the postcard's sheet, which
                   clips, so the phrase runs out under the airmail border and

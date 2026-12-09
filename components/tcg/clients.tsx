@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { TESTIMONIALS } from "@/lib/testimonials";
 import { CardClip } from "./card-clip";
 import { Cta } from "./cta";
-import { BookCta } from "./book-cta";
+import { AssessCta } from "./assess-cta";
 import { EdRail } from "./editorial";
 import { Collectible } from "./collectible";
 
@@ -94,7 +94,7 @@ export function Clients({ ask = true }: { ask?: boolean } = {}) {
                 one screen, one of which does not work. A prop rather than a
                 rule in app/sections.css, because a page may not restyle a
                 shared component (one source per style). */}
-            {ask && <BookCta className="cl-ask cta-inline" />}
+            {ask && <AssessCta className="cl-ask cta-inline" />}
           </div>
         }
       >

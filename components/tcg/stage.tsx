@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BookCta } from "./book-cta";
+import { AssessCta } from "./assess-cta";
 import { Credentials } from "./credentials";
 import { HeroFilm } from "./hero-film";
 import { Sig } from "./sig";
@@ -296,7 +296,7 @@ export function Stage() {
       <p className="stage-lede">
         Bring your business online with a digital storefront that showcases what you offer, helps customers find you, and makes it easier to do business with you.
       </p>
-      <BookCta className="cta-inline" />
+      <AssessCta className="cta-inline" />
       <Credentials />
       {/* NO SIGNATURE HERE (client, 2026-12-06). Every other band carries
           one under its middle axis; the hero's column runs h1 → lede → ask
@@ -309,7 +309,7 @@ export function Stage() {
      claim: it says the same thing whichever claim is up, and three stacked
      copies of it would be three tab stops for one action. */
   const ask = (
-    <BookCta className="stage-ask cta-inline" />
+    <AssessCta className="stage-ask cta-inline" />
   );
 
   /* ---------------------------------------------------- reduced motion --- */

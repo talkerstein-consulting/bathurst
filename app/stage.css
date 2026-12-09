@@ -612,6 +612,26 @@
     margin-top: calc(var(--bar-open) + var(--topbar-pages-h));
   }
   .stage--still .stage-grid:not(:first-child) .stage-film { margin-top: 0; }
+
+  /* THE H1 IS ABOVE THE FOLD on a phone (client, 2026-12-09). It sat at
+     703-776 in an 812 screen with the pinned ask from 748: half of it under
+     the button. Two moves, both on the FIRST block only:
+     · the 32 + 48 + 48px between the picture and the heading is one --s3;
+     · the picture is 3:4 only while that leaves room for the bar, the
+       heading (--s7 holds its two lines) and the pinned ask under it. On a
+       shorter screen it is cropped shorter rather than pushing the heading
+       down — object-fit already covers. */
+  .stage--still .stage-grid:first-child { row-gap: 0; }
+  .stage--still .stage-grid:first-child .stage-art { padding-bottom: 0; }
+  .stage--still .stage-grid:first-child .stage-copy { padding-top: var(--s3); }
+  .stage--still .stage-grid:first-child .stage-film {
+    aspect-ratio: auto;
+    height: min(
+      calc((100vw - 2 * var(--gut)) * 4 / 3),
+      calc(100svh - var(--bar-open) - var(--topbar-pages-h) - var(--s4)
+        - var(--s3) - var(--s7) - var(--pin-h))
+    );
+  }
 }
 
 .stage--still h2 {

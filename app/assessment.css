@@ -1,0 +1,450 @@
+/* ===========================================================================
+   THE BUSINESS GROWTH ASSESSMENT — components/tcg/assessment.tsx.
+
+   After the quiz-show's question screen, in this build's parts and tokens
+   only. The show's devices, and what each one became:
+
+     a lozenge for the question   the double-stroke Frame
+     four lozenges, A to D        four Cta, the build's one control
+     the lines running through    a HAIRLINE out to both edges of the screen,
+                                  masked by the paper of whatever stands on
+                                  it — the device the map's legend uses
+     the gold "final answer"      the selection FILL the calendar's days and
+                                  times use (app/sections.css, `.bk [data-on]`)
+     the show's blue stage        the build's dither, full bleed, behind the
+                                  question and the answers
+     a pointed panel              `Cta shape="lozenge"`, the outline kept
+     the pause before the reveal  one --cta-draw of stillness, then the rise
+
+   The navy-and-gold stays on the show: the stage is the dither, which is a
+   patterned picture and not a colour block; the lozenge's joins are rounded,
+   which is its radius; and orange marks operable things only — the answer
+   letters, because the answers ARE operable.
+   ========================================================================= */
+
+.as {
+  /* Two measures and a gutter: the answers run two up, each a heading's
+     measure wide. */
+  width: 100%;
+  max-width: calc(2 * var(--measure-head) + var(--s4));
+  margin-inline: auto;
+  display: grid;
+  gap: var(--s4);
+  grid-template-columns: minmax(0, 1fr);
+  text-align: left;
+  /* The running lines are drawn under everything in here, never under the
+     band's own paper. */
+  isolation: isolate;
+}
+
+/* ------------------------------------------------ the card in the band --- */
+/* The questionnaire's DITHER CONTAINER (client, 2026-12-09: "enclose the
+   questionnaire in its dither container"). A box with the frame's radius,
+   the dither as its picture, and the intro on a paper Frame in the middle of
+   it, so every word stays on paper. */
+.as-card {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  max-width: calc(2 * var(--measure-head) + var(--s4));
+  margin-inline: auto;
+  display: grid;
+  place-items: center;
+  padding: var(--s6) var(--s5);
+  border-radius: var(--r-frame);
+  overflow: hidden;
+}
+.as-ground {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--steel); /* under the canvas until it draws (D07) */
+}
+.as-ground .dither-wait,
+.as-modal-ground .dither-wait { background: transparent; }
+.as-intro {
+  width: 100%;
+  max-width: var(--measure-head);
+  padding: var(--s4) var(--s5);
+  display: grid;
+  gap: var(--s3);
+  justify-items: center;
+  text-align: center;
+}
+.as-intro .sec-lede { margin: 0; }
+.sec .as-intro h2.as-card-h { margin: 0; max-width: none; text-align: center; text-wrap: balance; }
+.as-meta {
+  margin: 0;
+  font: 400 var(--t-small)/1.5 var(--body);
+  color: var(--steel-70);
+}
+
+.as-play {
+  display: grid;
+  gap: var(--s3);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* ------------------------------------------------------- the lines ---- */
+/* Each line runs the whole window at the middle of what stands on it, and is
+   clipped at the screen by `main > .sec { overflow-x: clip }`. */
+.as-line {
+  position: relative;
+  display: grid;
+}
+.as-line::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: calc(50% - 50vw);
+  width: 100vw;
+  border-top: var(--hairline) solid var(--sea-45);
+  filter: url(#grunge);
+  z-index: 0;
+}
+.as-line > * { position: relative; z-index: 1; }
+
+/* ---------------------------------------------------------- question --- */
+.as-question {
+  padding: var(--s3) var(--s4);
+  text-align: center;
+  display: grid;
+  gap: var(--s1);
+}
+.as-kicker {
+  margin: 0;
+  font: 600 var(--t-micro)/1.2 var(--body);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--steel-70);
+}
+.as-question h3,
+.as-end-h {
+  margin: 0;
+  font: 700 var(--t-h4)/1.2 var(--head);
+  letter-spacing: var(--track-head);
+  color: var(--steel);
+  text-wrap: balance;
+}
+.as-question h3:focus,
+.as-end-h:focus { outline: none; }
+
+/* ----------------------------------------------------------- answers --- */
+.as-answers {
+  list-style: none;
+  margin: 0 calc(-1 * var(--outer-stroke));
+  /* Room for the sprouting stroke, which paints outside the box. */
+  padding: var(--outer-stroke);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s2) var(--s4);
+}
+.as .as-answer {
+  justify-content: flex-start;
+  padding: var(--s2) var(--s3);
+  /* Paper, so the running line stops at the answer's edge as it does at the
+     legend's. The lozenge carries it (`--btn-fill`, drawn in the SVG), so
+     the paper stops at the points and not at a square box. The extra side
+     padding keeps the label clear of the points. */
+  --btn-fill: var(--sea);
+  padding-inline: var(--s5);
+  text-align: left;
+}
+.as-letter {
+  color: var(--orange);
+  font-weight: 600;
+}
+.as-tick { margin-left: auto; visibility: hidden; }
+.as-tick.is-on { visibility: visible; }
+
+/* CHOSEN IS THE FILL — the calendar's `[data-on]`, the same three lines:
+   the accent fill, paper type, and --ink to paper so the sprouting stroke
+   stays legible on it. Locked adds only the check. */
+.as .as-answer[data-on] {
+  --btn-fill: var(--orange);
+  --ink: var(--sea);
+  color: var(--sea);
+}
+.as .as-answer[data-on] .as-letter { color: var(--sea); }
+
+/* --------------------------------------------------------------- board --- */
+/* The question and the answers, standing on the sheet's own dither. */
+.as-board {
+  position: relative;
+  display: grid;
+  gap: var(--s3);
+  padding-block: var(--s2);
+}
+
+/* ------------------------------------------------------------ the sheet --- */
+/* THE QUESTIONNAIRE IS A FULL-SCREEN SHEET (client, 2026-12-09: "when
+   clicked, make the questionnaire a full size modal"). The whole window is
+   the dither; the sheet scrolls, the ground does not. Over the bar (140) and
+   the ask's layer (150), under the grain (200). */
+.as-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 160;
+  isolation: isolate;
+  overflow-y: auto;
+  overflow-x: clip;
+  overscroll-behavior: contain;
+  display: grid;
+  padding:
+    var(--s6)
+    max(var(--gut), env(safe-area-inset-right, 0px))
+    var(--s6)
+    max(var(--gut), env(safe-area-inset-left, 0px));
+}
+.as-modal-ground {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--steel);
+}
+/* Centred in the window (client, 2026-12-09: "center the content in the
+   modal"). Auto margins, not align-content: when a step is taller than the
+   window (the results on a phone) it starts at the top and scrolls instead of
+   being cut off above it. */
+.as-modal .as { align-content: start; margin-block: auto; }
+/* The heading is the one thing set straight on the dither: paper on the
+   palette's darker steps. */
+.as-modal-h {
+  margin: 0;
+  font: 700 var(--t-h2)/1.06 var(--head);
+  letter-spacing: var(--track-head);
+  color: var(--sea);
+  text-align: center;
+  text-wrap: balance;
+}
+/* The way out (D06), fixed on the window's corner: a bare white X on the
+   dither — no border, no fill (client, 2026-12-09). The hit area stays the
+   icon button's size; focus draws a paper ring. */
+.as-modal > .as-close {
+  position: fixed;
+  top: var(--s3);
+  right: var(--s3);
+  z-index: 2;
+  width: var(--icon-btn);
+  height: var(--icon-btn);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sea);
+  cursor: pointer;
+  border-radius: var(--r-inner);
+}
+.as-modal > .as-close svg { width: 28px; height: 28px; stroke-width: 1.75; }
+.as-modal > .as-close:focus-visible { outline: 2px solid var(--sea); outline-offset: 2px; }
+/* The reveal, the controls, the details and the results: on paper. */
+.as-paper {
+  padding: var(--s3) var(--s4);
+  display: grid;
+  gap: var(--s3);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .as-modal { animation: as-in var(--cta-draw) var(--ease-out) both; }
+}
+@keyframes as-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* ------------------------------------------------------------ reveal --- */
+/* One cell, four reveals in it: the slot is the tallest one's height before
+   anything is locked, so locking moves nothing. */
+.as-reveal-slot { display: grid; }
+.as-reveal {
+  grid-area: 1 / 1;
+  display: grid;
+  gap: var(--s2);
+  align-content: start;
+  visibility: hidden;
+}
+.as-reveal.is-shown { visibility: visible; }
+.as-reveal .as-stat {
+  max-width: none;
+  /* No hairline over it (client, 2026-12-09): the paper's own frame is
+     the boundary, and a boundary gets one device. */
+  border-top: 0;
+  padding-top: 0;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+}
+.as-reveal .stat-label { font-size: var(--t-h5); }
+.as-insight {
+  margin: 0;
+  font: 400 var(--t-lede)/1.55 var(--body);
+  color: var(--steel-70);
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* The show's pause: the lock holds for one --cta-draw, then the answer
+     rises in. The figure's tile rises with it. */
+  .as-reveal.is-shown {
+    animation: as-rise var(--cta-draw) var(--ease-out) var(--cta-draw) both;
+  }
+}
+@keyframes as-rise {
+  from { opacity: 0; transform: translateY(var(--s2)); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* --------------------------------------------------- no tumble here --- */
+/* The labels in here do not tumble on hover (client, 2026-12-09: "don't
+   wiggle the text on hover"): the twin is not drawn and the label stays put.
+   The outline still sprouts and the type still takes the accent, so hover
+   and focus are still shown. Scoped to the assessment; every other CTA in
+   the build keeps its tumble. It also lets a long answer WRAP, which a
+   tumbling label (`white-space: pre`, clipped) cannot. */
+.as .label { clip-path: none; white-space: normal; flex: 1 1 auto; min-width: 0; }
+.as .label > span + span { display: none; }
+.as .on .label > span:first-child { transform: none; opacity: 1; }
+.as .btn:not(.as-answer) .label { flex: 0 1 auto; }
+.as .label > span:first-child { transition: none; }
+/* Every label line is a glyph tall, with or without its glyph: the check a
+   locked answer takes, and the chevron "Next" carries where "Lock in" has a
+   smaller lock, were each adding 2-4px and moving everything under them. */
+.as .label > span { min-height: 18px; }
+
+/* ----------------------------------------------------------- actions --- */
+.as-act {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+}
+/* A disabled control's reason takes its own line under the pair. */
+.as-act > .why { flex-basis: 100%; justify-content: center; margin: 0; }
+
+/* On the board: the two controls are the answers' own pointed panel, paper
+   on the dither. The reason a dead one gives hangs UNDER the pair without
+   taking room (the sheet is centred, so a new line would re-centre it and
+   move the board), and is paper — orange on the dither fails AA. */
+/* THE MAIN CONTROL STANDS ON THE BOARD'S AXIS (client, 2026-12-09: "it's
+   wonky"). Centred as a PAIR, "Lock in my answer" sat 50px right of the
+   centre line every answer and the question are hung on. Back is taken out
+   goes in the left track of a 1fr / auto / 1fr grid, so only the main
+   control is centred, whatever its label. */
+.as .as-act--board {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  column-gap: var(--s2);
+}
+.as-act--board > .as-back { grid-column: 1; justify-self: end; }
+.as-act--board > .as-go { grid-column: 2; }
+.as .as-act--board .btn { --btn-fill: var(--sea); padding-inline: var(--s5); }
+.as .as-act--board .as-back { padding-inline: var(--s4); }
+.as-act--board > .why {
+  position: absolute;
+  top: calc(100% + var(--s1));
+  left: 0;
+  right: 0;
+  color: var(--sea);
+}
+/* Disabled on the dither: the paper stays paper, only the type and stroke
+   are dimmed by the control itself. */
+.as-paper.is-empty { visibility: hidden; }
+
+/* -------------------------------------------------- details, results --- */
+.as-end {
+  justify-items: center;
+  text-align: center;
+}
+.as-form,
+.as-results {
+  width: 100%;
+  max-width: var(--measure-head);
+  display: grid;
+  gap: var(--s2);
+  text-align: left;
+}
+.as-results { gap: var(--s3); justify-items: start; }
+.as-results .sec-lede { margin: 0; }
+.as-pri-h {
+  margin: 0;
+  font: 600 var(--t-micro)/1.2 var(--body);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--steel-70);
+}
+.as-pri {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  display: grid;
+}
+.as-pri li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--s2);
+  align-items: baseline;
+  padding-block: var(--s1);
+  border-top: var(--hairline) solid var(--steel-20);
+  font: 400 var(--t-body)/1.4 var(--head);
+  color: var(--steel);
+}
+.as-pri li:first-child { border-top: var(--rule-mod) solid var(--steel); }
+.as-core {
+  margin: 0;
+  font: 400 var(--t-h5)/1.35 var(--head);
+  font-style: italic;
+  color: var(--steel);
+}
+.as-state {
+  margin: 0;
+  font: 400 var(--t-small)/1.5 var(--body);
+  color: var(--steel);
+}
+
+/* ------------------------------------------------------------- phone --- */
+@media (max-width: 900px) {
+  .as { gap: var(--s3); }
+  .as-answers { grid-template-columns: minmax(0, 1fr); gap: var(--s1); }
+  /* One column of answers: the line runs through each one. */
+  .as .as-answer { padding: var(--s2) var(--s4); }
+  .as-board { gap: var(--s2); }
+  .as-card { padding: var(--s4) var(--s2); }
+  .as-intro { padding: var(--s3); }
+  .as-paper { padding: var(--s2); }
+  /* Back and "Lock in my answer" on ONE row at 375, or the row wraps while
+     unlocked and unwraps on "Next", moving the stats under it. */
+  .as .as-act--board .btn { padding-inline: var(--s3); }
+  /* Too narrow to hang Back off a centred control: Back takes the answers'
+     left edge and the main control fills the rest of the row (D04). */
+  .as .as-act--board { grid-template-columns: auto minmax(0, 1fr); }
+  .as-act--board > .as-go { grid-column: 2; width: 100%; }
+  .as .as-act--board .as-back { padding-inline: var(--s3); flex: none; }
+  .as-modal { padding-top: calc(var(--s3) + var(--icon-btn) + var(--s2)); }
+  .as-question { padding: var(--s2); }
+}
+
+/* ------------------------------------------------- the rotating meta --- */
+/* "Free assessment · 2 minutes · Personalized recommendations", one phrase
+   at a time (client, 2026-12-09). All three share ONE grid cell, so the line
+   is the widest phrase's size from the start and nothing moves. Each holds
+   for 2s of a 7.5s cycle and slides up — the label tumble's own direction
+   and easing (D11). */
+.as-rotate { display: grid; overflow: hidden; }
+.as-rotate > .as-rotate-all,
+.as-rotate > .as-rotate-i { grid-area: 1 / 1; }
+.as-rotate > .as-rotate-i { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .as-rotate > .as-rotate-all { visibility: hidden; height: 0; }
+  .as-rotate > .as-rotate-i {
+    display: block;
+    opacity: 0;
+    transform: translateY(100%);
+    animation: as-rotate 7.5s var(--ease) infinite both;
+    animation-delay: calc(var(--i) * 2.5s);
+  }
+}
+@keyframes as-rotate {
+  0%        { opacity: 0; transform: translateY(100%); }
+  6%, 30%   { opacity: 1; transform: translateY(0); }
+  36%, 100% { opacity: 0; transform: translateY(-100%); }
+}

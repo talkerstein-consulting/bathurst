@@ -1,7 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
-import { CalendarDays } from "lucide-react";
-import { Cta } from "./cta";
+import { ClipboardCheck } from "lucide-react";
+import { AssessCta } from "./assess-cta";
+import { INTRO } from "@/lib/assessment";
 import { MapleLeaf } from "./maple";
 import { NAV } from "./nav-data";
 import { HeroProgress } from "./hero-progress";
@@ -30,13 +31,9 @@ import { HeroProgress } from "./hero-progress";
  * that have no scroll timeline; everywhere else it does nothing.
  */
 export function TopBar({
-  bookHref = "/book",
   away,
   book = true,
 }: {
-  /** Where the appointment control goes. A page that holds the booking itself
-   *  points this at its own stage instead of the /book route. */
-  bookHref?: string;
   /**
    * THE BAR IS STANDING ON A PAGE THAT IS NOT THE HOME PAGE.
    *
@@ -109,19 +106,16 @@ export function TopBar({
         {/* The slot stays in the grid when the button does not, so the
             wordmark keeps its place on the bar's middle axis. */}
         <div className="topbar-r">
+          {/* The bar's ask is the page's one ask (client, 2026-12-09:
+              "make all booking buttons change into Assess My Business"). */}
           {book && (
-            <Cta
-              as="a"
-              href={bookHref}
-              label="Book a Consultation"
-              className="topbar-book"
-            >
-              <CalendarDays
+            <AssessCta className="topbar-book">
+              <ClipboardCheck
                 className="glyph topbar-book-icon"
                 aria-hidden="true"
               />
-              <span className="topbar-book-label">Book a Consultation</span>
-            </Cta>
+              <span className="topbar-book-label">{INTRO.cta}</span>
+            </AssessCta>
           )}
         </div>
       </div>

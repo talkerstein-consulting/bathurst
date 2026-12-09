@@ -9,6 +9,7 @@ import "./stage.css";
 import "./sections.css";
 import "./clients.css";
 import "./footer.css";
+import "./assessment.css";
 
 /**
  * The home page.

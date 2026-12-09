@@ -1,0 +1,469 @@
+"use client";
+
+import { Check, ChevronLeft, ChevronRight, Lock, RotateCcw, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { createPortal } from "react-dom";
+import {
+  CORE,
+  INTRO,
+  QUESTIONS,
+  RESULTS,
+  rankPriorities,
+  type Answers,
+  type Letter,
+  type Question,
+} from "@/lib/assessment";
+import { sendBooking } from "@/lib/book";
+import { ASSESS_OPEN } from "./assess-cta";
+import { Cta } from "./cta";
+import { Frame } from "./frame";
+import { StatFig } from "./stat-cards";
+import { DitherGround } from "./dither-ground";
+import { DITHER_PALETTE } from "./dither-palette";
+
+/* The show's stage, in THE palette's three darkest steps, so paper type on
+it holds (the lightest of the three, #4C6C94, carries paper at better than
+4.5:1) and the paper lozenges stand out the way the show's panels do on its
+navy. */
+const BOARD_PALETTE = DITHER_PALETTE.slice(3);
+
+/**
+ * THE BUSINESS GROWTH ASSESSMENT (client deck, 2026-12-09), set after the
+ * quiz-show's question screen — a question on a line, four answers A to D on
+ * the lines under it, and nothing revealed until the answer is LOCKED IN —
+ * drawn entirely in this build's own parts:
+ *
+ *   the question     `Frame`, the build's double stroke, standing on a
+ *                    hairline that runs out to the screen's edges either side
+ *   the answers      `Cta` each, the build's one control, on the same lines;
+ *                    the letter is the one orange word (the answer is
+ *                    operable), and a chosen answer is the selection FILL
+ *                    the calendar's days and times already use
+ *   the lock         `Cta`. The chosen answer takes the check (D04 success)
+ *   the lozenge      `Cta shape="lozenge"` — the show's panel, pointed at
+ *                    both ends, keeping the build's sprouting outline
+ *   the stage        the dither: the band's card is a dither container, and
+ *                    the questionnaire itself opens as a FULL-SCREEN SHEET
+ *                    on the same ground (client, 2026-12-09: "enclose the
+ *                    questionnaire in its dither container. When clicked,
+ *                    make the questionnaire a full size modal")
+ *   the reveal       the stage's own stat tile (`StatFig`), figure on the
+ *                    dither, the sentence and its source beside it, then the
+ *                    insight
+ *   the details      `.float-field`, the morphing ask's own fields
+ *   the opener       every "Assess My Business" on the page (./assess-cta.tsx)
+ *                    fires ASSESS_OPEN; this listens and opens the sheet
+ *   the way on       the results' "Book a Consultation" goes to /book
+ *
+ * Every word on screen is the deck's (lib/assessment.ts). The few labels the
+ * deck does not give — "Lock in my answer", "Next question", "Change it", the
+ * field names it lists, "See my recommendations", "Retake the assessment" —
+ * are the controls' names, nothing more, and are flagged in CLAUDE.md.
+ *
+ * Nothing about the reader is claimed: the result is the deck's headline,
+ * description and four priorities, ORDERED by the four answers
+ * (`rankPriorities`). Sending is the build's one seam, `sendBooking`; it
+ * refuses with no webhook set, and the results then say plainly that nothing
+ * was sent (G23).
+ */
+
+type Phase = "question" | "details" | "results";
+type Send = "idle" | "sending" | "sent" | "failed";
+
+const N = QUESTIONS.length;
+const pad = (n: number) => String(n).padStart(2, "0");
+
+export function Assessment() {
+  const [open, setOpen] = useState(false);
+  const [phase, setPhase] = useState<Phase>("question");
+  const [step, setStep] = useState(0);
+  const [picks, setPicks] = useState<Answers>({});
+  const [locked, setLocked] = useState<Partial<Record<Question["id"], boolean>>>({});
+  const [send, setSend] = useState<Send>("idle");
+  const root = useRef<HTMLDivElement>(null);
+  const sheet = useRef<HTMLDivElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  const focusOnChange = useRef(false);
+
+  const q = QUESTIONS[step];
+  const pick = picks[q.id];
+  const isLocked = !!locked[q.id];
+
+  /* A new screen takes focus on its own heading, so a keyboard or a screen
+     reader starts where the eye does. Only after the reader moved — never on
+     first paint, which would pull the page down to this band. */
+  useEffect(() => {
+    if (!open || !focusOnChange.current) return;
+    focusOnChange.current = false;
+    sheet.current?.scrollTo({ top: 0 });
+    root.current
+      ?.querySelector<HTMLElement>("[data-focus]")
+      ?.focus({ preventScroll: true });
+  }, [open, phase, step]);
+
+  /* ---------------------------------------------------------- the sheet --
+     Opened by this band's own button or by ANY "Assess My Business" on the
+     page (ASSESS_OPEN). Reopened, it carries on where the reader left it. */
+  const openSheet = useCallback((from?: EventTarget | null) => {
+    opener.current = from instanceof HTMLElement ? from : null;
+    focusOnChange.current = true;
+    setOpen(true);
+  }, []);
+  const close = useCallback(() => setOpen(false), []);
+
+  useEffect(() => {
+    const on = (e: Event) =>
+      openSheet((e as CustomEvent<{ from?: EventTarget }>).detail?.from);
+    window.addEventListener(ASSESS_OPEN, on);
+    return () => window.removeEventListener(ASSESS_OPEN, on);
+  }, [openSheet]);
+
+  /* While open: Escape closes; the page behind is INERT (no tabbing out of
+     the sheet, nothing behind it read out) and does not scroll. All three
+     undone on close (G13). */
+  useEffect(() => {
+    if (!open) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+    };
+    window.addEventListener("keydown", key);
+    const behind = [...document.body.children].filter(
+      (el) => el !== sheet.current && !el.hasAttribute("inert"),
+    );
+    behind.forEach((el) => el.setAttribute("inert", ""));
+    const html = document.documentElement;
+    const was = html.style.overflow;
+    html.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", key);
+      behind.forEach((el) => el.removeAttribute("inert"));
+      html.style.overflow = was;
+      /* Back to the button that opened it — only now, once the page is no
+         longer inert, or the focus call is refused. */
+      opener.current?.focus({ preventScroll: true });
+    };
+  }, [open, close]);
+
+  const go = (p: Phase, s = step) => {
+    focusOnChange.current = true;
+    setPhase(p);
+    setStep(s);
+  };
+
+  /* Choosing another answer after locking UNLOCKS the question: the reveal
+     belonged to the old answer, and the new one has to be locked in to be
+     revealed. That is how the deck's "change your selected answer" and the
+     brief's "results after locking" are both kept. */
+  const choose = (l: Letter) => {
+    setPicks((p) => ({ ...p, [q.id]: l }));
+    setLocked((k) => ({ ...k, [q.id]: false }));
+  };
+
+  const lockIn = () => setLocked((k) => ({ ...k, [q.id]: true }));
+
+  const next = () => (step < N - 1 ? go("question", step + 1) : go("details"));
+  const back = () => {
+    if (phase === "details") return go("question", N - 1);
+    if (step > 0) go("question", step - 1);
+  };
+
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = e.currentTarget;
+    if (send === "sending" || !f.reportValidity()) return;
+    const d = new FormData(f);
+    setSend("sending");
+    try {
+      await sendBooking({
+        business: String(d.get("business") ?? ""),
+        name: String(d.get("name") ?? ""),
+        email: String(d.get("email") ?? ""),
+        phone: String(d.get("phone") ?? ""),
+        assessment: picks as Record<string, string>,
+      });
+      setSend("sent");
+    } catch {
+      setSend("failed");
+    }
+    go("results");
+  };
+
+  const restart = () => {
+    setPicks({});
+    setLocked({});
+    setSend("idle");
+    go("question", 0);
+  };
+
+  /* --------------------------------------------- the card in the band -- */
+  const card = (
+    <div className="as-card">
+      <div className="as-ground" aria-hidden="true">
+        <DitherGround palette={BOARD_PALETTE} pixelSize={2} colorNum={4} waveFrequency={0.35} />
+      </div>
+      <Frame className="as-intro">
+        {/* The band's heading stands IN the card (client, 2026-12-09). */}
+        <h2 id="as-h" className="as-card-h">{INTRO.headline}</h2>
+        <p className="sec-lede">{INTRO.description}</p>
+        <Cta label={INTRO.cta} onActivate={(e) => openSheet(e.currentTarget)}>
+          {INTRO.cta}
+          <ChevronRight className="glyph" aria-hidden="true" />
+        </Cta>
+        {/* ROTATING (client, 2026-12-09): one of the three at a time, each
+            sliding up into the same cell. CSS only — no timer to tear down.
+            The whole line is read once; the moving copy is hidden from AT.
+            Reduced motion sees the line whole. */}
+        <p className="as-meta as-rotate">
+          <span className="u-sr-only">{INTRO.meta}</span>
+          <span className="as-rotate-all" aria-hidden="true">{INTRO.meta}</span>
+          {INTRO.meta.split(" · ").map((t, i) => (
+            <span className="as-rotate-i" style={{ "--i": i } as CSSProperties} aria-hidden="true" key={t}>
+              {t}
+            </span>
+          ))}
+        </p>
+      </Frame>
+    </div>
+  );
+
+  const body = (
+    <div className="as" ref={root} data-phase={phase}>
+      <h2 className="as-modal-h" id="as-modal-h">
+        {INTRO.headline}
+      </h2>
+
+      {/* --------------------------------------------------- question --- */}
+      {phase === "question" && (
+        <div className="as-play" key={q.id}>
+          {/* THE BOARD — the question and the four answers on the dither
+              ground of the sheet, the running lines drawn across it. */}
+          <div className="as-board">
+          <div className="as-line">
+            <Frame className="as-question">
+              {/* No "Question n of 4 · topic" kicker (client, 2026-12-09). */}
+              <h3 tabIndex={-1} data-focus>
+                {q.question}
+              </h3>
+            </Frame>
+          </div>
+
+          <ul className="as-answers" aria-label="Answers">
+            {q.answers.map((a) => {
+              const on = pick === a.letter;
+              return (
+                <li className="as-line" key={a.letter}>
+                  <Cta
+                    block
+                    shape="lozenge"
+                    className="as-answer"
+                    label={`${a.letter}: ${a.label}`}
+                    aria-pressed={on}
+                    data-on={on || undefined}
+                    data-locked={(on && isLocked) || undefined}
+                    onActivate={() => choose(a.letter)}
+                  >
+                    <span className="as-letter">{a.letter}:</span>
+                    <span className="as-answer-t">{a.label}</span>
+                    {/* Always drawn, shown only when locked: the check's
+                        room is kept on every answer, so a lock never
+                        re-wraps a long label and moves the board. */}
+                    <Check
+                      className={`glyph as-tick${on && isLocked ? " is-on" : ""}`}
+                      aria-hidden="true"
+                    />
+                  </Cta>
+                </li>
+              );
+            })}
+          </ul>
+          {/* THE CONTROLS, under the answers on the dither and in the same
+              pointed panel (client, 2026-12-09: "Lock my answer to be the
+              same hexagon … move the lock my answer and back nearer the
+              questions"). The stats come under them. */}
+          <div className="as-act as-act--board">
+            <Cta
+              shape="lozenge"
+              className="as-back"
+              label="Previous question"
+              disabled={step === 0}
+              reason="This is the first question."
+              onActivate={back}
+            >
+              <ChevronLeft className="glyph" aria-hidden="true" />
+            </Cta>
+            {!isLocked ? (
+              <Cta
+                shape="lozenge"
+                className="as-go"
+                label="Lock in my answer"
+                disabled={!pick}
+                reason="Choose an answer first."
+                onActivate={lockIn}
+              >
+                <Lock className="glyph sm" aria-hidden="true" />
+                Lock in my answer
+              </Cta>
+            ) : (
+              <Cta
+                shape="lozenge"
+                className="as-go"
+                label={step < N - 1 ? "Next question" : "Continue"}
+                onActivate={next}
+              >
+                {step < N - 1 ? "Next question" : "Continue"}
+                <ChevronRight className="glyph" aria-hidden="true" />
+              </Cta>
+            )}
+          </div>
+          </div>
+
+          {/* THE REVEAL. All four answers' reveals are laid in ONE cell,
+              so the slot is always as tall as the tallest of them and
+              locking an answer moves nothing (client, 2026-12-09: "make the
+              layout so that it won't shift when answers are locked"). Only
+              the locked answer's is shown; the other three are hidden from
+              sight and from assistive tech, and mount no canvas. */}
+          {/* The reveal and the controls are on PAPER: type and outlines
+              in ink do not hold on the dither. */}
+          {/* The paper is drawn only once something is on it, but its room
+              is held from the start, so the sheet (centred in the window)
+              never re-centres and nothing above it moves on a lock. */}
+          <Frame className={`as-paper${isLocked ? "" : " is-empty"}`}>
+          <div className="as-reveal-slot" aria-live="polite">
+            {q.answers.map((a, n) => {
+              const shown = isLocked && pick === a.letter;
+              return (
+                <div
+                  className={`as-reveal${shown ? " is-shown" : ""}`}
+                  key={a.letter}
+                  aria-hidden={!shown}
+                >
+                  {/* The FIGURE FIRST, so the tile starts the deck's
+                      sentence and the figure is printed once. */}
+                  <div className="stat as-stat">
+                    <StatFig figure={a.stat.figure} seed={step * 4 + n + 7} live={shown} />
+                    <span className="stat-text">
+                      <span className="stat-label">
+                        <span className="u-sr-only">{a.stat.figure} </span>
+                        {a.stat.rest}
+                      </span>
+                      <span className="stat-by">{a.stat.source}</span>
+                    </span>
+                  </div>
+                  <p className="as-insight">{a.insight}</p>
+                </div>
+              );
+            })}
+          </div>
+
+          </Frame>
+        </div>
+      )}
+
+      {/* ---------------------------------------------- details, results --- */}
+      {(phase === "details" || phase === "results") && (
+        <div className="as-play">
+          <Frame className="as-paper as-end">
+            <h3 className="as-end-h" tabIndex={-1} data-focus>
+              {RESULTS.headline}
+            </h3>
+
+            {phase === "details" && (
+              <form className="as-form" onSubmit={submit} noValidate>
+                {[
+                  { name: "business", label: "Business Name", type: "text", auto: "organization" },
+                  { name: "name", label: "Contact Name", type: "text", auto: "name" },
+                  { name: "email", label: "Email", type: "email", auto: "email" },
+                  { name: "phone", label: "Phone Number", type: "tel", auto: "tel" },
+                ].map((f) => (
+                  <label className="float-field" key={f.name}>
+                    <input
+                      name={f.name}
+                      type={f.type}
+                      autoComplete={f.auto}
+                      placeholder=" "
+                      required
+                    />
+                    <span className="float-label">{f.label}</span>
+                  </label>
+                ))}
+                <div className="as-act">
+                  <Cta variant="icon" label="Back to the last question" onActivate={back}>
+                    <ChevronLeft className="glyph" aria-hidden="true" />
+                  </Cta>
+                  <Cta
+                    as="button"
+                    type="submit"
+                    label="See my recommendations"
+                    disabled={send === "sending"}
+                    reason="Sending your details…"
+                  >
+                    {send === "sending" ? "Sending…" : "See my recommendations"}
+                  </Cta>
+                </div>
+              </form>
+            )}
+
+            {phase === "results" && (
+              <div className="as-results">
+                {send === "failed" && (
+                  <p className="as-state" role="status">
+                    Your details were not sent: this form isn&rsquo;t connected yet.
+                  </p>
+                )}
+                <p className="sec-lede">{RESULTS.description}</p>
+                <h4 className="as-pri-h">{RESULTS.prioritiesHead}</h4>
+                <ol className="as-pri">
+                  {rankPriorities(picks).map((p, i) => (
+                    <li key={p.id}>
+                      <span className="as-rung-n">{pad(i + 1)}</span>
+                      <span>{p.text}</span>
+                    </li>
+                  ))}
+                </ol>
+                <p className="as-core">{CORE}</p>
+                <Cta as="a" href="/book" label={RESULTS.cta}>
+                  {RESULTS.cta}
+                  <ChevronRight className="glyph" aria-hidden="true" />
+                </Cta>
+                <p className="as-meta">{RESULTS.secondary}</p>
+                <Cta small label="Retake the assessment" onActivate={restart}>
+                  <RotateCcw className="glyph sm" aria-hidden="true" />
+                  Retake the assessment
+                </Cta>
+              </div>
+            )}
+          </Frame>
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <>
+      {card}
+      {open &&
+        createPortal(
+          <div
+            className="as-modal"
+            ref={sheet}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="as-modal-h"
+          >
+            <div className="as-modal-ground" aria-hidden="true">
+              <DitherGround palette={BOARD_PALETTE} pixelSize={2} colorNum={4} waveFrequency={0.35} />
+            </div>
+            {/* The way out (D06), on the sheet's corner, always on screen. */}
+            {/* A bare white X (client, 2026-12-09: "make the x in white no
+                border no colorblock") — not the outlined icon Cta. */}
+            <button type="button" className="as-close" aria-label="Close the assessment" onClick={close}>
+              <X aria-hidden="true" />
+            </button>
+            {body}
+          </div>,
+          document.body,
+        )}
+    </>
+  );
+}

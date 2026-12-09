@@ -21,6 +21,9 @@ export type CtaProps = {
   block?: boolean;
   /** Draws a sprouting underline instead of the sprouting outline. */
   underline?: boolean;
+  /** The outline's shape. Default the rounded rect; "lozenge" points both
+   *  ends (./sprout.ts). The lozenge is filled by `--btn-fill`. */
+  shape?: "lozenge";
   disabled?: boolean;
   reason?: string;
   label: string;
@@ -46,6 +49,7 @@ export function Cta({
   small,
   block,
   underline,
+  shape,
   disabled,
   reason,
   label,
@@ -70,8 +74,9 @@ export function Cta({
   const [geom, setGeom] = useState<{
     inner: string;
     outer: string;
+    fill: string;
     seeds: Seed[];
-  }>({ inner: "", outer: "", seeds: [] });
+  }>({ inner: "", outer: "", fill: "", seeds: [] });
 
   useEffect(() => {
     if (!box.w || !box.h) return;
@@ -81,9 +86,10 @@ export function Cta({
         box.h + 2 * TOK.so,
         box.r + TOK.so,
         underline,
+        shape,
       ),
     );
-  }, [box.w, box.h, box.r, underline]);
+  }, [box.w, box.h, box.r, underline, shape]);
 
   const cls = [
     "sprout",
@@ -92,6 +98,7 @@ export function Cta({
     small && "sm",
     block && "block",
     underline && "underlined",
+    shape,
     primary && "primary",
     disabled && "is-off",
     on && "on",
@@ -127,6 +134,7 @@ export function Cta({
         {...rest}
       >
         <svg className="stroke" aria-hidden="true">
+          {geom.fill && <path className="fill" d={geom.fill} />}
           <g filter="url(#grunge)">
             <path className="inner" d={geom.inner} />
             {geom.seeds.map((s, i) => (
