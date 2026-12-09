@@ -46,7 +46,7 @@
    derived the same way (the same L* as --wave-paper / --wave-ink, with
    --orange's hue), or the card flashes blue for the moment before the
    canvas arrives. */
-.as-card .dither-ground { --wave-paper: #F1CBB6; --wave-ink: #CB7846; }
+.as-card .dither-ground { --wave-paper: #E7CEB5; --wave-ink: #B58352; }
 
 .as-card {
   position: relative;
