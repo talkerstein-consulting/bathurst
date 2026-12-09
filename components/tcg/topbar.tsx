@@ -32,6 +32,7 @@ import { HeroProgress } from "./hero-progress";
 export function TopBar({
   bookHref = "/book",
   away,
+  book = true,
 }: {
   /** Where the appointment control goes. A page that holds the booking itself
    *  points this at its own stage instead of the /book route. */
@@ -54,6 +55,14 @@ export function TopBar({
    *    home page, where a bare hash scrolls without a navigation.
    */
   away?: boolean;
+  /**
+   * Draw the appointment control at all. It is the bar's one ask and it is on
+   * every screen in the build — EXCEPT the page it points at (client,
+   * 2026-12-08: "remove the button of book consult on the /book"). A control
+   * that navigates to the page already open is a dead control, and on /book
+   * the calendar under it IS the ask.
+   */
+  book?: boolean;
 }) {
   return (
     <header className="topbar">
@@ -97,16 +106,23 @@ export function TopBar({
           />
         )}
 
+        {/* The slot stays in the grid when the button does not, so the
+            wordmark keeps its place on the bar's middle axis. */}
         <div className="topbar-r">
-          <Cta
-            as="a"
-            href={bookHref}
-            label="Book a Consultation"
-            className="topbar-book"
-          >
-            <CalendarDays className="glyph topbar-book-icon" aria-hidden="true" />
-            <span className="topbar-book-label">Book a Consultation</span>
-          </Cta>
+          {book && (
+            <Cta
+              as="a"
+              href={bookHref}
+              label="Book a Consultation"
+              className="topbar-book"
+            >
+              <CalendarDays
+                className="glyph topbar-book-icon"
+                aria-hidden="true"
+              />
+              <span className="topbar-book-label">Book a Consultation</span>
+            </Cta>
+          )}
         </div>
       </div>
 

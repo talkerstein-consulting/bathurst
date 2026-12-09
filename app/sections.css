@@ -832,16 +832,58 @@ main > .sec { overflow-x: clip; }
   overflow-x: auto;
   overflow-y: hidden;
   scroll-snap-type: x proximity;
-  /* Room for the focus ring, paid back so nothing in the page moves. */
-  padding: 3px 3px var(--s1);
-  margin: -3px -3px calc(var(--s1) * -1);
+  /* The sprouting outline paints OUTSIDE the box, so the strip keeps that
+     much room and pays it back — nothing in the page moves for it. */
+  padding: var(--outer-stroke) var(--outer-stroke) var(--s1);
+  margin: calc(-1 * var(--outer-stroke)) calc(-1 * var(--outer-stroke))
+          calc(var(--s1) * -1);
   scrollbar-width: thin;
 }
 
-/* A DAY IS A SQUARE. It carries its weekday over its number, which is the
+/* A DAY AND A TIME ARE THE BUILD'S OWN BUTTON (client, 2026-12-08: "get the
+   button border interaction"). They were drawn here — a hairline fading to
+   the accent on hover, which is `.bchip`'s behaviour, borrowed from a build
+   whose controls are chips. THIS build's control SPROUTS: the heavy outer
+   line grows from several points at once and closes round the box while the
+   label tumbles to its twin. So they are `Cta` now, and every rule below is
+   GEOMETRY ONLY. Nothing here restyles the border, the hover, the focus
+   state or the disabled tint — `.sprout` owns all four, and one source per
+   style is the rule.
+
+   What that buys beyond looking the same: `.sprout.on` turns the stroke AND
+   the label to the accent together, it is wired to focus as well as hover so
+   a keyboard reaches it, and the outline is drawn through `url(#grunge)`
+   like every other line in the build. None of the three was true of the
+   hand-written version.
+
+   A DAY IS A SQUARE. It carries its weekday over its number, which is the
    thing a circle could not do and the reason the shape changed: a reader
    picking "the next day that works" is reading weekdays, not dates. */
-.bk-day {
+.bk .bk-day {
+  flex: none;
+  width: 68px;
+  aspect-ratio: 1;
+  padding: 0;
+  scroll-snap-align: start;
+  border-radius: var(--r-inner);
+}
+/* The tumble stacks WITH the card, not across it: one face over the other,
+   and the clip is the card's own box so the outgoing face leaves through the
+   edge instead of hanging below it. */
+.bk-day .label { clip-path: inset(0 -1em); }
+.bk-day .label > span { flex-direction: column; gap: 2px; }
+.bk-dow {
+  font: 600 var(--t-micro)/1 var(--body);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.bk-num { font: 400 var(--t-h5)/1 var(--head); }
+
+/* A day with nothing free is not a button in any useful sense, so it is not
+   a CTA either — its reason is in its name and there is no paragraph to
+   render (see the note in booking.tsx). It keeps its place in the strip and
+   in the tab order, and says it is spent by going to the meta tint. */
+.bk-day--off {
   flex: none;
   width: 68px;
   aspect-ratio: 1;
@@ -850,15 +892,14 @@ main > .sec { overflow-x: clip; }
   align-content: center;
   justify-items: center;
   gap: 2px;
-  border-radius: var(--r-inner);
   padding: 0;
+  margin: 0;
+  border: var(--outer-stroke) solid transparent;
+  border-radius: var(--r-inner);
+  background: transparent;
+  color: var(--steel-35);
+  cursor: default;
 }
-.bk-dow {
-  font: 600 var(--t-micro)/1 var(--body);
-  letter-spacing: .08em;
-  text-transform: uppercase;
-}
-.bk-num { font: 400 var(--t-h5)/1 var(--head); }
 
 /* ---- the times ---- */
 /* UNDER THE STRIP, ACROSS THE WIDTH, AND GROUPED (client: "make the time
@@ -891,68 +932,30 @@ main > .sec { overflow-x: clip; }
 .bk-slots {
   list-style: none;
   margin: 0;
-  padding: 3px;
-  margin-inline: -3px;
+  padding: var(--outer-stroke);
+  margin-inline: calc(-1 * var(--outer-stroke));
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
   gap: var(--s1);
 }
-.bk-slot {
-  width: 100%;
+.bk .bk-slot {
   padding: var(--s2) var(--s1);
   border-radius: var(--r-inner);
-  font: 400 var(--t-small)/1 var(--body);
+  font-size: 14px;
 }
 
-/* ---- what a day and a time DO, which is the map chip's behaviour ---- */
-/* client, 2026-12-08: "get the interaction design from the build". `.bchip`
-   in app/google-footprint.css is the one selectable control this build
-   already had, and these take its behaviour exactly — written in this file's
-   own tokens, because that file still carries 319's names (--ink-20,
-   --flame, --hair) and nothing new should inherit them:
-
-     rest      hairline, the paper behind it, full ink
-     hover     border and label to the accent
-     focus     the same, plus the build's own ring (.float-field input:focus)
-     chosen    FILLED with the accent, label flipped to paper — .bchip.is-on
-     dead      meta tint, no line, no pointer, aria-disabled (D04)
-
-   One transition on the same three properties at the same .22s, so a day, a
-   time and a map chip all move alike (D11). */
-.bk-day,
-.bk-slot {
-  border: var(--hairline) solid var(--steel-20);
-  background: transparent;
-  color: var(--ink);
-  cursor: pointer;
-  transition: color .22s ease, border-color .22s ease, background .22s ease;
-}
-.bk-day:hover,
-.bk-slot:hover { border-color: var(--orange); color: var(--orange); }
-.bk-day:focus-visible,
-.bk-slot:focus-visible {
-  outline: none;
-  border-color: var(--orange);
-  color: var(--orange);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--orange) 25%, transparent);
-}
-.bk-day[data-on],
-.bk-slot[data-on] {
+/* CHOSEN IS A FILL, and it is the one thing here that is not the CTA's own
+   doing. "Every CTA is an outline" is a rule about a thing you PRESS; this
+   is a thing you have ALREADY pressed, and a selection has to hold its mark
+   after the pointer has gone. It is the map chip's `is-on` exactly — filled
+   with the accent, flipped to paper — and `--ink` goes to paper with it so
+   the sprouting stroke stays legible on the fill instead of drawing an
+   orange line on orange. */
+.bk .bk-day[data-on],
+.bk .bk-slot[data-on] {
   background: var(--orange);
-  border-color: var(--orange);
+  --ink: var(--sea);
   color: var(--sea);
-}
-/* A day with nothing free keeps its place in the strip and in the tab order —
-   it is aria-disabled, not removed (D04) — and says so by going to the meta
-   tint, losing its line and refusing the pointer. */
-.bk-day[aria-disabled="true"] {
-  color: var(--steel-20);
-  border-color: transparent;
-  cursor: default;
-}
-.bk-day[aria-disabled="true"]:hover {
-  color: var(--steel-20);
-  border-color: transparent;
 }
 
 /* ---- the lines that are statements, not controls ---- */
@@ -986,7 +989,8 @@ main > .sec { overflow-x: clip; }
 @media (max-width: 560px) {
   /* The squares shrink rather than the strip wrapping: a wrapped strip is a
      grid again, which is the thing this stopped being. */
-  .bk-day { width: 60px; }
+  .bk .bk-day,
+  .bk-day--off { width: 60px; }
   .bk-slots { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
 }
 

@@ -77,9 +77,26 @@ import {
  * month cursor starts null and an effect sets it.
  *
  * THE INTERACTION IS THE BUILD'S (client: "get the interaction design from
- * the build"): the row's chevron pair for the month, the map chip's
- * behaviour (`.bchip`) for a day and a time, `.float-field` for the fields,
- * `Cta` for confirming and for the way out.
+ * the build", then "get the button border interaction"). Every operable
+ * thing here is now the build's own CTA, so a border does what a border does
+ * everywhere else in this build: a hairline at rest, and on hover, focus or
+ * press the heavy outer line SPROUTS from several points and closes, the
+ * label tumbling to its twin. It was the map chip's plain border-colour
+ * fade, which is another build's idea of a control.
+ *
+ *   a free day, a time   `Cta`
+ *   the month            `Cta variant="icon"`, the row's pair
+ *   confirming           `Cta`
+ *   the way out          `Cta`
+ *   the fields           `.float-field` / `.float-label`
+ *
+ * A DEAD DAY IS NOT A CTA, and that is the one exception. `Cta` answers a
+ * press on a disabled control by rendering a `<p class="why">` as its own
+ * SIBLING (D04) — inside a flex strip that paragraph becomes a flex item and
+ * shoves the rest of the month sideways. A day with nothing free is not a
+ * button in any useful sense anyway, so it is a plain `<button
+ * aria-disabled>` and it says why IN ITS ACCESSIBLE NAME, which needs no
+ * paragraph and cannot break a row.
  *
  * THE BACKEND IS NOT OURS (client: "just the frontend, Dev will take care of
  * the backend"). Confirming posts through `sendBooking` and that is the ONLY
@@ -331,25 +348,45 @@ export function Booking() {
       >
         {days.map((dayId) => {
           const free = (slots[dayId]?.length ?? 0) > 0;
-          return (
-            <button
-              type="button"
-              key={dayId}
-              className="bk-day"
-              /* aria-disabled, never the attribute (D04): a day with nothing
-                 free stays reachable and can still say why. */
-              aria-disabled={!free}
-              aria-pressed={day === dayId}
-              aria-label={longDate(dayId)}
-              data-free={free || undefined}
-              data-on={day === dayId || undefined}
-              onClick={() => free && pickDay(dayId)}
-            >
+          const face = (
+            <>
               <span className="bk-dow">
                 {partOf(dayId, { weekday: "short" })}
               </span>
               <span className="bk-num">{Number(dayId.slice(8))}</span>
-            </button>
+            </>
+          );
+
+          /* Nothing free: aria-disabled, never the attribute, so the day
+             keeps its place in the strip and in the tab order (D04). The
+             reason is in the NAME rather than in a paragraph — see the note
+             at the top of this file. */
+          if (!free) {
+            return (
+              <button
+                type="button"
+                key={dayId}
+                className="bk-day bk-day--off"
+                aria-disabled="true"
+                aria-label={`${longDate(dayId)} — nothing free`}
+              >
+                {face}
+              </button>
+            );
+          }
+
+          return (
+            <Cta
+              key={dayId}
+              small
+              className="bk-day"
+              label={longDate(dayId)}
+              aria-pressed={day === dayId}
+              data-on={day === dayId || undefined}
+              onActivate={() => pickDay(dayId)}
+            >
+              {face}
+            </Cta>
           );
         })}
       </div>
@@ -380,19 +417,21 @@ export function Booking() {
               <ul className="bk-slots">
                 {b.times.map((iso) => (
                   <li key={iso}>
-                    <button
-                      type="button"
+                    <Cta
+                      small
+                      block
                       className="bk-slot"
-                      data-on={slot === iso || undefined}
+                      label={`${timeLabel(iso)} on ${longDate(day as string)}`}
                       aria-pressed={slot === iso}
-                      onClick={() => {
+                      data-on={slot === iso || undefined}
+                      onActivate={() => {
                         setSlot(iso);
                         setSent("idle");
                         setSendError(null);
                       }}
                     >
                       {timeLabel(iso)}
-                    </button>
+                    </Cta>
                   </li>
                 ))}
               </ul>

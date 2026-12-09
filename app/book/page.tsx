@@ -86,7 +86,7 @@ export default function Book() {
           2026-12-08) left this page with no route back at all — the bar's
           mark was not a link and the three anchors pointed at sections that
           are not in this document. See ./topbar.tsx. */}
-      <TopBar away />
+      <TopBar away book={false} />
 
       {/* data-nohero: THE BAR STARTS COMPACT HERE. The morph in
           app/globals.css exists because the bar GROWS OUT OF the home page's
