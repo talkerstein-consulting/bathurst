@@ -1,7 +1,8 @@
 import { CONTENT } from "./client-content";
 import { PUBLISHED } from "./published-cases";
 import { ARCHIVE } from "./archive-cases";
-import { CLIENTS, ELSEWHERE, INDUSTRIES } from "./data";
+import { CLIENTS, ELSEWHERE, INDUSTRIES } from "./data";
+import { STUDY_PIX, STUDY_FILMS, type Pic, type Film } from "./case-media";
 
 /**
  * THE CASE STUDY — one record per card in the project reel
@@ -67,6 +68,13 @@ export type CaseStudy = {
   home?: string;
   phone?: string;
   more: string[];
+  /** THE CASE STUDY'S OWN PICTURES AND FILMS on talkerstein.com, in the order
+   *  that page lays them out (./case-media.ts, GENERATED, never curated).
+   *  Its own block in the sheet, under the captures: `more` is pages of the
+   *  site somebody captured, these are the photography and the brand work the
+   *  published study shows, and a sheet may honestly carry both. */
+  study?: Pic[];
+  studyFilms?: Film[];
   review?: Review;
   /** 309'S RENDERINGS of this project: the site composited onto a device in
    *  a staged scene, plus the brand shown in use. A SEPARATE BLOCK from
@@ -373,7 +381,12 @@ export function study(id: string): CaseStudy | null {
        picture, and the right thing to be left with. */
     home: pub ? undefined : shot ? capture : photos[0],
     phone: obstructed ? undefined : k?.mphotos?.[0],
-    more: pub ? pub.more : obstructed ? [] : photos.slice(1, 4),
+    /* The published four had `pub.more` here — three of their page's own
+       pictures, chosen by hand. The WHOLE set is in `study` now, generated,
+       so keeping the hand-picked three would print the same pictures twice. */
+    more: pub ? [] : obstructed ? [] : photos.slice(1, 4),
+    study: STUDY_PIX[id],
+    studyFilms: STUDY_FILMS[id],
     /* Its own block, independent of the captures above it. */
     deck: DECK[id],
     review: k?.reviews?.[0],

@@ -1,0 +1,43 @@
+/**
+ * THE CASE STUDY'S OWN PICTURES AND FILMS, from talkerstein.com (client,
+ * 2026-12-09: go through the cases and bring in what the .com has that this
+ * build does not — "All of them").
+ *
+ * WHAT THIS IS. Nine of the fifteen projects have a case study published on
+ * talkerstein.com/work. Until now this build took exactly two things off each
+ * of those pages: the Work Cover (the card's lifestyle shot, or the published
+ * four's cover) and the Cover Video (the card's hover film). Everything in the
+ * BODY of the page — 76 pictures and 9 more films — was never read. Four of
+ * the nine showed three pictures each; the other five showed none, and Fringe
+ * and House of Hair showed ONE picture in the whole sheet, because their own
+ * captures are obstructed by a cookie banner and a promo modal.
+ *
+ * NOTHING HERE IS WRITTEN OR CHOSEN. This file is GENERATED from the two
+ * manifests in github.com/talkerstein-consulting/tcg-framer —
+ * `work-media.json` (each page's pictures, in page order) and
+ * `framer-content.json` (the Work collection, which is where the films are) —
+ * by scripts/sync-case-media.mjs. The pictures are copied byte for byte to
+ * `public/clients/<id>/work-N.webp`, numbered in the order the page lays them
+ * out; the films are the page's own, re-encoded for this page the way every
+ * clip here is (960 wide, 30fps, CRF 30, no audio, faststart).
+ *
+ * SO IT GOES STALE THE WAY THE REST OF THIS FOLDER DOES: re-run the script and
+ * the sheet follows talkerstein.com. If a picture is withdrawn there it leaves
+ * here in the same edit, which is the whole reason it is copied rather than
+ * curated.
+ *
+ * THE COVER IS NOT IN THESE LISTS. It is already the card's own picture, and a
+ * sheet that opened on a photograph and then showed it again four rows down
+ * would be repeating itself.
+ *
+ * SPECTANK IS THIN ON PURPOSE, not by omission: its page is the one of the
+ * nine that `work-media.json` does not catalogue, so the only pictures of it
+ * this manifest knows are the two extra CMS fields. Its two films are there.
+ * TODO(content): catalogue spectank's page body the way the other eight are.
+ *
+ * KIDICARE AND CRYSTAL BALL are Work items too and are NOT here: both are
+ * DRAFTS sharing one placeholder Cover Video and a "[Location TBD]", so there
+ * is nothing on either page to take. Crystal Ball is a client this build has
+ * no record of at all — TODO(content).
+ */
+

@@ -41,9 +41,12 @@ export type PublishedCase = {
   place: string;
   /** Cover, then the case study's own pictures, copied into public/clients/. */
   cover: string;
-  more: string[];
 };
 
+/* NO PICTURE LIST HERE ANY MORE. Each of these records carried three of
+   its page's images, chosen by hand. The WHOLE set of every published
+   page is generated into ./case-media.ts now, so a list here would be
+   the same pictures a second time and would go stale on its own. */
 export const PUBLISHED: Record<string, PublishedCase> = {
   novarrisk: {
     slug: "nova-risk-insurance",
@@ -52,11 +55,6 @@ export const PUBLISHED: Record<string, PublishedCase> = {
     result: "+41% distributor inquiries and 3.2× product engagement",
     place: "Cayman Islands",
     cover: "/clients/novarrisk/cover.webp",
-    more: [
-      "/clients/novarrisk/work-1.webp",
-      "/clients/novarrisk/work-2.webp",
-      "/clients/novarrisk/work-3.webp",
-    ],
   },
 
   enzos: {
@@ -66,11 +64,6 @@ export const PUBLISHED: Record<string, PublishedCase> = {
     result: "2.9× order traffic | 64% engagement",
     place: "Repentigny, Quebec",
     cover: "/clients/enzos/cover.webp",
-    more: [
-      "/clients/enzos/work-1.webp",
-      "/clients/enzos/work-2.webp",
-      "/clients/enzos/work-3.webp",
-    ],
   },
 
   esthersaadia: {
@@ -80,11 +73,6 @@ export const PUBLISHED: Record<string, PublishedCase> = {
     result: "7× engagement | 4,300+ sales",
     place: "Queens, New York",
     cover: "/clients/esthersaadia/cover.webp",
-    more: [
-      "/clients/esthersaadia/work-1.webp",
-      "/clients/esthersaadia/work-2.webp",
-      "/clients/esthersaadia/work-3.webp",
-    ],
   },
 
   storemiami: {
@@ -94,10 +82,5 @@ export const PUBLISHED: Record<string, PublishedCase> = {
     result: "2.4× browsing intent | 35% inquiry lift",
     place: "Miami, Florida",
     cover: "/clients/storemiami/cover.webp",
-    more: [
-      "/clients/storemiami/work-1.webp",
-      "/clients/storemiami/work-2.webp",
-      "/clients/storemiami/work-3.webp",
-    ],
   },
 };

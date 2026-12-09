@@ -739,6 +739,44 @@ main > .sec { overflow-x: clip; }
 .case-more { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); }
 .case-more .case-shot { aspect-ratio: 16 / 10; }
 
+/* ---- THE CASE STUDY'S OWN SET, WHICH IS LONG AND IS NOT ONE SHAPE ------- */
+/* The three captures above take a fixed 16:10 plate because they are three
+   captures of one site at one size. These are 2 to 19 pictures lifted whole
+   off talkerstein.com — photography, brand work, packaging, phone screens —
+   and they run from 16:9 to 191x1600. So:
+     · the count is not three. `auto-fill` lays as many as the sheet holds and
+       wraps the rest, which is the one thing a `repeat(3, …)` cannot do for a
+       set whose length is a property of the client, not of the layout.
+     · the shape is each picture's own. The tiles are started, not stretched,
+       so a row of mixed ratios is ragged at the foot and nothing is cropped.
+   The gap is the captures' own --s3; nothing here invents a value. */
+.case-more--many {
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  align-items: start;
+}
+.case-pic img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--r-art);
+}
+/* A film sits in the same run as the pictures and is the same object to the
+   grid. Its tile carries the film's own ratio as an inline style (the <video>
+   has no `src`, so no intrinsic size, until it is near the screen), and the
+   clip fills that tile — poster, video and the reduced-motion <img> alike. */
+/* `.cl-clip` is ABSOLUTELY POSITIONED (app/clients.css: it fills the
+   testimonial card's plate), so without a containing block here it resolved
+   against the sheet and painted 1002px wide inside a 233px tile. */
+.case-pic { position: relative; }
+.case-pic .cl-clip { line-height: 0; position: absolute; inset: 0; }
+.case-pic .cl-clip :is(video, img) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: var(--r-art);
+}
+
 /* The sheet is several screens tall, so the ask stands again at its foot. */
 .case-foot {
   display: grid; gap: var(--s2); justify-items: center;

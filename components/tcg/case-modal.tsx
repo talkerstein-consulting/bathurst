@@ -10,6 +10,7 @@ import { DitherGround } from "./dither-ground";
 import { DITHER_PALETTE } from "./dither-palette";
 import { Frame } from "./frame";
 import type { CaseStudy } from "@/lib/bathurst/cases";
+import { CardClip } from "./card-clip";
 
 /**
  * THE CASE STUDY — the sheet a reel card opens.
@@ -256,22 +257,71 @@ export function CaseModal({ c, onClose }: { c: CaseStudy; onClose: () => void })
                 they are that page's pictures — brand work, photography,
                 mockups — and calling them pages of a site would be a claim
                 about a capture that was never taken. */}
-            <h3>{c.published ? "From the case study" : "More of the site"}</h3>
+            <h3>More of the site</h3>
             <ul className="case-more">
               {c.more.map((src, i) => (
                 <li key={src}>
                   <span className="case-shot">
                     <Image
                       src={src}
-                      alt={
-                        c.published
-                          ? `${c.name} — case study image ${i + 1}`
-                          : `${c.name}'s site, page ${i + 2}`
-                      }
+                      alt={`${c.name}'s site, page ${i + 2}`}
                       fill
                       sizes="(max-width: 900px) 46vw, 320px"
                     />
                   </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {((c.study?.length ?? 0) > 0 || (c.studyFilms?.length ?? 0) > 0) && (
+          <section className="case-block">
+            {/* THE CASE STUDY'S OWN PAGE, WHOLE. Every picture and film
+                talkerstein.com lays out for this project, in that page's own
+                order (lib/bathurst/case-media.ts, generated). It is a
+                SEPARATE block from the captures above it for the same reason
+                the renderings are: those are pages of the site somebody
+                captured, these are the photography and the brand work the
+                published study shows, and a sheet may honestly carry both.
+                Nine of the fifteen projects have one; the rest show nothing
+                here rather than something invented. */}
+            <h3>From the case study</h3>
+            <ul className="case-more case-more--many">
+              {c.studyFilms?.map((f, i) => (
+                /* THE FILM'S OWN RATIO, HELD OPEN. CardClip gives the <video>
+                   no `src` until it is near the screen, and an empty video
+                   has no intrinsic size — without this the tile is 233x0 and
+                   the run has a hole in it. */
+                <li
+                  key={f.src}
+                  className="case-pic"
+                  style={{ aspectRatio: `${f.w} / ${f.h}` }}
+                >
+                  <CardClip
+                    src={f.src}
+                    poster={f.poster}
+                    className="case-film"
+                    play
+                  />
+                  <span className="u-sr-only">
+                    {`${c.name} — case study film ${i + 1}`}
+                  </span>
+                </li>
+              ))}
+              {c.study?.map((p, i) => (
+                /* EVERY PICTURE WHOLE, at its own ratio. `fill` needs a plate
+                   of a fixed shape to fill, and this set has no one shape:
+                   cropping a 191x1600 phone screen to 16:10 is not a crop,
+                   it is a deletion. */
+                <li key={p.src} className="case-pic">
+                  <Image
+                    src={p.src}
+                    alt={`${c.name} — case study image ${i + 1}`}
+                    width={p.w}
+                    height={p.h}
+                    sizes="(max-width: 900px) 46vw, 320px"
+                  />
                 </li>
               ))}
             </ul>
