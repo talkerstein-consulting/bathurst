@@ -19,7 +19,7 @@ import { Cta } from "./cta";
 import { Frame } from "./frame";
 import { StatFig } from "./stat-cards";
 import { DitherGround } from "./dither-ground";
-import { DITHER_PALETTE } from "./dither-palette";
+import { DITHER_PALETTE, ORANGE_DITHER } from "./dither-palette";
 
 /* The show's stage, in THE palette's three darkest steps, so paper type on
 it holds (the lightest of the three, #4C6C94, carries paper at better than
@@ -198,8 +198,11 @@ export function Assessment() {
   /* --------------------------------------------- the card in the band -- */
   const card = (
     <div className="as-card">
+      {/* THE CARD'S GROUND IS ORANGE (client, 2026-12-09). The modal board
+          below keeps BOARD_PALETTE: this is the band's invitation, that is
+          the question screen, and nothing asked for both. */}
       <div className="as-ground" aria-hidden="true">
-        <DitherGround palette={BOARD_PALETTE} pixelSize={2} colorNum={4} waveFrequency={0.35} />
+        <DitherGround palette={ORANGE_DITHER} pixelSize={2} colorNum={4} waveFrequency={0.35} />
       </div>
       <Frame className="as-intro">
         {/* The band's heading stands IN the card (client, 2026-12-09). */}

@@ -42,6 +42,12 @@
    questionnaire in its dither container"). A box with the frame's radius,
    the dither as its picture, and the intro on a paper Frame in the middle of
    it, so every word stays on paper. */
+/* D07: the wait tile under this one ground is the ORANGE ramp's own,
+   derived the same way (the same L* as --wave-paper / --wave-ink, with
+   --orange's hue), or the card flashes blue for the moment before the
+   canvas arrives. */
+.as-card .dither-ground { --wave-paper: #F1CBB6; --wave-ink: #CB7846; }
+
 .as-card {
   position: relative;
   isolation: isolate;
