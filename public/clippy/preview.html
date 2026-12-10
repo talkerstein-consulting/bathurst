@@ -1,0 +1,15 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Clippy sprites</title>
+<style>body{margin:0;padding:24px;background:#f3f7f3;font:14px/1.3 system-ui;color:#19254A;display:grid;grid-template-columns:repeat(auto-fill,180px);gap:16px}
+figure{margin:0;text-align:center}.s{width:160px;height:216px;margin:auto;background-repeat:no-repeat}
+@media (prefers-reduced-motion:reduce){.s{background-position-x:0!important}}</style></head><body>
+<script>
+fetch("sprites.json").then(r=>r.json()).then(m=>{
+  for (const [name,a] of Object.entries(m.animations)) {
+    const f=document.createElement("figure"), s=document.createElement("div");
+    s.className="s"; s.style.backgroundImage=`url(${m.image.replace("/clippy/","")})`;
+    f.append(s, Object.assign(document.createElement("figcaption"),{textContent:name+(a.loop?"":" (once, replays)")}));
+    document.body.append(f);
+    let i=0; setInterval(()=>{ s.style.backgroundPosition=`${-i*m.frameWidth}px ${-a.row*m.frameHeight}px`; i=(i+1)%m.frames; }, 1000/m.fps);
+  }
+});
+</script></body></html>

@@ -4,6 +4,7 @@ import { Sections } from "@/components/tcg/sections";
 import { Footer } from "@/components/tcg/footer";
 import { PinnedCta } from "@/components/tcg/pinned-cta";
 import { BarOnScroll } from "@/components/tcg/bar-on-scroll";
+import { ClippyChat } from "@/components/tcg/clippy-chat";
 import "./solution.css";
 import "./stage.css";
 import "./sections.css";
@@ -42,6 +43,7 @@ export default function Home() {
       <Footer />
       <PinnedCta />
       <BarOnScroll />
+      <ClippyChat />
     </>
   );
 }

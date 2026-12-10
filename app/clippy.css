@@ -1,0 +1,114 @@
+/* ---------------------------------------------------------- Clip, the intake chat --
+   components/tcg/clippy-chat.tsx. Fixed to the bottom-right corner, on paper,
+   in the build's own tokens. z-index 130: under the bar (140), the case sheet
+   (145) and the ask's layer (150), so any dialog the page opens covers it. On
+   a phone it stands above the pinned ask (--pin-h). */
+.clip-chat {
+  position: fixed; z-index: 130;
+  right: var(--gut);
+  bottom: calc(var(--pin-h, 0px) + var(--s2));
+  display: grid; justify-items: end; gap: var(--s1);
+  pointer-events: none;
+}
+.clip-chat > * { pointer-events: auto; }
+
+.clip-launch {
+  display: block; padding: 0; border: 0; background: none; cursor: pointer;
+  border-radius: 50%;
+}
+.clip-launch:focus-visible { outline: 2px solid var(--orange); outline-offset: 4px; }
+.clip-sprite { display: block; background-repeat: no-repeat; }
+
+/* THE PORTHOLE (components/tcg/clip-window.tsx). A paper disc in a steel
+   ring with a hairline inside it, the build's double stroke turned round.
+   He stands low in it: at rest only his brows and eyes clear the sill, and
+   .is-up (hover, focus, open, or any animation but idle) brings him up. */
+.clip-window {
+  --win: 84px; --rest: 22px; --rise: 2px;
+  position: relative; display: block;
+  width: var(--win); height: var(--win);
+  border-radius: 50%;
+  background: var(--sea);
+  border: 3px solid var(--steel);
+  box-shadow: inset 0 0 0 4px var(--sea), inset 0 0 0 5px var(--steel-35), 0 8px 20px -10px rgb(25 37 74 / .45);
+  overflow: hidden;
+}
+.clip-window--lg { --win: 120px; --rest: 32px; --rise: 4px; }
+.clip-window-in {
+  position: absolute; left: 50%; top: 0;
+  transform: translate(-50%, var(--rest));
+  transition: transform var(--tumble) var(--ease);
+}
+.clip-window.is-up .clip-window-in,
+.clip-launch:hover .clip-window-in,
+.clip-launch:focus-visible .clip-window-in { transform: translate(-50%, var(--rise)); }
+
+.clip-panel {
+  width: min(360px, calc(100vw - 2 * var(--gut)));
+  /* clears the bar (--bar), the porthole and its gap, and the pinned ask */
+  max-height: min(520px, calc(100svh - var(--bar, 104px) - var(--pin-h, 0px) - 84px - 2 * var(--s2) - var(--s1)));
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+  background: var(--sea);
+  border: 1px solid var(--steel-20);
+  border-radius: var(--r-frame);
+  box-shadow: 0 12px 32px -16px rgb(25 37 74 / .35);
+  overflow: hidden;
+  transform-origin: bottom right;
+  animation: clip-rise var(--tumble) var(--ease);
+}
+.clip-chat.is-leaving .clip-panel { animation: clip-fall var(--tumble) var(--ease) forwards; }
+@keyframes clip-rise { from { opacity: 0; transform: translateY(var(--s2)) scale(.96); } }
+@keyframes clip-fall { to   { opacity: 0; transform: translateY(var(--s2)) scale(.96); } }
+
+.clip-head {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s2);
+  padding: var(--s1) var(--s1) var(--s1) var(--s3);
+  border-bottom: 1px solid var(--steel-12);
+}
+.clip-title { margin: 0; font: 700 20px/1.1 var(--head); color: var(--steel); }
+
+.clip-log {
+  list-style: none; margin: 0; padding: var(--s2) var(--s3);
+  display: grid; align-content: start; gap: var(--s1);
+  overflow-y: auto; overscroll-behavior: contain;
+}
+.clip-line {
+  max-width: 85%; padding: var(--s1) 12px;
+  border-radius: var(--r-inner);
+  font: 400 var(--t-small)/1.4 var(--body); color: var(--steel);
+}
+.clip-line--clip { justify-self: start; border: 1px solid var(--steel-20); }
+.clip-line--you  { justify-self: end;   border: 1px solid var(--steel-55); }
+
+.clip-typing { display: flex; gap: 4px; }
+.clip-typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--steel-55); animation: clip-dot 1s infinite; }
+.clip-typing i:nth-child(2) { animation-delay: .15s; }
+.clip-typing i:nth-child(3) { animation-delay: .3s; }
+@keyframes clip-dot { 50% { opacity: .25; } }
+
+.clip-foot {
+  display: grid; gap: var(--s1);
+  padding: var(--s2) var(--s3);
+  border-top: 1px solid var(--steel-12);
+}
+.clip-form { display: flex; align-items: center; gap: var(--s1); }
+.clip-form input {
+  flex: 1; min-width: 0; height: 44px; padding: 0 12px;
+  font: 400 16px/1 var(--body); color: var(--steel);
+  background: var(--sea); border: 1px solid var(--steel-35); border-radius: var(--r-inner);
+}
+.clip-form input:hover { border-color: var(--steel-70); }
+.clip-form input:focus { outline: none; border-color: var(--orange); box-shadow: 0 0 0 3px var(--orange-35); }
+.clip-note { margin: 0; font: 400 var(--t-small)/1.4 var(--body); color: var(--steel-70); }
+.clip-note a { color: var(--orange); }
+
+@media (prefers-reduced-motion: reduce) {
+  .clip-window-in { transition: none; }
+  .clip-panel, .clip-chat.is-leaving .clip-panel, .clip-typing i { animation: none; }
+}
+
+/* On the assessment card he peeks in over the top edge of the paper frame,
+   on its middle axis (the frame centres everything it holds). */
+.as-intro { position: relative; }
+.as-clip { position: absolute; top: calc(-1 * var(--s5)); left: 50%; transform: translateX(-50%); z-index: 2; }
+@media (max-width: 560px) { .as-clip .clip-window { --win: 84px; --rest: 22px; --rise: 2px; } }

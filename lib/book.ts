@@ -119,6 +119,12 @@ export type Booking = {
    * which is how the workflow tells that lead from the others.
    */
   assessment?: Record<string, string>;
+  /**
+   * What the reader said they need, in their own words. Only the intake chat
+   * (components/tcg/clippy-chat.tsx) asks for it, and its presence is what
+   * marks the lead as kind "intake".
+   */
+  notes?: string;
 };
 
 /**
@@ -165,12 +171,15 @@ export async function sendBooking(booking: Booking): Promise<void> {
         : {}),
       ...(booking.business ? { business: booking.business } : {}),
       ...(booking.assessment ? { assessment: booking.assessment } : {}),
+      ...(booking.notes ? { notes: booking.notes } : {}),
       timezone: BOOKING_TZ,
       kind: booking.slot
         ? "appointment"
         : booking.assessment
           ? "assessment"
-          : "lead",
+          : booking.notes
+            ? "intake"
+            : "lead",
       source: "bathurst.vercel.app",
     }),
   });
