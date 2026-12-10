@@ -60,6 +60,16 @@ export function Sections() {
           being taken under it, which is what its three cards (showcase,
           engage, convert) were describing in words. */}
 
+      {/* ===================================== business growth assessment === */}
+      {/* The client's assessment deck (2026-12-09), BEFORE the inclusions
+          (client, 2026-12-10: "swap positions"): where the reader's own
+          business stands, then what we set up. ./assessment.tsx is the rest. */}
+      <section className="sec sec--assess" id="assessment" aria-labelledby="as-h">
+        <div className="sec-in sec-in--centre">
+              <Assessment />
+        </div>
+      </section>
+
       {/* ========================================= 05 · what's included === */}
       <section className="sec" id="included" aria-labelledby="inc-h">
         <div className="sec-in">
@@ -98,17 +108,6 @@ export function Sections() {
           {/* BELOW THE CARDS (client, 2026-12-06), so it reads after the row
               rather than against the heading. */}
           <Sig text="Everything Starts Somewhere" className="sig--inc" />
-        </div>
-      </section>
-
-      {/* ===================================== business growth assessment === */}
-      {/* The client's assessment deck (2026-12-09), under the inclusions:
-          what we set up, then where the reader's own business stands. Its
-          heading is the deck's intro headline and stays up through every
-          screen; ./assessment.tsx is the rest. */}
-      <section className="sec sec--assess" id="assessment" aria-labelledby="as-h">
-        <div className="sec-in sec-in--centre">
-              <Assessment />
         </div>
       </section>
 

@@ -252,51 +252,8 @@ export const RESULTS = {
   secondary: "Take the next step toward a stronger digital presence with Talkerstein.",
 } as const;
 
-/**
- * THE FINAL ASSESSMENT, DERIVED — never written.
- *
- * The deck gives one results screen and four priorities, and asks for "a
- * final assessment based on all four answers". Nothing new is said to do
- * that: the four priorities are ORDERED by the answers, and each answer below
- * points at the priority its own insight already argues for, by matching the
- * insight's words to the priority's words:
- *
- *   visibility  "discoverable", "reach customers before they arrive",
- *               "found through search", "present when local
- *               customers are actively looking"
- *   storefront  "a professional destination",
- *               "somewhere to learn", "quality and professionalism"
- *   showcase    "showcases your full offering", "browse your products,
- *               services, and pricing", "explore your offering"
- *   action      "easy to take action", "guide customers toward their next
- *               step", "easier inquiries", "take action"
- *
- * Question 04 asks what the reader most wants, so its answer counts double.
- * Ties keep the deck's order. All four priorities are always shown — the deck
- * lists four — only their order changes.
- */
-const POINTS_AT: Record<Question["id"], Record<Letter, PriorityId>> = {
-  discovered: { A: "visibility", B: "visibility", C: "storefront", D: "visibility" },
-  storefront: { A: "action", B: "visibility", C: "showcase", D: "storefront" },
-  online: { A: "showcase", B: "showcase", C: "showcase", D: "action" },
-  growing: { A: "visibility", B: "storefront", C: "action", D: "action" },
-};
+/* The result is no longer a reordering of PRIORITIES: it is an archetype,
+   in ./assessment-result.ts (client brief, 2026-12-10). PRIORITIES and CORE
+   stay as the deck gave them; nothing reads them now. */
 
 export type Answers = Partial<Record<Question["id"], Letter>>;
-
-export function rankPriorities(answers: Answers) {
-  const score: Record<PriorityId, number> = {
-    visibility: 0,
-    storefront: 0,
-    showcase: 0,
-    action: 0,
-  };
-  for (const q of QUESTIONS) {
-    const l = answers[q.id];
-    if (!l) continue;
-    score[POINTS_AT[q.id][l]] += q.id === "growing" ? 2 : 1;
-  }
-  return PRIORITIES.map((p, i) => ({ ...p, i, s: score[p.id] }))
-    .sort((a, b) => b.s - a.s || a.i - b.i)
-    .map(({ id, text }) => ({ id, text }));
-}

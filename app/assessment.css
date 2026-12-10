@@ -395,6 +395,83 @@
   color: var(--steel);
 }
 .as-pri li:first-child { border-top: var(--rule-mod) solid var(--steel); }
+/* THE VERDICT: the reader's archetype, set as the screen's headline between
+   two module rules — the one thing on the paper that is about them. Rules
+   and space, not a fill (no block of colour is a surface). */
+.as-verdict {
+  width: 100%;
+  max-width: var(--measure-head);
+  display: grid;
+  gap: var(--s1);
+  justify-items: center;
+  text-align: center;
+  padding-block: var(--s2);
+}
+/* The caricature: the ink alone, its paper cut away (transparent webp). */
+.as-verdict-art { width: 240px; height: 240px; }
+@media (max-width: 900px) { .as-verdict-art { width: 168px; height: 168px; } }
+
+/* ------------------------------------------------- the teaser / loader --- */
+.as-reading {
+  display: grid; justify-items: center; gap: var(--s3);
+  padding-block: var(--s4);
+  outline: none;
+}
+.as-flick { display: grid; }
+.as-flick > img { grid-area: 1 / 1; visibility: hidden; }
+.as-flick > img.on { visibility: visible; }
+.as-meter {
+  width: min(320px, 100%); height: 8px;
+  border: var(--hairline) solid var(--steel);
+  border-radius: var(--r-pill);
+  overflow: hidden;
+}
+.as-meter > span {
+  display: block; height: 100%;
+  background: var(--steel);
+  transform-origin: left;
+  animation: as-fill var(--read) var(--ease) forwards;
+}
+@keyframes as-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+/* The result lands: the verdict prints in once the meter is full. */
+.as-verdict { animation: as-land var(--tumble) var(--ease); }
+@keyframes as-land { from { opacity: 0; transform: translateY(var(--s1)); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .as-meter > span, .as-verdict { animation: none; }
+}
+.as-end-h.as-verdict-h { font-size: var(--t-h2); line-height: 1.06; }
+.as-verdict-d {
+  margin: var(--s1) 0 0;
+  max-width: 48ch;
+  font: 400 var(--t-lede)/1.5 var(--body);
+  color: var(--steel);
+  text-wrap: pretty;
+}
+.as-end-h.as-end-lede { font-size: var(--t-h4); }
+
+/* The archetype's tag, under its name: meta, not a preheader — it follows
+   the heading it belongs to. */
+.as-tag {
+  margin: 0;
+  /* ORANGE (client, 2026-12-10). FLAGGED: orange marks operable things
+     only, and this is a label. */
+  color: var(--orange);
+  font: 600 var(--t-micro)/1.2 var(--body);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.as-cond {
+  margin: 0;
+  padding-left: 1.2em;
+  display: grid;
+  gap: var(--s1);
+  font: 400 var(--t-body)/1.5 var(--body);
+  color: var(--steel);
+}
+.as-pri-t { display: grid; gap: 2px; }
+.as-pri-t > b { font-weight: 700; }
+.as-pri-t > span { font: 400 var(--t-small)/1.5 var(--body); color: var(--steel-70); }
 .as-core {
   margin: 0;
   font: 400 var(--t-h5)/1.35 var(--head);

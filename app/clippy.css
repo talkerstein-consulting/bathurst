@@ -91,4 +91,26 @@
 /* On the assessment card he peeks in over the top edge of the paper frame,
    on its middle axis (the frame centres everything it holds). */
 .as-intro { position: relative; }
-.as-clip { position: absolute; bottom: calc(100% - var(--s3)); left: 50%; transform: translateX(-50%); z-index: 2; }
+
+/* ON A PHONE HE IS A COMPACT SQUARE BESIDE THE PINNED ASK (client,
+   2026-12-10: "compact square peeking out beside the pinned button"). The
+   square is the pinned button's own height, ground, radius and shadow, on
+   the same foot line; the ask gives up that width plus one step. He stands
+   in it and his head and brows rise out over its top edge: the clip-path
+   cuts only the sides and the foot, so the square still reads as a square. */
+@media (max-width: 900px) {
+  .clip-chat { bottom: calc(var(--s2) + env(safe-area-inset-bottom, 0px)); }
+  .clip-launch {
+    width: 48px; height: 48px;
+    position: relative;
+    background: var(--sea);
+    border-radius: var(--r-btn);
+    box-shadow: 0 6px 18px -8px rgb(25 37 74 / .35), 0 1px 3px rgb(25 37 74 / .12);
+  }
+  .clip-launch .clip-window {
+    position: absolute; left: 50%; bottom: 0; transform: translateX(-50%);
+    clip-path: inset(-80px 0 0 0 round 0 0 var(--r-btn) var(--r-btn));
+  }
+  body .pin-cta { padding-right: calc(max(var(--gut), env(safe-area-inset-right, 0px)) + 48px + var(--s1)); }
+  .clip-panel { margin-bottom: var(--s5); }
+}

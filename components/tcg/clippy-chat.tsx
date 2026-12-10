@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { X, ChevronRight } from "lucide-react";
 import { Cta } from "./cta";
 import { sendBooking, BOOKING_URL } from "@/lib/book";
@@ -52,7 +52,12 @@ const STEPS: {
 
 const reduced = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+/* A phone gets the compact square (app/clippy.css); the sprite is sized to it. */
+const PHONE = "(max-width: 900px)";
+const onPhone = (cb: () => void) => { const q = window.matchMedia(PHONE); q.addEventListener("change", cb); return () => q.removeEventListener("change", cb); };
+
 export function ClippyChat() {
+  const compact = useSyncExternalStore(onPhone, () => window.matchMedia(PHONE).matches, () => false);
   const [open, setOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [anim, setAnim] = useState<Anim>("idle");
@@ -200,7 +205,7 @@ export function ClippyChat() {
       <button ref={launcher} type="button" className="clip-launch"
         aria-label={open ? "Clip, the intake chat, is open" : "Open the intake chat"} aria-expanded={open}
         onClick={() => (open ? input.current?.focus() : start())}>
-        <ClipWindow anim={anim} up={open} onEnd={onAnimEnd} />
+        <ClipWindow anim={anim} up={open} onEnd={onAnimEnd} size={compact ? "sm" : "md"} />
       </button>
     </div>
   );

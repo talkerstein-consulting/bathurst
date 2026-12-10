@@ -4,22 +4,19 @@ import { Check, ChevronLeft, ChevronRight, RotateCcw, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import {
-  CORE,
   INTRO,
   QUESTIONS,
   RESULTS,
-  rankPriorities,
   type Answers,
   type Letter,
 } from "@/lib/assessment";
 import { sendBooking } from "@/lib/book";
+import { ARCHETYPES, diagnose, RESULT_COPY } from "@/lib/assessment-result";
 import { ASSESS_OPEN } from "./assess-cta";
 import { Cta } from "./cta";
 import { Frame } from "./frame";
 import { StatFig } from "./stat-cards";
 import { DitherGround } from "./dither-ground";
-import { ClipWindow } from "./clip-window";
-import "@/app/clippy.css";
 import { DITHER_PALETTE, ORANGE_DITHER } from "./dither-palette";
 
 /* The show's stage, in THE palette's three darkest steps, so paper type on
@@ -65,7 +62,7 @@ const BOARD_PALETTE = DITHER_PALETTE.slice(3);
  *
  * Nothing about the reader is claimed: the result is the deck's headline,
  * description and four priorities, ORDERED by the four answers
- * (`rankPriorities`). Sending is the build's one seam, `sendBooking`; it
+ * (`diagnose`, lib/assessment-result.ts). Sending is the build's one seam, `sendBooking`; it
  * refuses with no webhook set, and the results then say plainly that nothing
  * was sent (G23).
  */
@@ -74,6 +71,14 @@ type Phase = "question" | "details" | "results";
 type Send = "idle" | "sending" | "sent" | "failed";
 
 const N = QUESTIONS.length;
+
+/* THE TEASER (client, 2026-12-10: "animate a teaser before the results …
+   like a progress loader"). After the last answer the case opens on a bar
+   filling over READ_MS while the twelve caricatures flick past; it stops on
+   the reader's own. Reduced motion skips it. */
+const READ_MS = 2400;
+const FLICK_MS = 120;
+const ALL = Object.values(ARCHETYPES);
 const pad = (n: number) => String(n).padStart(2, "0");
 
 export function Assessment() {
@@ -86,8 +91,19 @@ export function Assessment() {
   const sheet = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const focusOnChange = useRef(false);
+  const [reading, setReading] = useState(false);
+  const [flick, setFlick] = useState(0);
+  const timers = useRef<number[]>([]);
+  const stopReading = () => {
+    timers.current.forEach((t) => { window.clearInterval(t); window.clearTimeout(t); });
+    timers.current = [];
+    setReading(false);
+  };
+  /* G13: no timer outlives the component. */
+  useEffect(() => () => timers.current.forEach((t) => { window.clearInterval(t); window.clearTimeout(t); }), []);
 
   const q = QUESTIONS[step];
+  const result = diagnose(picks);
   const pick = picks[q.id];
   /* THE CHOICE IS THE REVEAL (client, 2026-12-09: "make the fact appear when
      clicked, so no need to click lock then next. it is just next"). There
@@ -165,8 +181,18 @@ export function Assessment() {
      selected answer" costs nothing now that there is no lock to undo. */
   const choose = (l: Letter) => setPicks((p) => ({ ...p, [q.id]: l }));
 
-  const next = () => (step < N - 1 ? go("question", step + 1) : go("details"));
+  const next = () => {
+    if (step < N - 1) return go("question", step + 1);
+    go("details");
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    setReading(true);
+    timers.current.push(
+      window.setInterval(() => setFlick((f) => (f + 1) % ALL.length), FLICK_MS),
+      window.setTimeout(() => { stopReading(); focusOnChange.current = true; setFlick(0); }, READ_MS),
+    );
+  };
   const back = () => {
+    stopReading();
     if (phase === "details") return go("question", N - 1);
     if (step > 0) go("question", step - 1);
   };
@@ -183,7 +209,15 @@ export function Assessment() {
         name: String(d.get("name") ?? ""),
         email: String(d.get("email") ?? ""),
         phone: String(d.get("phone") ?? ""),
-        assessment: picks as Record<string, string>,
+        /* The answers, the archetype and the four condition scores go to
+           the team ("keep the scores internally for your sales team"). */
+        assessment: {
+          ...(picks as Record<string, string>),
+          archetype: result.archetype.id,
+          ...Object.fromEntries(
+            Object.entries(result.scores).map(([k, v]) => [`score_${k}`, String(v)]),
+          ),
+        },
       });
       setSend("sent");
     } catch {
@@ -193,6 +227,7 @@ export function Assessment() {
   };
 
   const restart = () => {
+    stopReading();
     setPicks({});
     setSend("idle");
     go("question", 0);
@@ -209,8 +244,6 @@ export function Assessment() {
       </div>
       <Frame className="as-intro">
         {/* The band's heading stands IN the card (client, 2026-12-09). */}
-        {/* Clip peeks in over the frame's corner (client, 2026-12-10). */}
-        <span className="as-clip"><ClipWindow size="lg" /></span>
         <h2 id="as-h" className="as-card-h">{INTRO.headline}</h2>
         <p className="sec-lede">{INTRO.description}</p>
         <Cta label={INTRO.cta} onActivate={(e) => openSheet(e.currentTarget)}>
@@ -236,8 +269,11 @@ export function Assessment() {
 
   const body = (
     <div className="as" ref={root} data-phase={phase}>
+      {/* Once the four answers are in, the sheet's heading turns from the
+          question to the answer (client, 2026-12-10: "change this when result
+          is found") — the brief's own line for the results screen. */}
       <h2 className="as-modal-h" id="as-modal-h">
-        {INTRO.headline}
+        {phase === "question" ? INTRO.headline : RESULT_COPY.head}
       </h2>
 
       {/* --------------------------------------------------- question --- */}
@@ -365,9 +401,50 @@ export function Assessment() {
       {(phase === "details" || phase === "results") && (
         <div className="as-play">
           <Frame className="as-paper as-end">
-            <h3 className="as-end-h" tabIndex={-1} data-focus>
-              {RESULTS.headline}
-            </h3>
+            {reading ? (
+              <div className="as-reading" tabIndex={-1} data-focus>
+                {/* All twelve laid in one cell and shown one at a time, so
+                    every flick is an image that has already loaded. */}
+                <span className="as-flick" aria-hidden="true">
+                  {ALL.map((a, i) => (
+                    // eslint-disable-next-line @next/next/no-img-element -- static stills
+                    <img key={a.id} className={`as-verdict-art${i === flick ? " on" : ""}`} src={`/assessment/${a.id}.webp`} alt="" width={240} height={240} />
+                  ))}
+                </span>
+                <div
+                  className="as-meter"
+                  role="progressbar"
+                  aria-label="Reading your answers"
+                  style={{ "--read": `${READ_MS}ms` } as CSSProperties}
+                >
+                  <span />
+                </div>
+              </div>
+            ) : (<>
+            {/* THE RESULT LEADS BOTH SCREENS (client, 2026-12-10: "the
+                result should be highlighted here"). The reader sees their
+                archetype the moment the four answers are in; the details
+                form then unlocks the priorities under it. */}
+            <div className="as-verdict">
+              {/* The archetype's caricature (client, 2026-12-10): a one-ink
+                  linocut, New Yorker spot style. Decorative: the name under
+                  it says everything it does. */}
+              {/* eslint-disable-next-line @next/next/no-img-element -- a 160px static still; next/image buys nothing here */}
+              <img
+                className="as-verdict-art"
+                src={`/assessment/${result.archetype.id}.webp`}
+                alt=""
+                width={240}
+                height={240}
+              />
+              <h3 className="as-end-h as-verdict-h" tabIndex={-1} data-focus>
+                {result.archetype.name}
+              </h3>
+              <p className="as-tag">{result.archetype.tag}</p>
+              <p className="as-verdict-d">{result.archetype.diagnosis}</p>
+            </div>
+            {/* A HEADING, not a lede (client, 2026-12-10). */}
+            {phase === "details" && <h4 className="as-end-h as-end-lede">{RESULTS.headline}</h4>}
 
             {phase === "details" && (
               <form className="as-form" onSubmit={submit} noValidate>
@@ -388,13 +465,13 @@ export function Assessment() {
                     <span className="float-label">{f.label}</span>
                   </label>
                 ))}
+                {/* NO BACK HERE (client, 2026-12-10). The one control, in the
+                    accent (client: "make the CTA orange"). */}
                 <div className="as-act">
-                  <Cta variant="icon" label="Back to the last question" onActivate={back}>
-                    <ChevronLeft className="glyph" aria-hidden="true" />
-                  </Cta>
                   <Cta
                     as="button"
                     type="submit"
+                    className="primary"
                     label="See my recommendations"
                     disabled={send === "sending"}
                     reason="Sending your details…"
@@ -412,28 +489,41 @@ export function Assessment() {
                     Your details were not sent: this form isn&rsquo;t connected yet.
                   </p>
                 )}
-                <p className="sec-lede">{RESULTS.description}</p>
-                <h4 className="as-pri-h">{RESULTS.prioritiesHead}</h4>
+                {/* THE RESULT IS A DIAGNOSIS (client brief, 2026-12-10):
+                    archetype, its diagnosis, its condition, three
+                    priorities from the answers, the next step. No scores. */}
+                <h4 className="as-pri-h">{RESULT_COPY.conditionHead}</h4>
+                <ul className="as-cond">
+                  {result.archetype.condition.map((t) => (
+                    <li key={t}>{t}</li>
+                  ))}
+                </ul>
+                <h4 className="as-pri-h">{RESULT_COPY.prioritiesHead}</h4>
                 <ol className="as-pri">
-                  {rankPriorities(picks).map((p, i) => (
-                    <li key={p.id}>
+                  {result.priorities.map((p, i) => (
+                    <li key={p.title}>
                       <span className="as-rung-n">{pad(i + 1)}</span>
-                      <span>{p.text}</span>
+                      <span className="as-pri-t">
+                        <b>{p.title}</b>
+                        {p.body && <span>{p.body}</span>}
+                      </span>
                     </li>
                   ))}
                 </ol>
-                <p className="as-core">{CORE}</p>
-                <Cta as="a" href="/book" label={RESULTS.cta}>
-                  {RESULTS.cta}
+                <h4 className="as-pri-h">{RESULT_COPY.nextHead}</h4>
+                <p className="as-core">{RESULT_COPY.next}</p>
+                <p className="as-meta">{RESULT_COPY.nextBody}</p>
+                <Cta as="a" href="/book" label={RESULT_COPY.cta} className="primary">
+                  {RESULT_COPY.cta}
                   <ChevronRight className="glyph" aria-hidden="true" />
                 </Cta>
-                <p className="as-meta">{RESULTS.secondary}</p>
                 <Cta small label="Retake the assessment" onActivate={restart}>
                   <RotateCcw className="glyph sm" aria-hidden="true" />
                   Retake the assessment
                 </Cta>
               </div>
             )}
+            </>)}
           </Frame>
         </div>
       )}

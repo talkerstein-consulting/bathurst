@@ -71,7 +71,7 @@ export function ClipSprite({ anim, scale = 0.5, onEnd }: { anim: Anim; scale?: n
  * Nothing here is an effect: `mode` only moves when a transition row ENDS,
  * and what is shown is derived from it and the hover in render.
  */
-export function ClipWindow({ anim = "idle", up, size = "md", onEnd }: { anim?: Anim; up?: boolean; size?: "md" | "lg"; onEnd?: () => void }) {
+export function ClipWindow({ anim = "idle", up, size = "md", onEnd }: { anim?: Anim; up?: boolean; size?: "sm" | "md" | "lg"; onEnd?: () => void }) {
   const [hover, setHover] = useState(false);
   const [mode, setMode] = useState<"q" | "clip">("q");
   const raised = !!up || hover;
@@ -89,7 +89,7 @@ export function ClipWindow({ anim = "idle", up, size = "md", onEnd }: { anim?: A
       onPointerLeave={() => setHover(false)}
     >
       <span className="clip-window-in">
-        <ClipSprite anim={shown} scale={size === "lg" ? 0.75 : 0.55} onEnd={end} />
+        <ClipSprite anim={shown} scale={size === "lg" ? 0.75 : size === "sm" ? 0.4 : 0.55} onEnd={end} />
       </span>
     </span>
   );
