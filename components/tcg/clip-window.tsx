@@ -62,12 +62,34 @@ export function ClipSprite({ anim, scale = 0.5, onEnd }: { anim: Anim; scale?: n
   return <Player key={anim} anim={anim} w={SHEET.frameWidth * scale} h={SHEET.frameHeight * scale} onEnd={onEnd} />;
 }
 
-/** The porthole. `up` raises him into view; otherwise he peeks. */
-export function ClipWindow({ anim, up, size = "md", onEnd }: { anim: Anim; up?: boolean; size?: "md" | "lg"; onEnd?: () => void }) {
+/**
+ * The porthole. At rest he waits in it as a QUESTION MARK (client,
+ * 2026-12-10); hovered, he morphs back into himself as he rises out of it,
+ * and turns back into the "?" as he sinks. `up` holds him up (the chat is
+ * open); any `anim` but idle is played as given.
+ *
+ * Nothing here is an effect: `mode` only moves when a transition row ENDS,
+ * and what is shown is derived from it and the hover in render.
+ */
+export function ClipWindow({ anim = "idle", up, size = "md", onEnd }: { anim?: Anim; up?: boolean; size?: "md" | "lg"; onEnd?: () => void }) {
+  const [hover, setHover] = useState(false);
+  const [mode, setMode] = useState<"q" | "clip">("q");
+  const raised = !!up || hover;
+  let shown: Anim = anim;
+  let end = onEnd;
+  if (anim === "idle") {
+    if (raised) { shown = mode === "clip" ? "idle" : "emerge"; if (mode !== "clip") end = () => setMode("clip"); }
+    else { shown = mode === "q" ? "question" : "submerge"; if (mode !== "q") end = () => setMode("q"); }
+  }
   return (
-    <span className={`clip-window clip-window--${size}${up || anim !== "idle" ? " is-up" : ""}`} aria-hidden="true">
+    <span
+      className={`clip-window clip-window--${size}${raised || anim !== "idle" ? " is-up" : ""}`}
+      aria-hidden="true"
+      onPointerEnter={() => setHover(true)}
+      onPointerLeave={() => setHover(false)}
+    >
       <span className="clip-window-in">
-        <ClipSprite anim={anim} scale={size === "lg" ? 0.75 : 0.55} onEnd={onEnd} />
+        <ClipSprite anim={shown} scale={size === "lg" ? 0.75 : 0.55} onEnd={end} />
       </span>
     </span>
   );

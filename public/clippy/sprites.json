@@ -48,6 +48,18 @@
     "goodbye": {
       "row": 10,
       "loop": false
+    },
+    "question": {
+      "row": 11,
+      "loop": true
+    },
+    "emerge": {
+      "row": 12,
+      "loop": false
+    },
+    "submerge": {
+      "row": 13,
+      "loop": false
     }
   }
 }

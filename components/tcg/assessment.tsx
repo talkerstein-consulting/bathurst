@@ -210,7 +210,7 @@ export function Assessment() {
       <Frame className="as-intro">
         {/* The band's heading stands IN the card (client, 2026-12-09). */}
         {/* Clip peeks in over the frame's corner (client, 2026-12-10). */}
-        <span className="as-clip"><ClipWindow anim="look_around" size="lg" /></span>
+        <span className="as-clip"><ClipWindow size="lg" /></span>
         <h2 id="as-h" className="as-card-h">{INTRO.headline}</h2>
         <p className="sec-lede">{INTRO.description}</p>
         <Cta label={INTRO.cta} onActivate={(e) => openSheet(e.currentTarget)}>

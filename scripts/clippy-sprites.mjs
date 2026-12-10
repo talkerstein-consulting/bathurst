@@ -146,6 +146,8 @@ const blinkAt = (i, at) => (i === at ? 0.06 : i === at - 1 || i === at + 1 ? 0.5
 // 0 -> 1 over frames a..b, held, then back over c..d (for the looping morphs)
 const there = (i, a, b, c = 99, d = 99) => i < c ? ease((i - a) / (b - a)) : 1 - ease((i - c) / (d - c));
 
+const q = (t) => ({ wire: mix(clipShape(), QUESTION, t), props: ["dot"], o: { dot: ease((t - .6) / .4) }, face: [lerp(0, 10, t), lerp(0, -6, t)],
+  px: -3 * t, py: -4 * t, bLy: -4 * t, bRy: 1.5 * t, bRr: 6 * t });
 const ANIMS = {
   idle:        { loop: true, f: (i) => ({ ty: -1.5 * (1 - Math.cos((i / FRAMES) * Math.PI * 2)), rot: -0.5 * wave(i), openL: blinkAt(i, 8), openR: blinkAt(i, 8) }) },
   look_around: { loop: true, f: (i) => { const x = [0, 2, 3.5, 3.5, 3.5, 1.5, -1.5, -3.5, -3.5, -3.5, -2, 0][i]; return { px: x, rot: x * 0.15, bLy: -Math.abs(x) * 0.3, bRy: -Math.abs(x) * 0.3 }; } },
@@ -167,6 +169,12 @@ const ANIMS = {
   goodbye:     { loop: false, f: (i) => { const m = ease(i / 4), go = ease((i - 4) / 7);
     return { wire: mix(clipShape(), BIKE, m), face: [lerp(0, 4, m), lerp(0, 52, m)], tx: 140 * go * go, s: 1 - go,
       props: ["speed"], o: { speed: i > 4 ? 1 - go * .5 : 0 }, bLy: -3 * m, bRy: -3 * m, px: 4 * m }; } },
+  // THE PORTHOLE'S RESTING STATE (client, 2026-12-10): in his window he
+  // idles as a question mark, and a hover turns him back into himself as
+  // he rises. q(t) is the think pose at t (0 = clip, 1 = "?").
+  question:    { loop: true, f: (i) => ({ ...q(1), ty: -1.5 * (1 - Math.cos((i / FRAMES) * Math.PI * 2)), rot: -0.6 * wave(i), openL: blinkAt(i, 8), openR: blinkAt(i, 8) }) },
+  emerge:      { loop: false, f: (i) => ({ ...q(1 - ease(i / 7)), bLy: i > 7 ? -3 * Math.sin(((i - 7) / 4) * Math.PI) : q(1 - ease(i / 7)).bLy }) },
+  submerge:    { loop: false, f: (i) => q(ease(i / 7)) },
 };
 
 // ---- render ------------------------------------------------------------

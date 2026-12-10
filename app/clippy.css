@@ -40,7 +40,6 @@
   transition: transform var(--tumble) var(--ease);
 }
 .clip-window.is-up .clip-window-in,
-.clip-launch:hover .clip-window-in,
 .clip-launch:focus-visible .clip-window-in { transform: translate(-50%, var(--rise)); }
 
 .clip-panel {
