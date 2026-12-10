@@ -14,33 +14,16 @@
 
 .clip-launch {
   display: block; padding: 0; border: 0; background: none; cursor: pointer;
-  border-radius: 50%;
+  border-radius: var(--r-inner);
 }
 .clip-launch:focus-visible { outline: 2px solid var(--orange); outline-offset: 4px; }
 .clip-sprite { display: block; background-repeat: no-repeat; }
 
-/* THE PORTHOLE (components/tcg/clip-window.tsx). A paper disc in a steel
-   ring with a hairline inside it, the build's double stroke turned round.
-   He stands low in it: at rest only his brows and eyes clear the sill, and
-   .is-up (hover, focus, open, or any animation but idle) brings him up. */
-.clip-window {
-  --win: 84px; --rest: 22px; --rise: 2px;
-  position: relative; display: block;
-  width: var(--win); height: var(--win);
-  border-radius: 50%;
-  background: var(--sea);
-  border: 3px solid var(--steel);
-  box-shadow: inset 0 0 0 4px var(--sea), inset 0 0 0 5px var(--steel-35), 0 8px 20px -10px rgb(25 37 74 / .45);
-  overflow: hidden;
-}
-.clip-window--lg { --win: 120px; --rest: 32px; --rise: 4px; }
-.clip-window-in {
-  position: absolute; left: 50%; top: 0;
-  transform: translate(-50%, var(--rest));
-  transition: transform var(--tumble) var(--ease);
-}
-.clip-window.is-up .clip-window-in,
-.clip-launch:focus-visible .clip-window-in { transform: translate(-50%, var(--rise)); }
+/* NO CONTAINER (client, 2026-12-10): he stands on the page as himself, the
+   sprite and nothing round it, and he does not rise or sink. What changes on
+   hover is his SHAPE ("?" to clip), played by the sprite. */
+.clip-window { display: block; }
+.clip-window-in { display: block; }
 
 .clip-panel {
   width: min(360px, calc(100vw - 2 * var(--gut)));
@@ -102,12 +85,10 @@
 .clip-note a { color: var(--orange); }
 
 @media (prefers-reduced-motion: reduce) {
-  .clip-window-in { transition: none; }
   .clip-panel, .clip-chat.is-leaving .clip-panel, .clip-typing i { animation: none; }
 }
 
 /* On the assessment card he peeks in over the top edge of the paper frame,
    on its middle axis (the frame centres everything it holds). */
 .as-intro { position: relative; }
-.as-clip { position: absolute; top: calc(-1 * var(--s5)); left: 50%; transform: translateX(-50%); z-index: 2; }
-@media (max-width: 560px) { .as-clip .clip-window { --win: 84px; --rest: 22px; --rise: 2px; } }
+.as-clip { position: absolute; bottom: calc(100% - var(--s3)); left: 50%; transform: translateX(-50%); z-index: 2; }
