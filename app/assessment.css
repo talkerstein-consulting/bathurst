@@ -66,6 +66,39 @@
   z-index: -1;
   background: var(--steel); /* under the canvas until it draws (D07) */
 }
+/* THE CARD ZOOMS OPEN ON SCROLL (client, 2026-12-10: "make this zoom
+   expand on scroll"). The ground is laid FULL BLEED from the start (the
+   window's width, a step taller than the card top and bottom) and a
+   clip-path cuts it back to the card's own rounded box; scrolling the band
+   into view runs --as-p 0 -> 1 on a view timeline and the cut opens to the
+   window's edges. Clip, not width: the canvas is sized once and never
+   re-laid out per frame. CSS only, nothing to tear down (G13). No scroll
+   timeline, or reduced motion: --as-p stays 0 and the card is as it was. */
+@property --as-p { syntax: "<number>"; inherits: true; initial-value: 0; }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .as-card {
+      overflow: visible;
+      container-type: inline-size;
+      animation: as-open linear both;
+      animation-timeline: view();
+      animation-range: cover 5% cover 45%;
+    }
+    .as-ground {
+      inset: calc(-1 * var(--s6)) auto;
+      left: 50%;
+      width: 100vw;
+      transform: translateX(-50%);
+      clip-path: inset(
+        calc((1 - var(--as-p)) * var(--s6))
+        calc((1 - var(--as-p)) * (100vw - 100cqw) / 2)
+        round calc((1 - var(--as-p)) * var(--r-frame))
+      );
+    }
+  }
+}
+@keyframes as-open { from { --as-p: 0; } to { --as-p: 1; } }
+
 .as-ground .dither-wait,
 .as-modal-ground .dither-wait { background: transparent; }
 .as-intro {
