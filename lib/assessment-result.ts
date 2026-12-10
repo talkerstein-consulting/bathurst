@@ -233,11 +233,99 @@ function leanOf(p: Points): Condition | null {
   return max ? CONDITIONS[p.indexOf(max)] : null;
 }
 
+/* ===========================================================================
+   THE SCORED REPORT (client, 2026-12-11), after owner.com's website grader.
+
+   REVERSES "Don't show visitors their numerical scores" — the client's own
+   call on seeing Owner's report, where the 0-100 ring and the Good/Fair
+   tiles ARE the thing that earns the reader's details. The scores still go
+   to the team with the lead; they are now also drawn for the reader.
+
+   NOTHING NEW IS INVENTED TO DRAW THEM. The matrix above is the brief's and
+   is already the only thing that decides the archetype; these functions only
+   read it a second way. A condition's points are a DEFICIT — the higher the
+   score the more that condition needs work, which is why the primary
+   condition is the highest one — so a HEALTH mark is its deficit taken off
+   the worst that condition can score. `MAX` is derived from the matrix, so a
+   change to the brief's points moves the denominators with it and no number
+   here is ever typed out by hand.
+
+   WHAT OWNER DOES AND THIS DOES NOT: a dollar figure. "It's costing you
+   $1,065 in lost sales every month" is footnoted on their own page as a
+   model-derived estimate; from four self-reported answers and no reading of
+   the business at all, the same line here would be a fabricated claim about
+   a real company. There is no money on this report.
+   =========================================================================== */
+
+/** The worst each condition can score across the four questions: the sum of
+ *  that column's largest answer per question. Read off MATRIX, never typed. */
+export const MAX: Record<Condition, number> = (() => {
+  const m: Record<Condition, number> = {
+    visibility: 0, storefront: 0, conversion: 0, operations: 0,
+  };
+  for (const q of Object.keys(MATRIX) as Question["id"][]) {
+    const rows = Object.values(MATRIX[q]);
+    CONDITIONS.forEach((c, i) => (m[c] += Math.max(...rows.map((p) => p[i]))));
+  }
+  return m;
+})();
+
+export type Band = "Good" | "Fair" | "Poor";
+
+/** Owner's own three words, on the share of the mark that is healthy. ONE
+ *  banding for both routes: the questionnaire's conditions and the listing
+ *  grade (lib/assessment-grade.ts) read the same thresholds. */
+export function bandOf(score: number, of: number): Band {
+  const r = of ? score / of : 1;
+  return r >= 0.8 ? "Good" : r >= 0.5 ? "Fair" : "Poor";
+}
+
+export type Mark = {
+  condition: Condition;
+  /** The reader's mark: the deficit taken off the worst possible. */
+  score: number;
+  of: number;
+  band: Band;
+};
+
+/** What the four condition names are called on the report. The brief names
+ *  the conditions; these are the reader-facing nouns for them. */
+export const CONDITION_LABEL: Record<Condition, string> = {
+  visibility: "Being found",
+  storefront: "Your storefront",
+  conversion: "Turning interest into action",
+  operations: "Running day to day",
+};
+
+export type Health = {
+  /** 0-100, the whole assessment. Higher is healthier. */
+  overall: number;
+  marks: Mark[];
+  /** Conditions carrying any deficit at all — the report's "N gaps". */
+  gaps: number;
+};
+
+export function healthOf(scores: Record<Condition, number>): Health {
+  const marks = CONDITIONS.map((c) => {
+    const of = MAX[c];
+    const score = Math.max(0, of - scores[c]);
+    return { condition: c, score, of, band: bandOf(score, of) };
+  });
+  const got = marks.reduce((n, m) => n + m.score, 0);
+  const all = marks.reduce((n, m) => n + m.of, 0);
+  return {
+    overall: all ? Math.round((got / all) * 100) : 100,
+    marks,
+    gaps: CONDITIONS.filter((c) => scores[c] > 0).length,
+  };
+}
+
 export type Diagnosis = {
   archetype: Archetype;
   priorities: Priority[];
-  /** For the team, never shown. */
+  /** For the team, and now for the reader's report too. */
   scores: Record<Condition, number>;
+  health: Health;
 };
 
 export function diagnose(a: Answers): Diagnosis {
@@ -302,6 +390,7 @@ export function diagnose(a: Answers): Diagnosis {
     archetype: ARCHETYPES[id],
     priorities: order.slice(0, 3).map((c) => priorityFor(c, a)),
     scores,
+    health: healthOf(scores),
   };
 }
 

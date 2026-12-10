@@ -517,6 +517,130 @@
   color: var(--steel);
 }
 
+/* 05 · the page read — the one stage that is real work. A beam runs down a
+   sheet of lines, which is what reading a document looks like; it claims
+   nothing beyond "this is being read", which is true while it is up. */
+.as-scan-read { display: grid; justify-items: center; gap: var(--s2); }
+.as-read-doc {
+  position: relative;
+  display: grid; gap: 7px; align-content: start;
+  width: min(220px, 64vw); padding: var(--s2);
+  border: var(--hairline) solid var(--steel-20);
+  border-radius: var(--r-inner);
+  background: var(--paper);
+  overflow: hidden;
+}
+.as-read-doc > span {
+  height: 6px; border-radius: var(--r-pill); background: var(--steel-12);
+  transform-origin: left;
+  animation: as-read-line .4s var(--ease) both;
+  animation-delay: calc(var(--n, 0) * .08s);
+}
+.as-read-doc > span:nth-child(3n) { width: 72%; }
+.as-read-doc > span:nth-child(4n) { width: 88%; }
+@keyframes as-read-line { from { opacity: 0; transform: scaleX(.2); } to { opacity: 1; transform: scaleX(1); } }
+.as-read-beam {
+  position: absolute; left: 0; right: 0; top: 0; height: 34%;
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--orange) 16%, transparent), transparent);
+  animation: as-read-scan 1.5s var(--ease) infinite;
+}
+@keyframes as-read-scan { from { transform: translateY(-40%); } to { transform: translateY(300%); } }
+
+/* ------------------------------------------- the report, as Owner's --- */
+/* A section says where it was read and what it missed, before its rows. The
+   two readings are different claims and the report never blurs them. */
+.as-sec--graded { gap: var(--s1); }
+.as-sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s2); flex-wrap: wrap; }
+.as-sec-src {
+  font: 600 var(--t-micro)/1 var(--body);
+  letter-spacing: .12em; text-transform: uppercase; color: var(--steel-70);
+}
+.as-sec-blurb { margin: 0 0 var(--s1); font: 400 var(--t-small)/1.5 var(--body); color: var(--steel); max-width: 54ch; }
+
+/* CRITICAL ISSUES — Owner's lift-to-the-top list. */
+.as-crit-l { display: grid; gap: var(--s2); margin: 0; padding: 0; list-style: none; }
+.as-crit-i { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s2); align-items: start; }
+.as-crit-i > span { display: grid; gap: 2px; }
+.as-crit-i b { font: 400 var(--t-body)/1.3 var(--head); color: var(--ink); }
+/* The one place orange is not an affordance: it marks a failure the reader
+   is being asked to act on, which is the nearest thing to one. FLAGGED. */
+.as-crit-g { width: 18px; height: 18px; color: var(--orange); margin-top: 2px; }
+
+/* ------------------------------------------- THE METER (309's dial) ---- */
+/* Ported from `309 .../app/check-2.css`'s `.score-dial` block, stroke for
+   stroke (client, 2026-12-11). Two sizes of ONE instrument: the overall score
+   and the six section marks. What is NOT ported is 309's banded colour — the
+   run there goes red / amber / green by thirds, and in this build orange marks
+   operable things and nothing else is coloured, so the run is ink and the band
+   is the word under it. */
+.meter {
+  margin: 0; min-width: 0;
+  display: grid; justify-items: center; gap: 2px;
+}
+.meter svg { width: 100%; height: auto; display: block; overflow: visible; }
+/* THE THREE LEVELS (client, 2026-12-11: "have red orange green levels").
+   Copied from 309's check-2.css, where they are already darkened to hold on
+   paper — not picked by eye here. Scoped to the instrument, NOT added to the
+   build's palette: nothing outside a meter may reach for them. */
+.meter {
+  --band-good: #0E7A3A;
+  --band-fair: #8C6500;
+  --band-poor: #C4271B;
+  --band: var(--steel);
+}
+.meter[data-band="good"] { --band: var(--band-good); }
+.meter[data-band="fair"] { --band: var(--band-fair); }
+.meter[data-band="poor"] { --band: var(--band-poor); }
+
+.meter-track, .meter-run { fill: none; stroke-linecap: round; }
+.meter-track { stroke: var(--steel-12); stroke-width: 3.4; }
+.meter-run {
+  /* The RUN is the coloured thing — the span the needle has covered — and
+     nothing else on the dial is. A painted full scale was 309's finding
+     against: the run then covers the very scale it is read against. */
+  stroke: var(--band); stroke-width: 3.4;
+  stroke-dasharray: 100 100;
+  stroke-dashoffset: calc(100 - var(--v));
+  animation: meter-run 900ms cubic-bezier(.34, 1.3, .5, 1) var(--delay, 0ms) both;
+}
+@keyframes meter-run { from { stroke-dashoffset: 100; } }
+.meter-notch { stroke: var(--steel-55); stroke-width: .9; stroke-linecap: round; }
+.meter-notch.is-long { stroke: var(--steel); stroke-width: 1.6; }
+.meter-fig {
+  font: 700 8px/1 var(--head); fill: var(--steel);
+  text-anchor: middle; dominant-baseline: central;
+  font-variant-numeric: tabular-nums;
+}
+.meter-needle {
+  fill: var(--steel);
+  transform-box: view-box; transform-origin: 64px 62px;
+  /* 309's own scale: 0 is -120°, 100 is +120°. */
+  transform: rotate(calc(-120deg + 2.4deg * var(--v)));
+  animation: meter-needle 700ms cubic-bezier(.34, 1.2, .5, 1) var(--delay, 0ms) both;
+  filter: drop-shadow(0 1px .8px rgb(25 37 74 / .22));
+}
+@keyframes meter-needle { from { transform: rotate(-120deg); } }
+.meter-hub-ring { fill: none; stroke: var(--steel-35); stroke-width: .8; }
+.meter-hub { fill: var(--steel); }
+.meter-pin { fill: var(--sea); }
+
+.meter figcaption { display: grid; gap: 1px; text-align: center; }
+.meter figcaption strong { font: 400 var(--t-h4)/1 var(--head); color: var(--ink); font-variant-numeric: tabular-nums; }
+.meter figcaption b { font: 600 var(--t-caption)/1.3 var(--body); color: var(--steel); }
+.meter figcaption span {
+  font: 600 var(--t-micro)/1.3 var(--body);
+  letter-spacing: .12em; text-transform: uppercase;
+  /* The word takes the level too, so the band is legible to anyone who
+     cannot tell the three arcs apart (D02). */
+  color: var(--band);
+}
+/* The overall score: the same instrument, larger, with the scale's figures on. */
+.meter--big { width: min(232px, 60vw); }
+.meter--big figcaption strong { font: 400 var(--t-h2)/1 var(--head); }
+.meter--big figcaption b { font: 500 var(--t-micro)/1.3 var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--steel-70); }
+
+.as-lookup-miss { margin-top: var(--s1); }
+
 /* ------------------------------------------------------------- phone --- */
 @media (max-width: 900px) {
   .as { gap: var(--s3); }
@@ -563,4 +687,578 @@
   0%        { opacity: 0; transform: translateY(100%); }
   6%, 30%   { opacity: 1; transform: translateY(0); }
   36%, 100% { opacity: 0; transform: translateY(-100%); }
+}
+
+/* ===========================================================================
+   OWNER'S GRADER, IN THIS BUILD'S PARTS (client, 2026-12-11)
+
+   owner.com's assessment opens on a business-name field, plays a staged scan,
+   and ends on a score out of 100 with four banded tiles and a checklist under
+   each. All three are below, drawn in tokens only — no new spacing, colour,
+   radius or duration enters the build for them (D00.2).
+
+   THE ONE THING THAT IS NOT OWNER'S IS THE COLOUR. They band their tiles
+   green and amber; here orange marks operable things only, so a band is a
+   WORD and the ratio is a hairline meter in ink. FLAGGED in CLAUDE.md.
+   ========================================================================= */
+
+/* ----------------------------------------------------------- the field --- */
+.as-open { display: grid; gap: var(--s2); justify-items: start; }
+.as-lookup { position: relative; width: 100%; display: grid; gap: var(--s2); }
+.as-lookup-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--s2);
+  align-items: start;
+}
+.as-lookup-field { min-width: 0; }
+.as-lookup-field input:disabled { color: var(--steel-55); }
+
+/* THE LISTBOX. Not the sprouting outline: a menu hanging off a field is not
+   a row of controls (see assess-lookup.tsx). It takes the map chip's hover
+   instead — accent on hover and focus, the same .22s. */
+.as-sugs {
+  position: absolute;
+  top: calc(56px + var(--s1));
+  left: 0;
+  right: 0;
+  z-index: 3;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--sea);
+  border: var(--hairline) solid var(--steel-20);
+  border-radius: var(--r-inner);
+  overflow: hidden;
+  max-height: 46vh;
+  overflow-y: auto;
+}
+.as-sug {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: var(--s2);
+  text-align: left;
+  background: none;
+  border: 0;
+  border-top: var(--hairline) solid var(--steel-12);
+  cursor: pointer;
+  transition: background .22s ease, color .22s ease;
+}
+.as-sugs > li:first-child .as-sug { border-top: 0; }
+.as-sug-m { font: 600 var(--t-body)/1.3 var(--body); color: var(--ink); }
+.as-sug-s { font: 400 var(--t-small)/1.3 var(--body); color: var(--steel-70); }
+.as-sug:hover, .as-sug:focus-visible, .as-sug.is-on { outline: none; background: var(--steel-06); }
+.as-sug:hover .as-sug-m,
+.as-sug:focus-visible .as-sug-m,
+.as-sug.is-on .as-sug-m { color: var(--orange); }
+
+/* ------------------------------------------------------------ the scan --- */
+.as-scan { display: grid; gap: var(--s3); justify-items: center; width: 100%; }
+.as-scan-top {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  width: 100%;
+}
+.as-dots {
+  grid-column: 2;
+  display: flex;
+  gap: var(--s1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.as-dots > li {
+  width: 7px; height: 7px;
+  border-radius: var(--r-pill);
+  background: var(--steel-20);
+  transition: background .3s ease, transform .3s var(--ease);
+}
+.as-dots > li.done { background: var(--steel-55); }
+.as-dots > li.on { background: var(--steel); transform: scale(1.5); }
+.as-scan-left {
+  grid-column: 3;
+  justify-self: end;
+  font: 400 var(--t-micro)/1 var(--body);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--steel-70);
+}
+.as-scan-h {
+  margin: 0;
+  font: 400 var(--t-h4)/1.2 var(--head);
+  color: var(--ink);
+  text-align: center;
+  text-wrap: balance;
+  outline: none;
+}
+.as-scan-art {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 200px;
+  animation: as-scan-in var(--tumble) var(--ease);
+}
+@keyframes as-scan-in { from { opacity: 0; transform: translateY(var(--s2)); } }
+
+.as-scan-card {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  text-align: center;
+  padding: var(--s3);
+  border-top: var(--rule-mod) solid var(--steel);
+  border-bottom: var(--hairline) solid var(--steel-20);
+  max-width: 44ch;
+}
+.as-scan-card > b { font: 400 var(--t-h4)/1.15 var(--head); color: var(--ink); }
+.as-scan-card > span { font: 400 var(--t-small)/1.4 var(--body); color: var(--steel-70); }
+.as-scan-cat { text-transform: capitalize; }
+.as-scan-figs { display: flex; gap: var(--s5); }
+.as-scan-fig { display: grid; justify-items: center; gap: 2px; }
+.as-scan-fig > b { font: 400 var(--t-h1)/1 var(--head); color: var(--ink); }
+.as-scan-fig > span {
+  font: 400 var(--t-micro)/1 var(--body);
+  letter-spacing: .08em; text-transform: uppercase; color: var(--steel-70);
+}
+/* The photographs arrive one after another, as Owner's do. */
+.as-scan-shots { display: flex; flex-wrap: wrap; gap: var(--s2); justify-content: center; }
+.as-scan-shots > img {
+  width: 108px; height: 108px;
+  object-fit: cover;
+  border-radius: var(--r-inner);
+  animation: as-shot-in var(--tumble) var(--ease) both;
+  animation-delay: calc(var(--n) * 110ms);
+}
+@keyframes as-shot-in { from { opacity: 0; transform: scale(.9); } }
+
+/* --- OWNER'S MOTION (client, 2026-12-11), in this build's own parts ------
+   Four stages, four moves: a pin DROPS onto a drawn map and the listing
+   rises under it; the stars SWEEP to the rating and the figures count into
+   place; the photographs FLY IN one after another; the address bar TYPES
+   the host out. Every one is a keyframe off the stage's own mount, so there
+   is no second clock and nothing to release (G13). One motion for all of it
+   (D11): --tumble and --ease, which the CTA's own label already uses. */
+
+/* 01 · the map, and the pin that lands on it */
+.as-scan-map { display: grid; justify-items: center; gap: var(--s3); }
+.as-map-plate {
+  position: relative;
+  width: min(260px, 72vw);
+  aspect-ratio: 3 / 2;
+  border: var(--hairline) solid var(--steel-20);
+  border-radius: var(--r-inner);
+  overflow: hidden;
+  background: var(--paper);
+}
+/* THE DRAWN STREETS ARE THE FALLBACK NOW (client, 2026-12-11 — the map is
+   real). They are what shows before the tiles arrive and what stays if the
+   key is refused, so this stage is never an empty box. */
+.as-map-draw {
+  position: absolute; inset: 0;
+  background:
+    repeating-linear-gradient(90deg, var(--steel-06) 0 1px, transparent 1px 34px),
+    repeating-linear-gradient(0deg, var(--steel-06) 0 1px, transparent 1px 34px),
+    linear-gradient(104deg, transparent 46%, var(--steel-12) 46% 49%, transparent 49%),
+    linear-gradient(14deg, transparent 58%, var(--steel-12) 58% 60.5%, transparent 60.5%);
+}
+/* THE PITCH (client, 2026-12-11: "make it more 3d like the reference").
+   It is the PLATE that is pitched, not the camera: Google only tilts a vector
+   map, which needs a Map ID, and a Map ID silently discards the inline
+   `styles` palette this build's maps are drawn in (see scan-map.tsx). So the
+   tiles stay in paper colours and the stage they stand on leans back.
+   `--spin` is written by that component's rAF loop; it has a resting value
+   here so the plate is already pitched on the first paint. */
+.as-map-stage {
+  position: absolute; inset: 0;
+  perspective: 620px;
+  perspective-origin: 50% 36%;
+}
+.as-map-stage > * {
+  position: absolute; inset: -22%;
+  transform: rotateX(46deg) rotateZ(var(--spin, 0deg)) scale(1.08);
+  transform-origin: 50% 50%;
+}
+/* The live map, over the drawing. It fades in so the swap is not a flash. */
+.as-gmap { opacity: 0; transition: opacity .5s var(--ease); }
+.as-map-plate[data-live] .as-gmap { opacity: 1; }
+/* The pin stands UPRIGHT on the pitched ground, which is what a pin does.
+   It is outside .as-map-stage for exactly that reason. */
+.as-map-plate > .as-map-pin, .as-map-plate > .as-map-ring { z-index: 2; }
+/* Google's own chrome has no place in a loader's plate. */
+.as-gmap :is(a, .gm-style-cc, .gmnoprint) { display: none !important; }
+/* The marker: the build's own disc, not Google's teardrop. */
+.as-gmap-pin {
+  width: 18px; height: 18px;
+  border: var(--rule-mod) solid var(--paper);
+  border-radius: var(--r-pill);
+  background: var(--orange);
+  box-shadow: 0 2px 10px rgb(0 0 0 / .35);
+}
+/* A tilted map is taller than its plate; the plate crops and never scrolls. */
+.as-map-plate[data-live] { width: min(360px, 84vw); aspect-ratio: 16 / 10; }
+.as-map-pin {
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 34px; height: 34px;
+  margin: -34px 0 0 -17px;
+  color: var(--orange);
+  fill: var(--paper);
+  stroke-width: 1.6;
+  animation: as-pin-drop .62s var(--ease) both;
+}
+@keyframes as-pin-drop {
+  0%   { opacity: 0; transform: translateY(-120px) scale(.7); }
+  62%  { opacity: 1; transform: translateY(6px) scale(1.04); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+/* The ground answering the pin: one ring, once. */
+.as-map-ring {
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 18px; height: 18px;
+  margin: -9px 0 0 -9px;
+  border: var(--rule-mod) solid var(--orange);
+  border-radius: var(--r-pill);
+  animation: as-pin-ring .9s var(--ease) .5s both;
+}
+@keyframes as-pin-ring {
+  from { opacity: .7; transform: scale(.3); }
+  to   { opacity: 0;  transform: scale(3.6); }
+}
+.as-scan-map .as-scan-card { animation: as-card-up var(--tumble) var(--ease) .44s both; }
+@keyframes as-card-up { from { opacity: 0; transform: translateY(var(--s3)); } }
+
+/* 02 · the stars sweep, the figures count in */
+.as-scan-stars { display: grid; justify-items: center; gap: var(--s3); }
+.as-stars {
+  position: relative;
+  font-size: 28px;
+  line-height: 1;
+  letter-spacing: .12em;
+}
+.as-stars-off { color: var(--steel-20); }
+.as-stars-on {
+  position: absolute; inset: 0;
+  color: var(--orange);
+  white-space: nowrap;
+  overflow: hidden;
+  animation: as-stars-sweep .7s var(--ease) .1s both;
+}
+@keyframes as-stars-sweep { from { width: 0; } to { width: var(--fill); } }
+.as-scan-figs > .as-scan-fig {
+  animation: as-fig-in .5s var(--ease) both;
+  animation-delay: calc(.46s + var(--n, 0) * .12s);
+}
+@keyframes as-fig-in { from { opacity: 0; transform: translateY(var(--s2)); } }
+
+/* 03 · the photographs fly in */
+.as-scan-shots > img { animation-name: as-shot-fly; animation-duration: .5s; }
+@keyframes as-shot-fly {
+  from { opacity: 0; transform: translateY(var(--s4)) rotate(-4deg) scale(.86); }
+  to   { opacity: 1; transform: translateY(0) rotate(0) scale(1); }
+}
+
+/* 04 · the chrome, and the host typing into it */
+.as-scan-browser {
+  width: min(360px, 100%);
+  border: var(--hairline) solid var(--steel-20);
+  border-radius: var(--r-inner);
+  overflow: hidden;
+  animation: as-card-up var(--tumble) var(--ease) both;
+}
+.as-br-chrome {
+  display: flex; align-items: center; gap: var(--s2);
+  padding: var(--s2);
+  border-bottom: var(--hairline) solid var(--steel-20);
+}
+.as-br-dots { display: flex; gap: 5px; }
+.as-br-dots > i {
+  width: 7px; height: 7px;
+  border-radius: var(--r-pill);
+  background: var(--steel-20);
+}
+.as-br-bar {
+  flex: 1;
+  min-width: 0;
+  padding: 4px var(--s2);
+  border-radius: var(--r-pill);
+  background: var(--steel-06);
+  font: 400 var(--t-micro)/1.6 var(--body);
+  color: var(--steel-70);
+  overflow: hidden;
+}
+/* Typed out, not faded in: the one move a address bar actually makes. */
+/* MAX-WIDTH, NEVER WIDTH. `width: 100%` here resolves against a flex item
+   that is itself `min-width: 0` inside an overflow-hidden bar, and measured
+   out at 1px — the host never appeared. A max-content box clamped by an
+   animating max-width is the same reveal with a real finished state, and it
+   carries the caret with it because the caret is the box's own right edge. */
+.as-br-host {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  border-right: 1px solid var(--orange);
+  /* .65s, not a second: the stage runs 1.8s and the finished bar has
+     to be READ, not merely reached. */
+  animation: as-type .65s steps(22) .1s both, as-caret .5s steps(1) 3;
+}
+@keyframes as-type { from { max-width: 0; } to { max-width: 100%; } }
+@keyframes as-caret { 50% { border-right-color: transparent; } }
+.as-br-page {
+  display: grid; gap: 4px;
+  padding: var(--s3) var(--s2);
+  text-align: center;
+}
+.as-br-note { margin: 0; font: 400 var(--t-small)/1.4 var(--body); color: var(--ink); }
+.as-br-sub { margin: 0; font: 400 var(--t-micro)/1.5 var(--body); color: var(--steel-70); }
+
+/* A stand-in record, said plainly wherever one reaches. */
+.as-sample { max-width: 46ch; text-align: center; }
+
+/* Waiting on Google: the build's own meter, not a spinner. */
+.as-scan-wait {
+  display: block;
+  width: min(320px, 100%); height: 8px;
+  border: var(--hairline) solid var(--steel);
+  border-radius: var(--r-pill);
+  overflow: hidden;
+  position: relative;
+}
+.as-scan-wait::after {
+  content: ""; position: absolute; inset: 0;
+  background: var(--steel);
+  transform-origin: left;
+  animation: as-wait var(--w) var(--ease) infinite;
+}
+@keyframes as-wait {
+  0%   { transform: scaleX(0); }
+  60%  { transform: scaleX(.85); }
+  100% { transform: scaleX(1); opacity: 0; }
+}
+
+/* ---------------------------------------------------------- the report --- */
+/* RANGED LEFT, inside a frame that centres. `.as-end` centres its children
+   because the questionnaire's verdict is a centred block; a REPORT is a
+   column of findings, and a checklist whose rows are centred has no edge for
+   the eye to run down. The report takes its alignment back for itself. */
+.as-report {
+  display: grid; gap: var(--s4); width: 100%;
+  justify-items: stretch;
+  text-align: left;
+}
+.as-report :is(h3, h4, p, ul, ol, li) { text-align: left; }
+
+.as-score {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--s4);
+  align-items: center;
+}
+.as-ring { position: relative; display: grid; place-items: center; width: 128px; height: 128px; }
+.as-ring > svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.as-ring circle { fill: none; stroke-width: 8; }
+.as-ring-track { stroke: var(--steel-12); }
+/* INK, never the accent: a score is read, not pressed. */
+.as-ring-arc {
+  stroke: var(--steel);
+  stroke-linecap: round;
+  animation: as-arc var(--cta-draw, 900ms) var(--ease-out) both;
+}
+@keyframes as-arc { from { stroke-dashoffset: var(--c); } }
+.as-ring-n { font: 400 var(--t-h2)/1 var(--head); color: var(--ink); }
+.as-ring-of {
+  font: 400 var(--t-micro)/1 var(--body);
+  letter-spacing: .08em; text-transform: uppercase; color: var(--steel-70);
+  margin-top: 2px;
+}
+.as-score-t { display: grid; gap: var(--s1); justify-items: start; }
+.as-end-h.as-score-h { font-size: var(--t-h3); line-height: 1.1; text-wrap: balance; }
+.as-score-d {
+  margin: 0;
+  max-width: 52ch;
+  font: 400 var(--t-small)/1.5 var(--body);
+  color: var(--steel-70);
+  text-wrap: pretty;
+}
+
+/* THE FOUR TILES. */
+/* SIX now, not four: the two read off the page joined the four read off the
+   listing (client, 2026-12-11). auto-fit rather than a count, so a section
+   dropped for want of data re-lays the row instead of leaving a hole. Each
+   tile is a METER now (client, same day), so the minimum is the dial's own
+   width rather than a text column's. */
+.as-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(116px, 1fr));
+  gap: var(--s3);
+  margin: 0; padding: 0; list-style: none;
+}
+.as-tile {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  padding-top: var(--s2);
+  border-top: var(--rule-mod) solid var(--steel);
+}
+.as-tile-n { font: 400 var(--t-h3)/1 var(--head); color: var(--ink); }
+.as-tile-n > span { font-size: var(--t-body); color: var(--steel-55); }
+.as-tile-b {
+  font: 600 var(--t-micro)/1 var(--body);
+  letter-spacing: .12em; text-transform: uppercase; color: var(--steel-70);
+}
+.as-tile-t { font: 400 var(--t-small)/1.35 var(--body); color: var(--steel); }
+.as-tile-meter {
+  margin-top: var(--s1);
+  display: block; height: 3px;
+  background: var(--steel-12);
+  border-radius: var(--r-pill);
+  overflow: hidden;
+}
+.as-tile-meter > span {
+  display: block; height: 100%;
+  background: var(--steel);
+  transform-origin: left;
+  animation: as-meter var(--cta-draw, 900ms) var(--ease-out) both;
+  transform: scaleX(var(--r));
+}
+@keyframes as-meter { from { transform: scaleX(0); } }
+
+/* ------------------------------------------------------ the checklists --- */
+.as-sec { display: grid; gap: var(--s2); }
+.as-checks { margin: 0; padding: 0; list-style: none; display: grid; }
+/* OWNER'S SUB-HEADINGS inside a section. A section of twenty flat rows is a
+   list; the same twenty under four headings is a report. */
+.as-group { display: grid; gap: var(--s1); }
+.as-group + .as-group { margin-top: var(--s3); }
+.as-group-h {
+  margin: 0;
+  font: 600 var(--t-micro)/1.3 var(--body);
+  letter-spacing: .12em; text-transform: uppercase; color: var(--steel-70);
+}
+
+/* EVERY ROW OPENS. The label and its mark are the line; the reason and the
+   evidence are behind the chevron. A failing row starts open — a cross with
+   nothing under it is an accusation with no reason — which is how Owner
+   draws it too. It is a <details>, so there is no state and nothing to
+   release (G13). */
+.as-check { border-top: var(--hairline) solid var(--steel-12); }
+.as-checks > li:first-child > .as-check { border-top: var(--hairline) solid var(--steel-20); }
+.as-check-s {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--s2);
+  align-items: start;
+  padding: var(--s2) 0;
+  cursor: pointer;
+  list-style: none;
+}
+.as-check-s::-webkit-details-marker { display: none; }
+.as-check-s:focus-visible { outline: var(--rule-mod) solid var(--orange); outline-offset: 2px; }
+.as-check-s > b { font: 600 var(--t-body)/1.35 var(--body); color: var(--ink); }
+.as-check[data-state="unknown"] .as-check-s > b { color: var(--steel-70); }
+/* The chevron turns, and it is the ONE motion this build uses (D11). */
+.as-check-c {
+  width: 16px; height: 16px; margin-top: 3px; color: var(--steel-55);
+  transition: transform var(--tumble) var(--ease);
+}
+.as-check[open] .as-check-c { transform: rotate(180deg); }
+.as-check-b {
+  display: grid; gap: 2px;
+  padding: 0 0 var(--s2) calc(18px + var(--s2));
+}
+.as-check-i { width: 18px; height: 18px; margin-top: 2px; color: var(--steel); }
+.as-check[data-state="unknown"] .as-check-i { color: var(--steel-35); }
+/* A FAILING ROW IS MARKED, as Owner marks its own. The same three levels the
+   meters took (client, 2026-12-11), read off the instrument's own tokens. */
+.as-check[data-state="fail"] .as-check-i { color: var(--band-poor, var(--orange)); }
+.as-sec--graded { --band-poor: #C4271B; }
+.as-check-n { font: 400 var(--t-small)/1.45 var(--body); color: var(--steel-70); }
+.as-check-e {
+  font: 400 var(--t-micro)/1.4 var(--body);
+  color: var(--steel-55);
+  overflow-wrap: anywhere;
+}
+
+/* OWNER'S TWO-COLUMN SECTION: the evidence stands at the left and the rows
+   run down the right. Under 900 it stacks, picture first — the picture is
+   what tells a reader which part of their business this section is about. */
+.as-sec--split { grid-template-columns: minmax(0, 320px) minmax(0, 1fr); column-gap: var(--s5); align-items: start; }
+.as-sec--split .as-sec-head, .as-sec--split .as-sec-blurb { grid-column: 1 / -1; }
+.as-sec-panel { position: sticky; top: var(--s4); display: grid; gap: var(--s2); }
+.as-sec-rows { min-width: 0; display: grid; }
+
+.as-panel { margin: 0; display: grid; gap: var(--s2); }
+.as-panel figcaption { display: grid; gap: 2px; font: 400 var(--t-small)/1.45 var(--body); color: var(--steel); }
+.as-panel figcaption b { font: 400 var(--t-h4)/1.2 var(--head); color: var(--ink); }
+.as-panel-none { font: 400 var(--t-small)/1.45 var(--body); color: var(--steel-55); }
+
+/* The site's own sharing image, in chrome, with the real host over it. */
+.as-panel--site .as-br-chrome { border-radius: var(--r-inner) var(--r-inner) 0 0; }
+.as-panel-shot {
+  aspect-ratio: 16 / 9; overflow: hidden;
+  border: var(--hairline) solid var(--steel-20); border-top: 0;
+  border-radius: 0 0 var(--r-inner) var(--r-inner);
+  display: grid; place-items: center; padding: var(--s2);
+  background: var(--paper);
+}
+.as-panel-shot > img { width: 100%; height: 100%; object-fit: cover; padding: 0; }
+.as-panel--guest .as-stars { font-size: 22px; }
+.as-panel--guest q { font: 400 var(--t-body)/1.5 var(--head); color: var(--ink); }
+.as-panel-shots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.as-panel-shots > img {
+  width: 100%; aspect-ratio: 1; object-fit: cover;
+  border-radius: var(--r-inner);
+}
+
+/* THE GATE. Owner blurs the whole report behind it; here the score, the four
+   tiles and the first section are given outright and the rest arrives with
+   the details, so what is asked for is paid for by something already read. */
+.as-gate { display: grid; gap: var(--s2); }
+.as-gate .as-form { width: 100%; }
+
+/* THE LOCKED REPORT IS AN ORANGE SHEET (client, 2026-12-11: "The locked
+   report looks so poor. make it orange sheet"). The band's own ORANGE_DITHER,
+   never a second ramp — one source per style (dither-palette.ts). */
+.as-gate--sheet { position: relative; isolation: isolate; overflow: hidden; padding: var(--s4); }
+.as-gate-ground { position: absolute; inset: 0; z-index: -1; }
+.as-gate-ground > * { position: absolute; inset: 0; }
+/* Paper type on the darker end of that ramp, which is where it holds. */
+.as-gate--sheet :is(.as-end-h, .as-score-d) { color: var(--paper); }
+/* THE FIELDS KEEP THEIR PAPER. On the orange the focused field's own orange
+   border falls under AA's 3:1 for a control's boundary (D02) — the same
+   finding the ask's steel panel produced. */
+.as-gate--sheet .float-field input { background: var(--paper); }
+
+/* ------------------------------------------------------------- phone --- */
+@media (max-width: 900px) {
+  .as-lookup-row { grid-template-columns: minmax(0, 1fr); }
+  .as-lookup-go { width: 100%; }
+  /* On a phone the ring sits over the headline, and the headline alone
+     centres under it; the findings below stay ranged left. */
+  .as-score { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: var(--s3); }
+  .as-score-t { justify-items: center; }
+  .as-report .as-score-t :is(h3, p) { text-align: center; }
+  .as-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); }
+  .as-sec--split { grid-template-columns: minmax(0, 1fr); }
+  .as-sec-panel { position: static; }
+  .as-scan-shots > img { width: 84px; height: 84px; }
+  .as-scan-figs { gap: var(--s4); }
+  .as-report { gap: var(--s3); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .as-scan-art, .as-scan-shots > img, .as-ring-arc, .as-tile-meter > span { animation: none; }
+  .as-map-pin, .as-map-ring, .as-stars-on, .as-scan-figs > .as-scan-fig,
+  .as-scan-map .as-scan-card, .as-scan-browser, .as-br-host { animation: none; }
+  .as-stars-on { width: var(--fill); }
+  .as-br-host { border-right-color: transparent; max-width: 100%; }
+  .as-scan-wait::after { animation: none; transform: scaleX(.5); }
+  .meter-run, .meter-needle { animation: none; }
+  .as-map-stage > * { transform: rotateX(28deg) scale(1.04); }
+  .as-read-doc > span, .as-read-beam { animation: none; }
+  .as-read-beam { opacity: 0; }
 }

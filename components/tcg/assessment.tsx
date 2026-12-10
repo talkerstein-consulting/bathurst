@@ -12,7 +12,13 @@ import {
 } from "@/lib/assessment";
 import { sendBooking } from "@/lib/book";
 import { ARCHETYPES, diagnose, RESULT_COPY } from "@/lib/assessment-result";
+import { grade as gradeOf, type Grade } from "@/lib/assessment-grade";
+import type { PlaceRecord, Suggestion } from "@/lib/assessment-place";
+import type { PageResult } from "@/lib/assessment-page";
 import { ASSESS_OPEN } from "./assess-cta";
+import { AssessLookup } from "./assess-lookup";
+import { AssessReport } from "./assess-report";
+import { AssessScan } from "./assess-scan";
 import { Cta } from "./cta";
 import { Frame } from "./frame";
 import { StatFig } from "./stat-cards";
@@ -67,7 +73,19 @@ const BOARD_PALETTE = DITHER_PALETTE.slice(3);
  * was sent (G23).
  */
 
-type Phase = "question" | "details" | "results";
+/* TWO ROUTES INTO ONE GATE (client, 2026-12-11).
+   · the GRADE — owner.com's: find the business, scan its Google listing,
+     read the report. The sheet opens here.
+   · the QUESTIONNAIRE — the deck's four questions and the twelve
+     archetypes, "retained as an option to assess" (client): the route for a
+     business with no listing to grade, and the one offered when Google
+     cannot be read. */
+/* THERE IS NO "lookup" PHASE ANY MORE (client, 2026-12-11: "put the site
+   intake on the homepage as is, no more split state"). The field that was
+   the sheet's first screen IS the card in the band now, so the sheet is only
+   ever opened on something the reader has already started: the scan of a
+   listing they picked, or question one. One intake, in one place. */
+type Phase = "scan" | "report" | "question" | "details" | "results";
 type Send = "idle" | "sending" | "sent" | "failed";
 
 const N = QUESTIONS.length;
@@ -87,7 +105,15 @@ export function Assessment() {
   const [step, setStep] = useState(0);
   const [picks, setPicks] = useState<Answers>({});
   const [send, setSend] = useState<Send>("idle");
+  /* The grade route's own state. `chosen` is the row the reader picked; the
+     scan fetches its record, and `report` is what came back, graded. */
+  const [chosen, setChosen] = useState<Suggestion | null>(null);
+  const [report, setReport] = useState<Grade | null>(null);
+  const [typed, setTyped] = useState("");
+  const [scanErr, setScanErr] = useState<string | null>(null);
   const root = useRef<HTMLDivElement>(null);
+  /* The card in the band, which now holds the one intake field. */
+  const band = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const focusOnChange = useRef(false);
@@ -138,12 +164,19 @@ export function Assessment() {
   }, []);
   const close = useCallback(() => setOpen(false), []);
 
+  /* EVERY "Assess My Business" ON THE PAGE now brings the reader TO the
+     field rather than opening a sheet in front of it: with the intake on the
+     card there is nothing for a second copy of it to do, and a button that
+     opened one would be the split state over again. */
   useEffect(() => {
-    const on = (e: Event) =>
-      openSheet((e as CustomEvent<{ from?: EventTarget }>).detail?.from);
+    const on = () => {
+      band.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      band.current?.querySelector<HTMLInputElement>(".as-lookup input")
+        ?.focus({ preventScroll: true });
+    };
     window.addEventListener(ASSESS_OPEN, on);
     return () => window.removeEventListener(ASSESS_OPEN, on);
-  }, [openSheet]);
+  }, []);
 
   /* While open: Escape closes; the page behind is INERT (no tabbing out of
      the sheet, nothing behind it read out) and does not scroll. All three
@@ -194,8 +227,42 @@ export function Assessment() {
   const back = () => {
     stopReading();
     if (phase === "details") return go("question", N - 1);
-    if (step > 0) go("question", step - 1);
+    if (step > 0) return go("question", step - 1);
+    /* Question one steps back OUT: the field it came from is on the page. */
+    close();
   };
+
+  /* ------------------------------------------------------ the grade -- */
+  const onPick = useCallback((sug: Suggestion) => {
+    setScanErr(null);
+    setChosen(sug);
+    setTyped(sug.main);
+    setPhase("scan");
+    /* Closing comes back to the FIELD, whichever route was taken: it is the
+       one intake and the only thing on the card worth returning to. */
+    openSheet(band.current?.querySelector(".as-lookup input"));
+  }, [openSheet]);
+
+  /* THERE IS NO `onSkip` ANY MORE (client, 2026-12-11). The button used to
+     mean "nothing picked, go to the four questions"; it SEARCHES now, and a
+     search that finds nothing says so on the field. The questionnaire, its
+     four questions and the twelve archetypes are all still here and still
+     reached by `setPhase("question")` — what went is the control on the card
+     ("remove the answer four questionms for now"), not the route. */
+
+  const onScanned = useCallback((p: PlaceRecord, page: PageResult) => {
+    setReport(gradeOf(p, page));
+    focusOnChange.current = true;
+    setPhase("report");
+  }, []);
+
+  /* The scan could not read the listing. The field is on the page, so the
+     sheet simply closes and says why where the reader will type again. */
+  const onScanFail = useCallback((why: string) => {
+    setScanErr(why);
+    setChosen(null);
+    close();
+  }, [close]);
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -205,37 +272,67 @@ export function Assessment() {
     setSend("sending");
     try {
       await sendBooking({
-        business: String(d.get("business") ?? ""),
+        business: String(d.get("business") ?? report?.place.name ?? typed),
         name: String(d.get("name") ?? ""),
         email: String(d.get("email") ?? ""),
         phone: String(d.get("phone") ?? ""),
-        /* The answers, the archetype and the four condition scores go to
-           the team ("keep the scores internally for your sales team"). */
-        assessment: {
-          ...(picks as Record<string, string>),
-          archetype: result.archetype.id,
-          ...Object.fromEntries(
-            Object.entries(result.scores).map(([k, v]) => [`score_${k}`, String(v)]),
-          ),
-        },
+        /* ONE payload, whichever route the reader took. The grade carries
+           the listing it was read from, so the team gets the record and not
+           just the mark; the questionnaire carries the answers, the
+           archetype and the four condition scores, as it always did. */
+        assessment: report
+          ? {
+              route: "listing",
+              place_id: report.place.id,
+              place_name: report.place.name,
+              address: report.place.address ?? "",
+              website: report.place.website ?? "",
+              score: String(report.overall),
+              gaps: String(report.gaps),
+              unread: String(report.unread),
+              ...Object.fromEntries(
+                report.sections.map((x) => [`sec_${x.id}`, `${x.score}/${x.of} ${x.band}`]),
+              ),
+            }
+          : {
+              route: "questions",
+              ...(picks as Record<string, string>),
+              archetype: result.archetype.id,
+              ...Object.fromEntries(
+                Object.entries(result.scores).map(([k, v]) => [`score_${k}`, String(v)]),
+              ),
+            },
       });
       setSend("sent");
     } catch {
       setSend("failed");
     }
-    go("results");
+    /* The grade route unlocks in place; the questionnaire moves on. */
+    if (!report) go("results");
   };
 
   const restart = () => {
     stopReading();
     setPicks({});
     setSend("idle");
-    go("question", 0);
+    setChosen(null);
+    setReport(null);
+    setTyped("");
+    setScanErr(null);
+    setPhase("question");
+    setStep(0);
+    /* Assessing another business starts where the first one did: the field
+       in the band, not a second copy of it inside the sheet. */
+    close();
+    window.setTimeout(() => {
+      band.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      band.current?.querySelector<HTMLInputElement>(".as-lookup input")?.focus();
+    }, 0);
   };
 
   /* --------------------------------------------- the card in the band -- */
   const card = (
-    <div className="as-card">
+    <div className="as-card" ref={band}>
       {/* THE CARD'S GROUND IS ORANGE (client, 2026-12-09). The modal board
           below keeps BOARD_PALETTE: this is the band's invitation, that is
           the question screen, and nothing asked for both. */}
@@ -246,10 +343,18 @@ export function Assessment() {
         {/* The band's heading stands IN the card (client, 2026-12-09). */}
         <h2 id="as-h" className="as-card-h">{INTRO.headline}</h2>
         <p className="sec-lede">{INTRO.description}</p>
-        <Cta label={INTRO.cta} onActivate={(e) => openSheet(e.currentTarget)}>
-          {INTRO.cta}
-          <ChevronRight className="glyph" aria-hidden="true" />
-        </Cta>
+        {/* THE INTAKE IS HERE, NOT IN THE SHEET (client, 2026-12-11: "put
+            the site intake on the homepage as is, no more split state"). The
+            same field, unchanged; what moved is where it stands. Picking a
+            listing opens the sheet already scanning, and pressing with
+            nothing picked opens it on question one — so the sheet is never
+            the thing that asks the first question. */}
+        {scanErr && (
+          <p className="as-state" role="status">
+            {scanErr} Try another spelling, or add the city.
+          </p>
+        )}
+        <AssessLookup onPick={onPick} />
         {/* ROTATING (client, 2026-12-09): one of the three at a time, each
             sliding up into the same cell. CSS only — no timer to tear down.
             The whole line is read once; the moving copy is hidden from AT.
@@ -273,8 +378,37 @@ export function Assessment() {
           question to the answer (client, 2026-12-10: "change this when result
           is found") — the brief's own line for the results screen. */}
       <h2 className="as-modal-h" id="as-modal-h">
-        {phase === "question" ? INTRO.headline : RESULT_COPY.head}
+        {phase === "question"
+          ? INTRO.headline
+          : phase === "scan"
+            ? "Reading your listing"
+            : RESULT_COPY.head}
       </h2>
+
+      {/* --------------------------------------------------- the scan --- */}
+      {phase === "scan" && chosen && (
+        <div className="as-play">
+          <Frame className="as-paper">
+            <AssessScan pick={chosen} onDone={onScanned} onFail={onScanFail} />
+          </Frame>
+        </div>
+      )}
+
+      {/* ------------------------------------------------- the report --- */}
+      {phase === "report" && report && (
+        <div className="as-play">
+          <Frame className="as-paper as-end">
+            <AssessReport
+              grade={report}
+              unlocked={send === "sent" || send === "failed"}
+              sending={send === "sending"}
+              failed={send === "failed"}
+              onSubmit={submit}
+              onRetake={restart}
+            />
+          </Frame>
+        </div>
+      )}
 
       {/* --------------------------------------------------- question --- */}
       {phase === "question" && (
@@ -328,8 +462,6 @@ export function Assessment() {
               shape="lozenge"
               className="as-back"
               label="Previous question"
-              disabled={step === 0}
-              reason="This is the first question."
               onActivate={back}
             >
               <ChevronLeft className="glyph" aria-hidden="true" />
@@ -460,6 +592,7 @@ export function Assessment() {
                       type={f.type}
                       autoComplete={f.auto}
                       placeholder=" "
+                      defaultValue={f.name === "business" ? typed : undefined}
                       required
                     />
                     <span className="float-label">{f.label}</span>

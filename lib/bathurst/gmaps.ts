@@ -40,7 +40,9 @@ export function loadMaps(): Promise<typeof google.maps> {
       key: MAPS_KEY,
       // `marker` is Advanced Markers, which is what lets a pin be our own SVG rather than
       // Google's teardrop. `core` carries LatLngBounds.
-      libraries: "marker,core",
+      // `places` is the assessment's business lookup (lib/assessment-place.ts),
+      // after owner.com's grader, which opens on that same field.
+      libraries: "marker,core,places",
       v: "weekly",
       loading: "async",
       callback: done,
