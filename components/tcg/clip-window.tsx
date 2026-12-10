@@ -73,14 +73,12 @@ export function ClipSprite({ anim, scale = 0.5, onEnd }: { anim: Anim; scale?: n
  */
 export function ClipWindow({ anim = "idle", up, size = "md", onEnd }: { anim?: Anim; up?: boolean; size?: "sm" | "md" | "lg"; onEnd?: () => void }) {
   const [hover, setHover] = useState(false);
-  const [mode, setMode] = useState<"q" | "clip">("q");
+  /* AT REST HE IS THE CLIP (client, 2026-12-10: "make clippy a clip at
+     idle"), no longer the "?" he morphed out of. The question / emerge /
+     submerge rows stay in the sheet, unused. */
   const raised = !!up || hover;
-  let shown: Anim = anim;
-  let end = onEnd;
-  if (anim === "idle") {
-    if (raised) { shown = mode === "clip" ? "idle" : "emerge"; if (mode !== "clip") end = () => setMode("clip"); }
-    else { shown = mode === "q" ? "question" : "submerge"; if (mode !== "q") end = () => setMode("q"); }
-  }
+  const shown: Anim = anim;
+  const end = onEnd;
   return (
     <span
       className={`clip-window clip-window--${size}${raised || anim !== "idle" ? " is-up" : ""}`}
