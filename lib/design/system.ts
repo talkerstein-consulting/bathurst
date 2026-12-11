@@ -434,7 +434,7 @@ export const SCRIBBLE_LAWS = [
 export const SEPARATORS = [
   { tok: "--rule-sec", px: 3, job: "OVER A SECTION. The heaviest line in the build, and the only one that may open a band.", where: "The footer's masthead, a section head." },
   { tok: "--rule-mod", px: 2, job: "OVER A MODULE. The convention the stat teasers, the credentials block and the unboxed card already use.", where: ".card--bare, .stats, .credentials, a specimen well." },
-  { tok: "--hairline", px: 1, job: "BETWEEN two items. Vertical on a grid, horizontal when it stacks.", where: ".ed-grid, .ed-rail, a stacked list." },
+  { tok: "--hairline", px: 1, job: "BETWEEN two items. Vertical on a grid, horizontal when it stacks.", where: ".ed-grid, .ed-rail, a stacked list, a table's rows and columns." },
   { tok: "--outer-stroke", px: 1.5, job: "A frame's outer line, and a control's outline. Not a separator: it encloses.", where: "Frame, the CTA." },
   { tok: "--inner-stroke", px: 0.5, job: "A frame's inner line, --gap inside the outer. The double stroke IS the card.", where: "Frame." },
 ];
@@ -444,6 +444,7 @@ export const SEPARATOR_LAWS = [
   "Between ITEMS: --hairline at --steel-20. Vertical down a grid's gutter, horizontal between the same items stacked.",
   "OVER a module: --rule-mod, full width of the module. BETWEEN items: --hairline, inset.",
   "A column rule STOPS SHORT at top and bottom (--s1 in, inset), so it never crosses a rule a module draws over itself. .stats::before in stage.css already does this.",
+  "A TABLE is a framed card divided both ways: a horizontal --hairline between rows and a vertical --hairline between columns, both --steel-20. The column rule sits in the middle of the column gap and runs the table's full height, header row included, so the two sets of hairlines meet as one grid. This is the one column rule that does not stop short, because nothing is drawn over a table but its frame. Rule only between data columns: none before the first, none beside a trailing control column such as an expand chevron. When the table stacks on a phone, the column rules go and the row hairlines stay.",
   "Every separator is DRAWN — a painted element through url(#grunge) — never a CSS border. A border cannot be filtered and prints as a different material.",
   "A separator is --steel-20. It is never orange, never --maple, and never a fill standing in for a line.",
   "Weight says scope, not importance: 3 opens a section, 2 opens a module, 1 divides two items. Never reach for a heavier line to make something louder.",

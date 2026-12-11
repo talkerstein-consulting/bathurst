@@ -2,6 +2,7 @@ import { TopBar } from "@/components/tcg/topbar";
 import { Stage } from "@/components/tcg/stage";
 import { Sections } from "@/components/tcg/sections";
 import { Footer } from "@/components/tcg/footer";
+import { PaperIntro } from "@/components/tcg/paper-intro";
 import { PinnedCta } from "@/components/tcg/pinned-cta";
 import { BarOnScroll } from "@/components/tcg/bar-on-scroll";
 import { ClippyChat } from "@/components/tcg/clippy-chat";
@@ -33,17 +34,27 @@ import "./assessment.css";
 export default function Home() {
   return (
     <>
-      <TopBar />
-      <main>
-        <Stage />
-        <Sections />
-      </main>
-      {/* Full bleed, so it sits outside the page's column — the same place it
-          has in the 309 build it came from. */}
-      <Footer />
-      <PinnedCta />
-      <BarOnScroll />
-      <ClippyChat />
+      {/* The desk the paper spins onto is <html>'s own background while the
+          intro runs (app/globals.css); there is no layer for it, because a
+          layer loses to the canvas. .sheet is a plain wrapper until <html>
+          carries data-intro. */}
+      <PaperIntro />
+      <div className="sheet">
+        <TopBar />
+        <main>
+          <Stage />
+          <Sections />
+        </main>
+        {/* Full bleed, so it sits outside the page's column — the same place
+            it has in the 309 build it came from. */}
+        <Footer />
+        {/* The fixed furniture is INSIDE the sheet on purpose: while the
+            paper is small and off the desk, the bar and the pinned ask
+            belong to the paper, not to the window. */}
+        <PinnedCta />
+        <BarOnScroll />
+        <ClippyChat />
+      </div>
     </>
   );
 }
