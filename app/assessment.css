@@ -527,7 +527,7 @@
   width: min(220px, 64vw); padding: var(--s2);
   border: var(--hairline) solid var(--steel-20);
   border-radius: var(--r-inner);
-  background: var(--paper);
+  background: var(--sea);
   overflow: hidden;
 }
 .as-read-doc > span {
@@ -850,7 +850,7 @@
   border: var(--hairline) solid var(--steel-20);
   border-radius: var(--r-inner);
   overflow: hidden;
-  background: var(--paper);
+  background: var(--sea);
 }
 /* THE DRAWN STREETS ARE THE FALLBACK NOW (client, 2026-12-11 — the map is
    real). They are what shows before the tiles arrive and what stays if the
@@ -891,20 +891,64 @@
 /* The marker: the build's own disc, not Google's teardrop. */
 .as-gmap-pin {
   width: 18px; height: 18px;
-  border: var(--rule-mod) solid var(--paper);
+  border: var(--rule-mod) solid var(--sea);
   border-radius: var(--r-pill);
   background: var(--orange);
   box-shadow: 0 2px 10px rgb(0 0 0 / .35);
 }
-/* A tilted map is taller than its plate; the plate crops and never scrolls. */
-.as-map-plate[data-live] { width: min(360px, 84vw); aspect-ratio: 16 / 10; }
+/* THE MAP TAKES THE WHOLE SCREEN (client, 2026-12-11: "3d map to be full
+   screen"). Owner's map stage IS the window, with the listing card floating
+   on it; a 260px plate centred in a paper card is a picture of that idea
+   rather than the thing. For this stage only the paper frame stands down and
+   the pitched map becomes the sheet's own ground.
+   It stays BEHIND the close control: .as-modal isolates, and the X is its
+   direct child at z-index 2 while this subtree sits at 1. */
+.as-paper:has(.as-scan-map) { background: transparent; padding: 0; }
+.as-paper:has(.as-scan-map) > .lines { display: none; }
+.as-scan-map { position: relative; z-index: 1; }
+.as-map-plate[data-live] {
+  position: fixed;
+  inset: 0;
+  width: auto; height: auto;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+  z-index: 0;
+}
+/* The card floats ON the map, so it carries its own paper.
+   THE PAPER IS `--sea`. There is no `--paper` token in this build: that name
+   belongs to app/google-footprint.css, where it is scoped to the client map
+   and holds #EDE5CB, a tile cream. Written here it resolves to NOTHING, and
+   a custom property that resolves to nothing makes the whole declaration
+   invalid at computed-value time — so the background silently became
+   transparent rather than failing loudly. Measured, not guessed: the rule
+   was in the served sheet and getComputedStyle still read rgba(0,0,0,0). */
+.as-paper:has(.as-scan-map) .as-scan-card {
+  position: relative;
+  z-index: 1;
+  background: var(--sea);
+  border-radius: var(--r-inner);
+  box-shadow: 0 10px 34px rgb(25 37 74 / .22);
+}
+/* Full screen, the pitch wants a longer throw or the far edge folds flat.
+   The top inset is the deep one: rotateX sends the far edge AWAY, so it
+   shrinks toward the middle and would leave the top corners bare. */
+.as-map-plate[data-live] .as-map-stage { perspective: 1100px; perspective-origin: 50% 30%; }
+.as-map-plate[data-live] .as-map-stage > * {
+  inset: -95% -40% -25%;
+  transform: rotateX(52deg) rotateZ(var(--spin, 0deg)) scale(1.1);
+}
+/* THE STAGE'S OWN WORDS STAY ON TOP. The map is a fixed layer at z-index 1
+   of the modal's stacking context, so its siblings — the heading, the step
+   dots and the countdown — have to be raised or the map paints over them. */
+.as-paper:has(.as-scan-map) :is(.as-scan-top, .as-scan-h) { position: relative; z-index: 2; }
 .as-map-pin {
   position: absolute;
   left: 50%; top: 50%;
   width: 34px; height: 34px;
   margin: -34px 0 0 -17px;
   color: var(--orange);
-  fill: var(--paper);
+  fill: var(--sea);
   stroke-width: 1.6;
   animation: as-pin-drop .62s var(--ease) both;
 }
@@ -1175,6 +1219,9 @@
 /* A FAILING ROW IS MARKED, as Owner marks its own. The same three levels the
    meters took (client, 2026-12-11), read off the instrument's own tokens. */
 .as-check[data-state="fail"] .as-check-i { color: var(--band-poor, var(--orange)); }
+/* Owner prints a failing row's label in the same red as its mark. The level
+   is carried by the WORD as well as the glyph, so it is not colour alone. */
+.as-check[data-state="fail"] .as-check-s > b { color: var(--band-poor, var(--orange)); }
 .as-sec--graded { --band-poor: #C4271B; }
 .as-check-n { font: 400 var(--t-small)/1.45 var(--body); color: var(--steel-70); }
 .as-check-e {
@@ -1187,9 +1234,17 @@
    run down the right. Under 900 it stacks, picture first — the picture is
    what tells a reader which part of their business this section is about. */
 .as-sec--split { grid-template-columns: minmax(0, 320px) minmax(0, 1fr); column-gap: var(--s5); align-items: start; }
-.as-sec--split .as-sec-head, .as-sec--split .as-sec-blurb { grid-column: 1 / -1; }
-.as-sec-panel { position: sticky; top: var(--s4); display: grid; gap: var(--s2); }
+/* The claim column: kicker, the sentence, the picture — Owner's own order. */
+.as-sec-l { display: grid; gap: var(--s2); position: sticky; top: var(--s4); }
+.as-sec-panel { display: grid; gap: var(--s2); }
 .as-sec-rows { min-width: 0; display: grid; }
+/* THE BLURB IS THE SECTION'S HEADLINE, not a caption: Owner states the
+   finding as a sentence and lets the checklist prove it. */
+.as-sec--split .as-sec-blurb {
+  font: 400 var(--t-h4)/1.25 var(--head);
+  color: var(--ink);
+  text-wrap: balance;
+}
 
 .as-panel { margin: 0; display: grid; gap: var(--s2); }
 .as-panel figcaption { display: grid; gap: 2px; font: 400 var(--t-small)/1.45 var(--body); color: var(--steel); }
@@ -1203,7 +1258,7 @@
   border: var(--hairline) solid var(--steel-20); border-top: 0;
   border-radius: 0 0 var(--r-inner) var(--r-inner);
   display: grid; place-items: center; padding: var(--s2);
-  background: var(--paper);
+  background: var(--sea);
 }
 .as-panel-shot > img { width: 100%; height: 100%; object-fit: cover; padding: 0; }
 .as-panel--guest .as-stars { font-size: 22px; }
@@ -1227,11 +1282,11 @@
 .as-gate-ground { position: absolute; inset: 0; z-index: -1; }
 .as-gate-ground > * { position: absolute; inset: 0; }
 /* Paper type on the darker end of that ramp, which is where it holds. */
-.as-gate--sheet :is(.as-end-h, .as-score-d) { color: var(--paper); }
+.as-gate--sheet :is(.as-end-h, .as-score-d) { color: var(--sea); }
 /* THE FIELDS KEEP THEIR PAPER. On the orange the focused field's own orange
    border falls under AA's 3:1 for a control's boundary (D02) — the same
    finding the ask's steel panel produced. */
-.as-gate--sheet .float-field input { background: var(--paper); }
+.as-gate--sheet .float-field input { background: var(--sea); }
 
 /* ------------------------------------------------------------- phone --- */
 @media (max-width: 900px) {
@@ -1244,7 +1299,7 @@
   .as-report .as-score-t :is(h3, p) { text-align: center; }
   .as-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); }
   .as-sec--split { grid-template-columns: minmax(0, 1fr); }
-  .as-sec-panel { position: static; }
+  .as-sec-l { position: static; }
   .as-scan-shots > img { width: 84px; height: 84px; }
   .as-scan-figs { gap: var(--s4); }
   .as-report { gap: var(--s3); }

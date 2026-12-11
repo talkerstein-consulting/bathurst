@@ -77,19 +77,24 @@ function Rows({ section, panel }: { section: Section; panel?: React.ReactNode })
   }
 
   return (
-    <div className={panel ? "as-sec as-sec--graded as-sec--split" : "as-sec as-sec--graded"}>
-      <div className="as-sec-head">
-        <h4 className="as-pri-h">{section.title}</h4>
-        <span className="as-sec-src">
-          {section.source === "page" ? "From your website" : "From your Google listing"}
-        </span>
+    <div className="as-sec as-sec--graded as-sec--split">
+      {/* OWNER'S SECTION SHAPE: the left column carries the claim — a kicker,
+          a SENTENCE saying what is wrong, and the picture it is about — and
+          the checklist runs down the right. The heading does NOT span the
+          top: a title across a two-column checklist reads as a page heading,
+          and this is a finding about one part of the business. */}
+      <div className="as-sec-l">
+        <div className="as-sec-head">
+          <h4 className="as-pri-h">{section.title}</h4>
+          <span className="as-sec-src">
+            {section.source === "page" ? "From your website" : "From your Google listing"}
+          </span>
+        </div>
+        <p className="as-sec-blurb">{section.blurb}</p>
+        {/* The picture is evidence, not decoration: everything in a panel was
+            returned by one of the two readings. */}
+        {panel && <div className="as-sec-panel">{panel}</div>}
       </div>
-      <p className="as-sec-blurb">{section.blurb}</p>
-
-      {/* OWNER STANDS A PICTURE BESIDE EACH SECTION — the site, a review, the
-          listing. It is evidence, not decoration: everything in these panels
-          was returned by one of the two readings. */}
-      {panel && <div className="as-sec-panel">{panel}</div>}
 
       <div className="as-sec-rows">
       {groups.map((g) => (
