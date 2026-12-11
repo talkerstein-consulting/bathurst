@@ -15,7 +15,8 @@ import { ARCHETYPES, diagnose, RESULT_COPY } from "@/lib/assessment-result";
 import { grade as gradeOf, type Grade } from "@/lib/assessment-grade";
 import type { PlaceRecord, Suggestion } from "@/lib/assessment-place";
 import type { PageResult } from "@/lib/assessment-page";
-import { ASSESS_OPEN } from "./assess-cta";
+import { ASSESS_OPEN, handOff } from "./assess-cta";
+import { ASSESS_PICK } from "@/lib/assessor";
 import { AssessLookup } from "./assess-lookup";
 import { AssessReport } from "./assess-report";
 import { AssessScan } from "./assess-scan";
@@ -243,6 +244,15 @@ export function Assessment() {
     openSheet(band.current?.querySelector(".as-lookup input"));
   }, [openSheet]);
 
+  /* A PICK GOES TO THE REPORT BUILD when there is one (lib/assessor.ts,
+     `handOff`); only without it does it come back here, as ASSESS_PICK, and
+     run this band's own scan and report. */
+  useEffect(() => {
+    const on = (e: Event) => onPick((e as CustomEvent<Suggestion>).detail);
+    window.addEventListener(ASSESS_PICK, on);
+    return () => window.removeEventListener(ASSESS_PICK, on);
+  }, [onPick]);
+
   /* THERE IS NO `onSkip` ANY MORE (client, 2026-12-11). The button used to
      mean "nothing picked, go to the four questions"; it SEARCHES now, and a
      search that finds nothing says so on the field. The questionnaire, its
@@ -354,7 +364,7 @@ export function Assessment() {
             {scanErr} Try another spelling, or add the city.
           </p>
         )}
-        <AssessLookup onPick={onPick} />
+        <AssessLookup onPick={handOff} />
         {/* ROTATING (client, 2026-12-09): one of the three at a time, each
             sliding up into the same cell. CSS only — no timer to tear down.
             The whole line is read once; the moving copy is hidden from AT.

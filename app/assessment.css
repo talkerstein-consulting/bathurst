@@ -782,6 +782,106 @@
 .as-sug:focus-visible .as-sug-m,
 .as-sug.is-on .as-sug-m { color: var(--orange); }
 
+/* ------------------------------------------------- the ask, opened ---
+   "ASSESS MY BUSINESS" OPENS INTO THE INTAKE (client, 2026-12-11), see
+   components/tcg/assess-cta.tsx. The morph takes the button's place and its
+   class, and WIDENS from the button's own width (--from-w, measured at the
+   press) to the field's. One motion for it, the build's (D11). */
+.assess-morph {
+  display: block;
+  /* Over its siblings: the hero draws every child on z-index 1, so without
+     this the business list opened UNDER the credentials. */
+  position: relative;
+  z-index: 4;
+  width: min(100%, 440px);
+  max-width: 100%;
+  transition: width var(--tumble) var(--ease);
+}
+/* …and `.stage-hero > :not(.sig)` (app/stage.css) sets z-index 1 at a
+   higher weight than a plain class, so it is met at its own weight here
+   (this sheet loads after stage.css). */
+.stage-hero > .assess-morph,
+.stage-claim > .assess-morph { z-index: 4; }
+@starting-style {
+  .assess-morph { width: var(--from-w, 100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .assess-morph { transition: none; }
+}
+
+/* THE COMPACT ROW: the field, and the go control as an ICON on an orange
+   fill — the one filled control in the build (client; FLAGGED). Held to the
+   icon button's measure so the opened ask is no taller than the button was. */
+.as-lookup--compact .as-lookup-row {
+  grid-template-columns: minmax(0, 1fr) auto; /* one row at every width */
+  gap: var(--s1);
+  align-items: stretch;
+}
+.as-lookup--compact .float-field input {
+  height: var(--icon-btn);
+  padding: 20px var(--s2) 6px;
+  background: var(--sea);
+}
+.as-lookup--compact .float-label { top: calc(var(--icon-btn) / 2); }
+.as-lookup--compact .float-field:is(:has(input:focus), :has(input:not(:placeholder-shown)), :has(input:autofill)) .float-label {
+  top: 13px;
+}
+.as-lookup--compact .as-sugs { top: calc(var(--icon-btn) + var(--s1)); }
+.as-lookup--up .as-sugs { top: auto; bottom: calc(var(--icon-btn) + var(--s1)); }
+.as-lookup--compact .as-lookup-miss { margin: 0; font-size: var(--t-small); }
+
+.as-go-icon {
+  display: grid;
+  place-items: center;
+  width: var(--icon-btn);
+  height: var(--icon-btn);
+  padding: 0;
+  color: var(--sea);
+  background: var(--orange);
+  border: 0;
+  border-radius: var(--r-btn);
+  cursor: pointer;
+}
+.as-go-icon:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 2px;
+}
+.as-go-spin { animation: as-go-spin 0.9s linear infinite; }
+@keyframes as-go-spin { to { rotate: 1turn; } }
+@media (prefers-reduced-motion: reduce) {
+  .as-go-spin { animation: none; }
+}
+
+/* IN THE BAR it stands over the bar's right-hand side at a fixed measure,
+   because the bar's slot is only as wide as the button it held; the bar does
+   not grow. On a phone it spans the bar between the gutters. */
+.topbar-r { position: relative; }
+.topbar-r .assess-morph {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  translate: 0 -50%;
+  width: min(400px, calc(100vw - 2 * var(--gut)));
+  /* The slot collapses to nothing once the button is gone, so a percentage
+     cap here would be 0. */
+  max-width: none;
+  z-index: 2;
+}
+@starting-style {
+  .topbar-r .assess-morph { width: var(--from-w, 100%); }
+}
+
+/* IN THE PINNED PHONE ASK it fills the row the button filled, on the same
+   lifted paper, and its list opens upward (the ask is at the screen's foot). */
+.pin-cta .assess-morph {
+  width: 100%;
+  pointer-events: auto;
+  padding: var(--s1);
+  background: var(--sea);
+  border-radius: var(--r-btn);
+  box-shadow: 0 6px 18px -8px rgb(25 37 74 / .35), 0 1px 3px rgb(25 37 74 / .12);
+}
+
 /* ------------------------------------------------------------ the scan --- */
 .as-scan { display: grid; gap: var(--s3); justify-items: center; width: 100%; }
 .as-scan-top {

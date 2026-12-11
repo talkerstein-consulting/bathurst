@@ -3,6 +3,7 @@
 import {
   useEffect, useId, useRef, useState, type KeyboardEvent,
 } from "react";
+import { ChevronRight, Loader2 } from "lucide-react";
 import { newSession, suggest, type Suggestion } from "@/lib/assessment-place";
 import { Cta } from "./cta";
 
@@ -31,11 +32,19 @@ import { Cta } from "./cta";
  * hover instead (accent on hover and focus), which is the build's other
  * convention for a dense list. FLAGGED in CLAUDE.md.
  */
-export function AssessLookup({ onPick }: {
+export function AssessLookup({ onPick, compact, up, autoFocus, onEscape }: {
   /** A business was settled on. The RECORD is not fetched here: the scan
    *  fetches it, so its first stage is waiting on Google rather than
    *  narrating a request that finished before the stage was drawn. */
   onPick: (s: Suggestion) => void;
+  /** THE MORPHED ASK (./assess-cta.tsx): the field and, beside it, the go
+   *  control as an ICON on an orange fill instead of a labelled outline. */
+  compact?: boolean;
+  /** Open the list ABOVE the field (the pinned ask sits at the screen's foot). */
+  up?: boolean;
+  autoFocus?: boolean;
+  /** Escape with no list open — the morphed ask folds back. */
+  onEscape?: () => void;
 }) {
   const id = useId();
   const [text, setText] = useState("");
@@ -86,7 +95,16 @@ export function AssessLookup({ onPick }: {
   };
 
   const keys = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (!rows.length) return;
+    /* Enter with no row chosen is the button: it searches (see `go`). */
+    if (e.key === "Enter" && (active < 0 || !rows.length)) {
+      e.preventDefault();
+      void go();
+      return;
+    }
+    if (!rows.length) {
+      if (e.key === "Escape") onEscape?.();
+      return;
+    }
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       setActive((i) => {
@@ -126,7 +144,8 @@ export function AssessLookup({ onPick }: {
   const go = async () => {
     if (finding) return;
     const q = text.trim();
-    if (!q) return;
+    /* D04: a press on the dead icon says why. The outline says it itself. */
+    if (!q) return setMiss("Type your business name first.");
     if (active >= 0 && rows[active]) return pick(rows[active]);
     if (rows.length) return pick(rows[0]);
 
@@ -148,7 +167,10 @@ export function AssessLookup({ onPick }: {
   };
 
   return (
-    <div className="as-lookup" ref={box}>
+    <div
+      className={`as-lookup${compact ? " as-lookup--compact" : ""}${up ? " as-lookup--up" : ""}`}
+      ref={box}
+    >
       <div className="as-lookup-row">
         <label className="float-field as-lookup-field">
           <input
@@ -161,20 +183,40 @@ export function AssessLookup({ onPick }: {
             aria-expanded={rows.length > 0}
             aria-controls={`${id}-list`}
             aria-activedescendant={active >= 0 ? `${id}-r${active}` : undefined}
+            autoFocus={autoFocus}
             onChange={(e) => type(e.target.value)}
             onKeyDown={keys}
           />
           <span className="float-label">Find your business</span>
         </label>
-        <Cta
-          label={finding ? "Searching" : "Get my report"}
-          className="primary as-lookup-go"
-          disabled={!text.trim() || finding}
-          reason={finding ? "Searching for that business\u2026" : "Type your business name first."}
-          onActivate={() => { void go(); }}
-        >
-          {finding ? "Searching\u2026" : "Get my report"}
-        </Cta>
+        {compact ? (
+          /* THE ICON ON AN ORANGE FILL (client, 2026-12-11) — the one filled
+             control in the build, at the client's call (FLAGGED: "every CTA
+             is an outline"). Paper on --orange is 4.67:1 (D02). A chevron,
+             never an arrow (D03); a spinner while it searches (D04). */
+          <button
+            type="button"
+            className="as-go-icon"
+            aria-label={finding ? "Searching" : "Get my report"}
+            aria-disabled={!text.trim() || finding ? "true" : undefined}
+            aria-busy={finding || undefined}
+            onClick={() => { void go(); }}
+          >
+            {finding
+              ? <Loader2 className="glyph as-go-spin" aria-hidden="true" />
+              : <ChevronRight className="glyph" aria-hidden="true" />}
+          </button>
+        ) : (
+          <Cta
+            label={finding ? "Searching" : "Get my report"}
+            className="primary as-lookup-go"
+            disabled={!text.trim() || finding}
+            reason={finding ? "Searching for that business\u2026" : "Type your business name first."}
+            onActivate={() => { void go(); }}
+          >
+            {finding ? "Searching\u2026" : "Get my report"}
+          </Cta>
+        )}
       </div>
 
       {rows.length > 0 && (

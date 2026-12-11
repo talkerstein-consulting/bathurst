@@ -41,7 +41,7 @@ export function PinnedCta() {
 
   return (
     <div className={`pin-cta${away ? " is-away" : ""}`} aria-hidden={away || undefined}>
-      <AssessCta tabIndex={away ? -1 : undefined} />
+      <AssessCta up tabIndex={away ? -1 : undefined} />
     </div>
   );
 }
