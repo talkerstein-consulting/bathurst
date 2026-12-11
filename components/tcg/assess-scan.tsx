@@ -120,7 +120,12 @@ export function AssessScan({
         {
           id: "listing",
           head: "Your listing on Google",
-          ms: 1500,
+          /* THE LONGEST STAGE (client, 2026-12-11: "make the 3d map duration
+             longer"). It is the one that fills the window and the one with
+             somewhere to look — the pin landing, the card rising, the slow
+             drift across the streets. At 1500ms it was gone before the drift
+             had moved. */
+          ms: 3600,
           art: (
             <div className="as-scan-map">
               {/* A REAL GOOGLE MAP, TILTED (client, 2026-12-11). Centred on
