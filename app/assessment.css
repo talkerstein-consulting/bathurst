@@ -559,32 +559,41 @@
 
 /* CRITICAL ISSUES — Owner's lift-to-the-top list. */
 /* IT HAS TO READ AS CRITICAL (client, 2026-12-11: "make this more look like
-   critical"). It was a kicker, a sentence and a bare row — the same furniture
-   as every passing check on the page, which is exactly what a critical issue
-   must not look like. Owner panels each one and rings it in red.
-   The red is the meter's own --band-poor, the third level already in the
-   build; no new value is invented for this (D00.2). */
-.as-crit { --band-poor: #C4271B; }
-.as-crit-l { display: grid; gap: var(--s2); margin: 0; padding: 0; list-style: none; }
+   critical") — AND IT IS STILL PAPER.
+
+   The first attempt at this was a tinted tile with a coloured border round
+   it, and that is the one thing this build tells everyone else not to do:
+   "No block of colour is a surface" (client, 2026-12-07), which deleted
+   .sec--plate, took Plate and Steel out of SURFACES, and removed the style
+   guide's own specimen wells for being exactly that — a tint with a hairline
+   round it. FLAT_EXCEPTIONS is the OPEN list of fills still to be moved to
+   paper and nothing new joins it.
+
+   So the weight comes from the system's own devices: a RULE over the block
+   (--rule-mod, which is the weight for a module), a hairline between items,
+   the space around them, and the LEVEL carried by the glyph and the word —
+   the same way a failing check row and a meter already carry theirs, which
+   is also what keeps it off colour alone (D02). */
+.as-crit { --band-poor: #C4271B; gap: var(--s1); }
+.as-crit-l {
+  display: grid;
+  margin: 0; padding: 0; list-style: none;
+  border-top: var(--rule-mod) solid var(--band-poor);
+}
 .as-crit-i {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: var(--s2);
   align-items: start;
-  padding: var(--s2) var(--s3);
-  border: var(--hairline) solid var(--band-poor);
-  border-left: var(--rule-sec) solid var(--band-poor);
-  border-radius: var(--r-inner);
-  /* The faintest wash of the same red, so the panel is a tint and never a
-     block of colour carrying type. */
-  background: color-mix(in srgb, var(--band-poor) 5%, var(--sea));
+  padding: var(--s2) 0;
 }
+.as-crit-i + .as-crit-i { border-top: var(--hairline) solid var(--steel-12); }
 .as-crit-i > span { display: grid; gap: 2px; }
 .as-crit-i b { font: 600 var(--t-body)/1.3 var(--body); color: var(--band-poor); }
-.as-crit-i .as-check-n { color: var(--steel); }
+.as-crit-i .as-check-n { color: var(--steel-70); }
 /* The count is the loud thing: Owner leads with "4 critical issues". */
 .as-crit > .as-pri-h { color: var(--band-poor); }
-.as-crit-g { width: 20px; height: 20px; color: var(--band-poor); margin-top: 1px; }
+.as-crit-g { width: 18px; height: 18px; color: var(--band-poor); margin-top: 2px; }
 
 /* ------------------------------------------- THE METER (309's dial) ---- */
 /* Ported from `309 .../app/check-2.css`'s `.score-dial` block, stroke for
