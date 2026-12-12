@@ -440,3 +440,153 @@
   .cl-slot .cl-mark { height: 26px; max-width: 140px; }
   .cl-slot .cl-play { width: 60px; height: 60px; }
 }
+
+/* ===========================================================================
+   THE TESTIMONIALS, AFTER LUXURY PRESENCE (client, 2026-12-12)
+   components/tcg/clients.tsx. One lead film, a three-up, a portrait row. The
+   collectible's rules above (.tc*, .cl-slot) are no longer reached from the
+   home page; they are left in place, dead, like the other retired rows.
+   ========================================================================= */
+.sec.tm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s6);
+}
+
+/* THE LEAD. A landscape plate carrying a standing clip whole: the film at
+   the plate's full height, centred, over its own still blurred out to the
+   sides. No scrim and no fill — the sides are the picture. */
+.tm-lead {
+  margin: 0;
+  justify-self: center;
+  width: min(100%, 1040px);
+  display: grid;
+  gap: var(--s3);
+}
+.tm-lead-art,
+.tm-art {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--r-art);
+}
+.tm-lead-art { aspect-ratio: 16 / 9; }
+.tm-blur {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(22px) saturate(.9);
+  scale: 1.2;
+}
+.tm-film,
+.tm-item--wide .tm-poster {
+  position: relative;
+  display: block;
+  height: 100%;
+  width: auto;
+  aspect-ratio: 9 / 16;
+  margin-inline: auto;
+  object-fit: cover;
+}
+.tm-item--wide .tm-poster { position: absolute; inset: 0; }
+.tm-item:not(.tm-item--wide) .tm-poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+}
+
+/* The lead's two controls stand ON the picture, so they take the paper as
+   their ground — an outline alone over a moving face is not legible. The
+   box is the control's own radius, so the ground is the outline's shape.
+   FLAGGED: a filled control, as on the assessment board's lozenges. */
+.tm-lead-sound,
+.tm-lead-pause {
+  position: absolute;
+  z-index: 1;
+}
+.tm-lead-sound .btn,
+.tm-lead-pause .btn { background: var(--sea); }
+.tm-lead-sound { left: var(--s3); bottom: var(--s3); }
+.tm-lead-pause { right: var(--s3); top: var(--s3); }
+.tm-lead-sound .glyph { width: 18px; height: 18px; }
+
+.tm-lead-said {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  text-align: center;
+}
+.tm-lead-q {
+  margin: 0 0 var(--s2);
+  max-width: 44ch;
+  font: 300 var(--t-h4)/1.2 var(--head);
+  letter-spacing: var(--track-head);
+  color: var(--steel);
+  text-wrap: balance;
+}
+.tm-lead-who,
+.ed-item.tm-item > .ed-hed {
+  margin: 0;
+  font: 600 var(--t-small)/1.3 var(--body);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.tm-lead-role,
+.ed-item.tm-item > .ed-by {
+  margin: 0;
+  font: 400 var(--t-caption)/1.4 var(--body);
+  color: var(--steel-70);
+}
+
+/* THE ITEMS. Quote first, then who said it, then their role — `order`, so
+   the markup keeps the name ahead of the words it is a heading for. */
+.ed-item.tm-item > .ed-art { order: 0; }
+.ed-item.tm-item > .ed-dek {
+  order: 1;
+  font: 300 var(--t-h4)/1.2 var(--head);
+  letter-spacing: var(--track-head);
+  color: var(--steel);
+}
+.ed-item.tm-item > .ed-hed { order: 2; }
+.ed-item.tm-item > .ed-by { order: 3; margin-top: calc(var(--s1) * -1); }
+.tm-lead-q::before,
+.ed-item.tm-item > .ed-dek::before { content: "\201C"; }
+.tm-lead-q::after,
+.ed-item.tm-item > .ed-dek::after { content: "\201D"; }
+/* The portrait row is the smaller register, as in the reference. */
+.ed-item.tm-item:not(.tm-item--wide) > .ed-dek { font-size: var(--t-h5); }
+
+/* THE PORTRAIT ROW IS CENTRED (client, 2026-12-12: "align center the
+   grid"). Three columns in 62% of the rail, on the band's axis
+   with the lead — the same card width the old four-column track gave. */
+.tm-row { justify-self: center; width: 62%; }
+/* A ranged portrait plate is inset to 81% of its column; here it fills it,
+   or every picture sits left of its own column and the row reads off-centre. */
+.ed-item.tm-item:has(> .ed-art--portrait) { --ed-art-w: 100%; --ed-art-slack: 0%; }
+
+/* The play mark is the build's own (.cl-play), moved to the plate's corner
+   and brought to the touch minimum. */
+.cl-play.tm-play {
+  left: var(--s2);
+  top: auto;
+  bottom: var(--s2);
+  translate: none;
+  width: 44px;
+  height: 44px;
+}
+.cl-play.tm-play .glyph { width: 16px; height: 16px; }
+
+@media (max-width: 767px) {
+  .sec.tm { gap: var(--s5); }
+  .tm-row { width: 100%; }
+  /* A phone's lead is upright: 16:9 at 335px would hold a 106px speaker. */
+  .tm-lead-art { aspect-ratio: 4 / 5; }
+  .tm-lead-sound { left: var(--s2); bottom: var(--s2); }
+  .tm-lead-pause { right: var(--s2); top: var(--s2); }
+  /* In a 61vw phone rail a landscape plate is 129px tall. */
+  .tm-item--wide .ed-art { aspect-ratio: 3 / 4; }
+}

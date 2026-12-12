@@ -1,138 +1,228 @@
 "use client";
 
 import Image from "next/image";
-import { Play, X } from "lucide-react";
+import { Pause, Play, Volume2, VolumeX, X } from "lucide-react";
 import { Sig } from "./sig";
 import { useEffect, useRef, useState } from "react";
 import { TESTIMONIALS } from "@/lib/testimonials";
 import { CardClip } from "./card-clip";
 import { Cta } from "./cta";
 import { AssessCta } from "./assess-cta";
-import { EdRail } from "./editorial";
-import { Collectible } from "./collectible";
+import { EdArt, EdGrid, EdItem } from "./editorial";
 
-/* The client's mark knocked out in white, for the card's dark stock. Keyed by
-   id, never by name (G06). */
-const WHITE: Record<string, string> = {
-  fringe: "/testimonials/white/fringe.svg",
-  mes: "/testimonials/white/mes.png",
-  novarrisk: "/testimonials/white/novarrisk.svg",
-  gemini: "/testimonials/white/gemini.png",
-  jrcc: "/testimonials/white/jrcc.png",
-  uzbek: "/testimonials/white/uzbek.png",
-  iconrocklear: "/testimonials/white/iconrocklear.png",
-};
+type T = (typeof TESTIMONIALS)[number];
+
+/* Who leads, and in what order the rest run. Keyed by id (G06). The lead is
+   the one with a result in it ("grow our business by 200%"), which is what
+   the reference leads with too. */
+const LEAD = "mes";
+const THREE = ["fringe", "novarrisk", "gemini"];
+const pick = (id: string) => TESTIMONIALS.find((t) => t.id === id)!;
 
 /**
- * THE CLIENTS, AS EDITORIAL ITEMS (client, 2026-12-08: "revise the cards on
- * testimonials").
+ * THE TESTIMONIALS, AFTER LUXURY PRESENCE (client, 2026-12-12: "change the
+ * testimonials rail with this style of testimonials", of luxurypresence.com's
+ * "Hear why top agents choose us.").
  *
- * They were the build's COLLECTIBLE card (./collectible.tsx): a dark panel
- * with the client's logo knocked out in white at the top, the poster inside
- * it, the opening of the quote and a foot line. Two things were wrong with it
- * once the system was written down. A collectible is a BOX, and nothing in
- * this system is a box — what separates one item from the next is a
- * hairline and the gutter. And the panel is a block of colour carrying type,
- * which the client retired across the build on 2026-12-07.
+ * Read off their served page: a centred heading; ONE wide film playing
+ * muted, with "Play with sound" on its foot and a pause control in its
+ * corner, and the quote centred under it in the serif; then a THREE-UP of
+ * landscape films with a play mark in the corner and the quote ranged left
+ * under each; then a row of PORTRAIT films. Seven here: one, three, three.
  *
- * So a testimonial is now the ranged item (module 03) in the shared rail
- * (module 08), like every other run of pieces on the page:
+ * WHAT DID NOT COME ACROSS: their midnight band. A band here is paper
+ * (2026-12-07), so the section is too. And the underline on their names —
+ * here an underline at rest means a link, and a name is not one.
  *
- *   plate   the clip's poster, a 3:4 portrait — the stills are 9:16, and a
- *           landscape plate cut the speaker's head off
- *   rubric  their role at the business
- *   hed     who said it
- *   dek     their words, capped at four lines by the module; the whole quote
- *           is in the sheet the card opens
+ * EVERY CLIP IS 9:16, and the reference's lead and three-up are landscape.
+ * A landscape crop of a standing speaker is a crop through their head, so a
+ * landscape plate carries the clip WHOLE at its full height, centred, over
+ * its own still blurred to fill the sides. The portrait row needs none.
  *
- * WHAT WENT WITH THE CARD: the white logo knockouts
- * (public/testimonials/white). They were drawn for a dark panel and have
- * nowhere to sit on paper without becoming chrome on a photograph. The
- * client's logo is still in the sheet, in colour, which is where it is read.
- * FLAGGED: if the logos are wanted on the cards, they need a module.
- *
- * IMPROVED, SAME CARD (client, 2026-12-08: "retain and improve the
- * testimonial cards, I liked those"). Nothing about its shape moved. Three
- * things did:
- *
- *   - THE WORDS ARE SET AS A QUOTATION, not as a teaser about a piece: the
- *     marks are drawn by `.cl-quote` (app/clients.css) rather than typed into
- *     lib/testimonials.ts, because the strings are the client's and a
- *     quotation mark is punctuation the page adds, not copy.
- *   - THE QUOTE TAKES THE PAGE'S INK. A dek is --steel-70 because it is a
- *     line ABOUT something; here the dek IS the thing, and full ink also
- *     raises it from 4.9:1 to 12.6:1 on the paper (D02).
- *   - THE STRETCHED CONTROL SAYS WHAT IT OPENS. Its accessible name was the
- *     headline, which is a person's name and says nothing about the press.
- *
- * THE CARD STILL DOES NOT AUTOPLAY (client, 2026-12-07). ./card-clip.tsx
- * keeps everything that playing on the card cost behind its `play` prop, off
- * here; the clip plays in the modal, with controls and sound.
+ * THE LEAD PLAYS ON THE PAGE, muted and only while it is on screen, which
+ * the reference does and which the cards still do not (client, 2026-12-07):
+ * the six under it are their poster and open the sheet, with sound. Reduced
+ * motion gets the lead's still too, until "Play with sound" is pressed.
  */
 export function Clients({ ask = true }: { ask?: boolean } = {}) {
   const [open, setOpen] = useState<string | null>(null);
   const shown = TESTIMONIALS.find((t) => t.id === open) ?? null;
+  const lead = pick(LEAD);
+  const three = THREE.map(pick);
+  const rest = TESTIMONIALS.filter((t) => t.id !== LEAD && !THREE.includes(t.id));
 
   return (
-    <section className="sec" id="testimonials" aria-labelledby="testimonials-h">
-      {/* BELOW THE TESTIMONIAL CARDS (client, 2026-12-06). */}
+    <section className="sec tm" id="testimonials" aria-labelledby="testimonials-h">
       <Sig text="Built On Trust" className="sig--trust" />
 
-      <EdRail
-        ruled={false}
-        label="client testimonials"
-        count={TESTIMONIALS.length}
-        heading={
-          <div className="sec-copy cl-head">
-            <h2 id="testimonials-h">
-              Trusted by business owners across Toronto and beyond.
-            </h2>
-            {/* The band’s ask, under its heading — unless the page the band
-                is standing in IS the ask. /book carries the real booking
-                calendar (./booking-calendar.tsx), and this button opens the
-                three fields lib/book.ts still refuses to send: two asks on
-                one screen, one of which does not work. A prop rather than a
-                rule in app/sections.css, because a page may not restyle a
-                shared component (one source per style). */}
-            {ask && <AssessCta className="cl-ask cta-inline" />}
-          </div>
-        }
-      >
-        {TESTIMONIALS.map((t, i) => (
-          <div className="slot cl-slot" key={t.id}>
-            <Collectible
-              title={t.who}
-              sub={t.role}
-              n={`${String(i + 1).padStart(2, "0")}/${String(TESTIMONIALS.length).padStart(2, "0")}`}
-              label={`Watch the testimonial from ${t.who}, ${t.role}`}
-              onPress={() => setOpen(t.id)}
-              logo={
-                // eslint-disable-next-line @next/next/no-img-element -- a small static knockout
-                <img className="cl-mark" src={WHITE[t.id]} alt="" loading="lazy" />
-              }
-              art={
-                <>
-                  <CardClip src={t.video} poster={t.poster} />
-                  <span className="cl-play" aria-hidden="true">
-                    <Play className="glyph" />
-                  </span>
-                </>
-              }
-              caption={<span className="cl-q">{t.quote}</span>}
-              foot={
-                <>
-                  <Play className="glyph" aria-hidden="true" /> Watch the testimonial
-                </>
-              }
-            />
-          </div>
-        ))}
-      </EdRail>
+      <div className="sec-copy cl-head">
+        <h2 id="testimonials-h">Trusted by business owners across Toronto and beyond.</h2>
+        {/* Not on /book, where the page itself is the ask. */}
+        {ask && <AssessCta className="cl-ask cta-inline" />}
+      </div>
 
-      {shown && (
-        <ClientModal key={shown.id} t={shown} onClose={() => setOpen(null)} />
-      )}
+      <LeadFilm t={lead} />
+
+      <div className="tm-three">
+        <EdGrid cols={3} ruled={false} phone="rail" label="Three more clients">
+          {three.map((t) => (
+            <Said key={t.id} t={t} wide onOpen={() => setOpen(t.id)} />
+          ))}
+        </EdGrid>
+      </div>
+
+      <div className="tm-row">
+        <EdGrid cols={3} ruled={false} phone="rail" label="And three more">
+          {rest.map((t) => (
+            <Said key={t.id} t={t} onOpen={() => setOpen(t.id)} />
+          ))}
+        </EdGrid>
+      </div>
+
+      {shown && <ClientModal key={shown.id} t={shown} onClose={() => setOpen(null)} />}
     </section>
+  );
+}
+
+/* One client under the lead: the editorial item (module 03), so it opens the
+   sheet the way every item that opens something does — the plate zooms, the
+   cursor says "more", one stretched button. The QUOTE leads and the name
+   follows it, as in the reference; that is `order` in app/clients.css, and
+   the markup keeps the name first, which is the right order to hear it in. */
+function Said({ t, wide, onOpen }: { t: T; wide?: boolean; onOpen: () => void }) {
+  return (
+    <EdItem
+      className={`tm-item${wide ? " tm-item--wide" : ""}`}
+      title={t.who}
+      dek={t.quote}
+      dekLines={wide ? 4 : 5}
+      by={t.role}
+      onActivate={onOpen}
+      opensLabel={`Play the video from ${t.who}, with sound`}
+      art={
+        <EdArt kind={wide ? "wide" : "portrait"} className="tm-art">
+          {/* eslint-disable-next-line @next/next/no-img-element -- the plate's own still, blurred */}
+          {wide && <img className="tm-blur" src={t.poster} alt="" aria-hidden="true" />}
+          <CardClip src={t.video} poster={t.poster} className="tm-poster" />
+          <span className="cl-play tm-play" aria-hidden="true">
+            <Play className="glyph" />
+          </span>
+        </EdArt>
+      }
+    />
+  );
+}
+
+/* THE LEAD FILM. Its own player, because it is the one clip on the page that
+   a reader controls IN PLACE: muted and looping while it is on screen,
+   "Play with sound" to start it over with sound, and a pause in the corner
+   (WCAG 2.2.2 — anything that moves on its own for more than five seconds
+   can be stopped). No `src` until it is near the screen, as with every clip
+   here; one observer, one listener, both released (G13). */
+function LeadFilm({ t }: { t: T }) {
+  const box = useRef<HTMLDivElement>(null);
+  const vid = useRef<HTMLVideoElement>(null);
+  const [armed, setArmed] = useState(false);
+  const [live, setLive] = useState(false);
+  /* Paused until we know motion is welcome: reduced motion keeps the still. */
+  const [paused, setPaused] = useState(true);
+  const [sound, setSound] = useState(false);
+
+  useEffect(() => {
+    const q = window.matchMedia("(prefers-reduced-motion: reduce)");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read the reader's setting after mount, so the first paint is the still
+    if (!q.matches) setPaused(false);
+  }, []);
+
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      (es) => {
+        for (const e of es) {
+          if (e.isIntersecting) setArmed(true);
+          setLive(e.intersectionRatio >= 0.5);
+        }
+      },
+      { threshold: [0, 0.5], rootMargin: "200px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const v = vid.current;
+    if (!v || !armed) return;
+    v.muted = !sound;
+    if (live && !paused) void v.play().catch(() => {});
+    else v.pause();
+  }, [armed, live, paused, sound]);
+
+  /* Sound is started INSIDE the press: a browser only lets a video speak in
+     answer to a gesture, so this cannot wait for the effect. */
+  const withSound = () => {
+    const v = vid.current;
+    setArmed(true);
+    if (sound) {
+      setSound(false);
+      return;
+    }
+    setSound(true);
+    setPaused(false);
+    if (v) {
+      if (!v.src) v.src = t.video;
+      v.muted = false;
+      v.currentTime = 0;
+      void v.play().catch(() => {});
+    }
+  };
+
+  return (
+    <figure className="tm-lead">
+      <div ref={box} className="tm-lead-art">
+        {/* eslint-disable-next-line @next/next/no-img-element -- the film's own still, blurred */}
+        <img className="tm-blur" src={t.poster} alt="" aria-hidden="true" />
+        <video
+          ref={vid}
+          className="tm-film"
+          src={armed ? t.video : undefined}
+          poster={t.poster}
+          muted
+          loop
+          playsInline
+          preload={armed ? "auto" : "none"}
+          aria-label={`${t.who}, ${t.role}`}
+        />
+        <div className="tm-lead-sound">
+          <Cta small label={sound ? "Mute" : "Play with sound"} onActivate={withSound}>
+            {sound ? (
+              <VolumeX className="glyph" aria-hidden="true" />
+            ) : (
+              <Volume2 className="glyph" aria-hidden="true" />
+            )}
+            {sound ? "Mute" : "Play with sound"}
+          </Cta>
+        </div>
+        <div className="tm-lead-pause">
+          <Cta
+            variant="icon"
+            label={paused ? "Play the film" : "Pause the film"}
+            onActivate={() => setPaused((p) => !p)}
+          >
+            {paused ? (
+              <Play className="glyph" aria-hidden="true" />
+            ) : (
+              <Pause className="glyph" aria-hidden="true" />
+            )}
+          </Cta>
+        </div>
+      </div>
+      <figcaption className="tm-lead-said">
+        <blockquote className="tm-lead-q">{t.quote}</blockquote>
+        <p className="tm-lead-who">{t.who}</p>
+        <p className="tm-lead-role">{t.role}</p>
+      </figcaption>
+    </figure>
   );
 }
 
@@ -145,7 +235,7 @@ function ClientModal({
   t,
   onClose,
 }: {
-  t: (typeof TESTIMONIALS)[number];
+  t: T;
   onClose: () => void;
 }) {
   const box = useRef<HTMLDivElement | null>(null);

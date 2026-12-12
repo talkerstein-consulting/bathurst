@@ -1,10 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { X, ChevronRight } from "lucide-react";
 import { Cta } from "./cta";
 import { sendBooking, BOOKING_URL } from "@/lib/book";
-import { ClipWindow, type Anim } from "./clip-window";
+import { LionFace, type LionMood } from "./lion-face";
 import "@/app/clippy.css";
 
 /**
@@ -15,13 +15,26 @@ import "@/app/clippy.css";
  * "intake". Nothing is generated and nothing is promised; with no webhook
  * configured it says so (G23), exactly as every other form in the build does.
  *
- * The character is the sprite sheet from scripts/clippy-sprites.mjs. Which
- * animation plays is a function of where the conversation is: wave on open,
- * think before each line, talk while it lands, alert on a bad answer,
- * congratulate when it is sent, goodbye on close.
+ * THE CHARACTER IS THE TCG LION (client, 2026-12-12: "replace clippy with
+ * the lion chatbot"), ./lion-face.tsx. The conversation still speaks in the
+ * beats it was written in for Clippy's sprite — wave, think, talk, alert,
+ * congratulate, goodbye — and `MOOD` turns each into one of the lion's five
+ * moods. Listening is new: while the chat is open and waiting on the reader,
+ * he is listening, not idle. The sprite (clip-window.tsx, public/clippy) is
+ * no longer mounted; it is left in the tree, unused.
  *
  * FLAGGED — every line Clip says is written here, not the client's copy.
  */
+
+/* The conversation's beats, and what the lion does with each. A beat that
+   is a one-off (goodbye, alert, wink) ends on a timer, where the sprite's
+   row used to end on its last frame. */
+type Anim = "idle" | "wave" | "think" | "talk" | "explain" | "alert" | "congratulate" | "goodbye" | "wink";
+const MOOD: Record<Anim, LionMood> = {
+  idle: "idle", wave: "happy", think: "thinking", talk: "talking", explain: "talking",
+  alert: "listening", congratulate: "happy", goodbye: "happy", wink: "happy",
+};
+const ONE_OFF: Partial<Record<Anim, number>> = { goodbye: 700, alert: 1200, wink: 1200 };
 
 type Field = "name" | "business" | "notes" | "email" | "phone";
 type Answers = Partial<Record<Field, string>>;
@@ -35,7 +48,7 @@ const STEPS: {
   optional?: boolean;
   check?: (v: string) => string | null;
 }[] = [
-  { key: "name", ask: () => "Hi, I'm Clip. I'll get your details to the team. What's your name?", auto: "name" },
+  { key: "name", ask: () => "Hi. I'll get your details to the team. What's your name?", auto: "name" },
   { key: "business", ask: (a) => `Nice to meet you, ${a.name}. What's your business called?`, auto: "organization" },
   { key: "notes", ask: () => "What would you like help with?" },
   {
@@ -52,12 +65,8 @@ const STEPS: {
 
 const reduced = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/* A phone gets the compact square (app/clippy.css); the sprite is sized to it. */
-const PHONE = "(max-width: 900px)";
-const onPhone = (cb: () => void) => { const q = window.matchMedia(PHONE); q.addEventListener("change", cb); return () => q.removeEventListener("change", cb); };
 
 export function ClippyChat() {
-  const compact = useSyncExternalStore(onPhone, () => window.matchMedia(PHONE).matches, () => false);
   const [open, setOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [anim, setAnim] = useState<Anim>("idle");
@@ -161,11 +170,22 @@ export function ClippyChat() {
     else if (anim === "alert" || anim === "wink") setAnim("idle");
   };
 
+  /* A one-off beat ends on a timer (the sprite's row used to end itself). */
+  const endRef = useRef(onAnimEnd);
+  useEffect(() => { endRef.current = onAnimEnd; });
+  useEffect(() => {
+    const ms = ONE_OFF[anim];
+    if (ms == null) return;
+    const id = window.setTimeout(() => endRef.current(), reduced() ? 0 : ms);
+    return () => clearTimeout(id); // G13
+  }, [anim]);
+
+  const mood: LionMood = anim === "idle" && open && state === "asking" ? "listening" : MOOD[anim];
   const s = STEPS[step];
   return (
     <div className={`clip-chat${open ? " is-open" : ""}${leaving ? " is-leaving" : ""}`}>
       {open && (
-        <section className="clip-panel" role="dialog" aria-label="Intake chat with Clip">
+        <section className="clip-panel" role="dialog" aria-label="Intake chat">
           <header className="clip-head">
             <p className="clip-title">Tell us about your business</p>
             <Cta variant="icon" underline label="Close the chat" onActivate={close}>
@@ -175,7 +195,7 @@ export function ClippyChat() {
           <ol className="clip-log" ref={log} aria-live="polite">
             {lines.map((l, k) => (
               <li key={k} className={`clip-line clip-line--${l.from}`}>
-                <span className="u-sr-only">{l.from === "clip" ? "Clip: " : "You: "}</span>{l.text}
+                <span className="u-sr-only">{l.from === "clip" ? "TCG: " : "You: "}</span>{l.text}
               </li>
             ))}
             {busy && <li className="clip-line clip-line--clip clip-typing" aria-hidden="true"><i /><i /><i /></li>}
@@ -203,9 +223,9 @@ export function ClippyChat() {
         </section>
       )}
       <button ref={launcher} type="button" className="clip-launch"
-        aria-label={open ? "Clip, the intake chat, is open" : "Open the intake chat"} aria-expanded={open}
+        aria-label={open ? "The intake chat is open" : "Open the intake chat"} aria-expanded={open}
         onClick={() => (open ? input.current?.focus() : start())}>
-        <ClipWindow anim={anim} up={open} onEnd={onAnimEnd} size={compact ? "sm" : "md"} />
+        <LionFace mood={mood} className="lion-face" />
       </button>
     </div>
   );
